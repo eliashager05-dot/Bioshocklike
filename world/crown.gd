@@ -220,7 +220,7 @@ func _finish(title: String, subtitle: String) -> void:
 
 
 func save_state() -> Variant:
-	return stage
+	return mini(stage, Stage.VERDICT)  # "Continue" after an ending leads back to the decision.
 
 
 func load_state(state: Variant) -> void:
