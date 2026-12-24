@@ -18,6 +18,10 @@ func _ready() -> void:
 	SaveGame.forget_request()
 	if tree.has_meta("automation"):
 		SaveGame.path = "user://test_save.json"  # Tests and captures never touch the player's own save.
+	for argument in OS.get_cmdline_user_args():  # "-- --level=city" starts there, with a save file of its own.
+		if argument.begins_with("--level=") and not tree.has_meta("automation"):
+			tree.set_meta("start_level", "res://world/%s.scn" % argument.trim_prefix("--level="))
+			SaveGame.path = "user://level_save.json"
 	_enter(load(data.get("level", tree.get_meta("start_level", FIRST_LEVEL))), data)
 	player = PLAYER.instantiate()
 	player.transform = level.spawn.global_transform

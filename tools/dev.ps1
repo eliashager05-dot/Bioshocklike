@@ -1,4 +1,4 @@
-# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|edit|test|capture|level|models|pack|export
+# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|edit|test|capture|level|models|pack|export
 param([string]$Task = "play")
 $root = Split-Path $PSScriptRoot -Parent
 $godot = & "$PSScriptRoot\find_godot.ps1"
@@ -6,6 +6,7 @@ Set-Location $root
 if (-not (Test-Path ".godot\imported")) { & $godot --headless --path . --import | Out-Null }
 switch ($Task) {
     "play"    { & $godot --path . }
+    "city"    { & $godot --path . -- --level=city }
     "edit"    { & $godot --path . --editor }
     "test"    { & $godot --headless --path . --fixed-fps 60 res://tests/run_tests.tscn }
     "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_ascent.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_city.tscn }

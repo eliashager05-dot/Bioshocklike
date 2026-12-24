@@ -10,6 +10,7 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 |---|---|
 | `powershell -ExecutionPolicy Bypass -File tools\dev.ps1 edit` | Projekt im Godot-Editor öffnen |
 | `... dev.ps1 test` | Automatischer Durchlauf ohne Fenster (Exitcode = Fehlerzahl) |
+| `... dev.ps1 city` | Direkt in der Stadt beginnen, mit eigenem Spielstand |
 | `... dev.ps1 capture` | Kontrollbilder nach `%APPDATA%\Godot\app_userdata\Vesperine\capture` |
 | `... dev.ps1 models` | Blender-Modelle neu erzeugen (`$env:BLENDER` = Pfad zu blender.exe) |
 | `... dev.ps1 level` | Level neu erzeugen (überschreibt `skyline.scn`, `weather_station.scn`, `ascent.scn` und `city.scn`) |
