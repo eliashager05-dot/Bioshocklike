@@ -52,6 +52,7 @@ func _ready() -> void:
 		return
 	if "systems" in OS.get_cmdline_user_args():
 		await _test_systems()
+		await _test_robustness()
 		print("\n%d checks, %d failed" % [checks, failures])
 		get_tree().quit(failures)
 		return
@@ -60,6 +61,7 @@ func _ready() -> void:
 	await _test_combat()
 	await _test_arsenal()
 	await _test_systems()
+	await _test_robustness()
 	await _test_playthrough()
 	await _test_journey()
 	print("\n%d checks, %d failed" % [checks, failures])
@@ -1458,3 +1460,43 @@ func _to_crown() -> bool:
 	Input.action_release("move_forward")
 	await _ticks(120)
 	return there and player.global_position.y > -1.0
+
+
+## Milestone 7: a damaged save falls back to the one before, options are remembered, figures react.
+func _test_robustness() -> void:
+	print("-- robustness")
+	var level_node := main.get("level") as Node
+	var real := SaveGame.path
+	SaveGame.path = "user://broken_save.json"
+	SaveGame.write(level_node, player)
+	SaveGame.write(level_node, player)
+	var file := FileAccess.open(SaveGame.path, FileAccess.WRITE)
+	file.store_string("{ \"version\": 3, \"lev")
+	file.close()
+	_check(not SaveGame.read().is_empty(), "a damaged save falls back to the previous one")
+	for ending: String in ["", ".bak"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path + ending))
+	_check(not SaveGame.exists(), "without any save there is nothing to continue")
+	SaveGame.path = real
+	_check(Settings._keys().has("quality") and Quality.TITLES.size() == 3, "three picture settings are remembered")
+	await _place(Vector3(0, 0.05, 6.0), 0.0)
+	var enemy := await _spawn("collector", Vector3(1.0, 0.05, 1.0), 180.0)
+	# Attachments follow the finished pose; the skeleton itself only reports the clip.
+	var head := enemy.find_children("*", "BoneAttachment3D", true, false).filter(func(a: BoneAttachment3D) -> bool: return a.bone_name == "head")[0] as Node3D
+	enemy.animate("idle")
+	await _ticks(30)
+	var language := enemy.get("_language") as BodyLanguage
+	language.gaze = enemy.global_position + Vector3(6.0, 1.7, 1.0)
+	enemy.set_physics_process(false)
+	await _ticks(60)
+	var facing := -head.global_basis.z
+	_check(facing.normalized().x > 0.5, "the head turns towards what it looks at (%.2f)" % facing.normalized().x)
+	language.gaze = Vector3.INF
+	await _ticks(60)
+	var before := head.global_position
+	language.hit(Vector3(0, 0, -1), enemy.global_position + Vector3.UP * 1.4, 6.0)
+	await _ticks(6)
+	var pushed := (head.global_position - before).z
+	_check(pushed < -0.02, "a hit pushes the body along (%.2f m)" % pushed)
+	enemy.queue_free()
+	await _ticks(3)

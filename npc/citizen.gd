@@ -19,6 +19,7 @@ extends Node3D
 static var player_masked := false
 
 var _anim: AnimationPlayer
+var _language: BodyLanguage
 var _home := 0.0
 var _next := 0
 var _line := 0
@@ -47,6 +48,7 @@ func _ready() -> void:
 	for clip: String in ["idle", "walk", "bow", "sit"]:
 		if _anim.has_animation(clip):
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_language = BodyLanguage.give(_model, self)
 	_anim.play(pose)
 	_anim.seek(randf() * 2.5)
 	_home = rotation.y
@@ -67,10 +69,13 @@ func _physics_process(delta: float) -> void:
 	_phase += delta
 	_model.position.y = hover * (1.0 + 0.25 * sin(_phase * 0.9))
 	if _bowing > 0.0:
+		_language.calm = true
 		_play(pose if pose == "sit" else "bow")
 		return
 	var to_player := _player.global_position - global_position
 	var distance := to_player.length()
+	_language.calm = false
+	_language.gaze = _player.global_position + Vector3.UP * _player.eye_height() if distance < 5.5 or _talking > 0.0 else Vector3.INF
 	if route.size() > 1 and _talking <= 0.0 and distance > 1.3:
 		_stroll(delta)
 		return

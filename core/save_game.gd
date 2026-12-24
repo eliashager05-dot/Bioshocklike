@@ -58,14 +58,22 @@ func write(level: Node, player: Player) -> bool:
 		return false
 	file.store_string(JSON.stringify(data, "\t"))
 	file.close()
+	if not _parse(path).is_empty():  # The last good save stays as a second chance.
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".bak"))
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path)) == OK
 
 
+## The save, or the one before it if the newest file is damaged.
 func read() -> Dictionary:
-	if not FileAccess.file_exists(path):
+	var data := _parse(path)
+	return data if not data.is_empty() or not FileAccess.file_exists(path) else _parse(path + ".bak")
+
+
+func _parse(from: String) -> Dictionary:
+	if not FileAccess.file_exists(from):
 		return {}
 	var json := JSON.new()
-	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+	if json.parse(FileAccess.get_file_as_string(from)) != OK or not json.data is Dictionary:
 		return {}
 	var data: Dictionary = json.data
 	return data if int(data.get("version", 0)) == VERSION and data.has("nodes") and data.has("player") else {}

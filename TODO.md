@@ -4,8 +4,6 @@
 - [ ] Rückmeldung zu Schwierigkeit, Trefferstärke, Mausgefühl, Klang und Helligkeit einarbeiten
 - [ ] Start, Flug und Anflug mit menschlichem Eindruck abstimmen (Dauer, Wackeln, Lautstärke)
 - [ ] Neue Gegner, Endkampf und Rätsel der Krone von einem Menschen spielen lassen
-- [ ] Bildzeit in großen Kämpfen messen und Grafikstufen anbieten
-- [ ] Übergänge der Animationen und Trefferreaktionen verfeinern
 - [ ] Klänge und Lautstärke der Stadt abhören (Glocke, Leierkasten, Gärten)
 - [ ] Geschichte, Namen und beide Enden von Elias bestätigen lassen
 

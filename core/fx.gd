@@ -8,6 +8,9 @@ var _hole: Texture2D
 var _dot: Texture2D
 var _last_impact := 0
 var _arc_material: StandardMaterial3D
+var _quads: Dictionary[Array, QuadMesh] = {}  ## Every kind of particle is built once and then shared.
+var _kept: Array[Material] = []  ## Godot drops a shader with its last material and would compile it again for the next shot.
+var _fade: GradientTexture1D
 
 
 func _ready() -> void:
@@ -19,6 +22,10 @@ func _ready() -> void:
 	_arc_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_arc_material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_arc_material.albedo_color = Color(1.6, 2.6, 5.0)
+	var keeper := Decal.new()  # Holds the bullet hole in the decal atlas; rebuilding that costs a visible hitch.
+	keeper.texture_albedo = _hole
+	keeper.position.y = -5000.0
+	add_child(keeper)
 
 
 func impact(position: Vector3, normal: Vector3, surface: String, parent: Node3D = null) -> void:
@@ -212,19 +219,23 @@ func _flash(position: Vector3, color: Color, energy: float, reach: float, second
 	_free_later(light, seconds + 0.05)
 
 
-static func _process_material() -> ParticleProcessMaterial:
+func _process_material() -> ParticleProcessMaterial:
 	var process := ParticleProcessMaterial.new()
 	process.scale_min = 0.5
 	process.scale_max = 1.5
-	var fade := GradientTexture1D.new()
-	fade.gradient = Gradient.new()
-	fade.gradient.set_color(0, Color.WHITE)
-	fade.gradient.set_color(1, Color(1, 1, 1, 0))
-	process.color_ramp = fade
+	if _fade == null:
+		_fade = GradientTexture1D.new()
+		_fade.gradient = Gradient.new()
+		_fade.gradient.set_color(0, Color.WHITE)
+		_fade.gradient.set_color(1, Color(1, 1, 1, 0))
+	process.color_ramp = _fade
 	return process
 
 
 func _particle_quad(color: Color, size: float, glow: float) -> QuadMesh:
+	var key := [color, size, glow]
+	if _quads.has(key):
+		return _quads[key]
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE * size
 	var m := StandardMaterial3D.new()
@@ -239,6 +250,7 @@ func _particle_quad(color: Color, size: float, glow: float) -> QuadMesh:
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		m.albedo_color = Color(color.r * glow * 0.4, color.g * glow * 0.4, color.b * glow * 0.4, color.a)
 	quad.material = m
+	_quads[key] = quad
 	return quad
 
 
@@ -273,3 +285,37 @@ func shock_ring(position: Vector3, radius: float, seconds: float, color: Color) 
 	_burst(position, Vector3.UP, 40, Color(0.5, 0.46, 0.42, 0.5), 0.35, radius * 0.8, 0.9, 0.0, 1.0, 80.0)
 	_flash(position + Vector3.UP * 0.5, color, 5.0, radius * 1.6, seconds)
 	_free_later(ring, seconds + 0.05)
+
+
+## Shows one of everything for a moment in front of the camera, so nothing has to be compiled in the middle of a fight.
+## Called behind the menu or while the screen is black.
+func prewarm(camera: Camera3D) -> void:
+	if DisplayServer.get_name() == "headless" or not _kept.is_empty():
+		return  # Once is enough: whatever is kept stays compiled.
+	var at := camera.global_position - camera.global_basis.z * 3.0
+	var before := get_tree().current_scene.get_child_count()
+	for glow: float in [0.0, 2.0]:
+		_burst(at, Vector3.UP, 4, Color(0.5, 0.5, 0.5, 0.1), 0.01, 0.1, 0.4, glow)
+	arc(at, at + Vector3.UP * 0.1, 0.3)
+	shock_ring(at, 0.2, 0.3, Color(0.1, 0.1, 0.1))
+	for loop: GPUParticles3D in [flames(), halo(), trail(Color.WHITE, 0.01)]:
+		_add(loop, at)
+		_free_later(loop, 0.5)
+	var shield := ShaderMaterial.new()
+	shield.shader = load("res://assets/shaders/ward.gdshader")
+	var ember := StandardMaterial3D.new()
+	ember.emission_enabled = true
+	for material: Material in [shield, ember]:
+		var ball := MeshInstance3D.new()
+		ball.mesh = SphereMesh.new()
+		ball.mesh.surface_set_material(0, material)
+		ball.scale = Vector3.ONE * 0.002
+		_add(ball, at)
+		_free_later(ball, 0.4)
+	var scene := get_tree().current_scene
+	for i in range(before, scene.get_child_count()):
+		var node := scene.get_child(i)
+		if node is GPUParticles3D:
+			_kept.append((node as GPUParticles3D).process_material)
+		elif node is MeshInstance3D and (node as MeshInstance3D).mesh and (node as MeshInstance3D).mesh.get_surface_count() > 0:
+			_kept.append((node as MeshInstance3D).mesh.surface_get_material(0))

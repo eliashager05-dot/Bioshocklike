@@ -481,6 +481,7 @@ func _build_menu() -> void:
 	_slider(box, "Effekte", "effects_volume", 0.0, 1.0, 0.05)
 	_slider(box, "Stimmen", "voice_volume", 0.0, 1.0, 0.05)
 	_difficulty(box)
+	_choices(box, "Grafik", "quality", Array(Quality.TITLES))
 	_toggle(box, "Y-Achse umkehren", "invert_y")
 	_toggle(box, "Vollbild", "fullscreen")
 	_button(box, "Weiter", func() -> void: _set_menu(false))
@@ -664,18 +665,23 @@ func _button(box: VBoxContainer, text: String, action: Callable) -> void:
 # --- difficulty, melting scale, decisions, boss ---------------------------------------------------
 
 func _difficulty(box: VBoxContainer) -> void:
-	var row := _row(box, "Schwierigkeit")
+	_choices(box, "Schwierigkeit", "difficulty", Settings.LEVELS.map(func(l: DifficultyData) -> String: return l.title))
+
+
+func _choices(box: VBoxContainer, text: String, key: String, titles: Array) -> void:
+	var row := _row(box, text)
 	var options := OptionButton.new()
 	options.add_theme_font_override("font", _serif)
 	options.add_theme_font_size_override("font_size", 22)
 	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for level in Settings.LEVELS:
-		options.add_item(level.title)
-	options.selected = Settings.difficulty
+	for title: String in titles:
+		options.add_item(title)
+	options.selected = Settings.get(key)
 	options.item_selected.connect(func(index: int) -> void:
-		Settings.difficulty = index
+		Settings.set(key, index)
+		Settings.apply()
 		Settings.save())
-	options.draw.connect(func() -> void: options.selected = Settings.difficulty)  # Both menus show the same value.
+	options.draw.connect(func() -> void: options.selected = Settings.get(key))  # Both menus show the same value.
 	row.add_child(options)
 
 

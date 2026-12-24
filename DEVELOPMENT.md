@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 6 abgeschlossen (24.12.2026).
+**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 6 abgeschlossen, technischer Teil von Meilenstein 7 fertig (24.12.2026).
 
 ## Befehle
 
@@ -13,6 +13,8 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 | `... dev.ps1 city` | Direkt in der Stadt beginnen, mit eigenem Spielstand |
 | `... dev.ps1 crown` | Direkt in der Krone (letztes Level) beginnen, mit Ausrüstung |
 | `... dev.ps1 balance` | Ein Testskript misst die Kämpfe auf allen drei Schwierigkeitsstufen |
+| `... dev.ps1 profile` | Misst Bildzeiten in vier großen Kämpfen (Fenster) |
+| `... dev.ps1 soak` | Dauertest: sechs Runden durch alle Level mit Kämpfen |
 | `... dev.ps1 capture` | Kontrollbilder nach `%APPDATA%\Godot\app_userdata\Vesperine\capture` |
 | `... dev.ps1 models` | Blender-Modelle neu erzeugen (`$env:BLENDER` = Pfad zu blender.exe) |
 | `... dev.ps1 level` | Level neu erzeugen (überschreibt `skyline.scn`, `weather_station.scn`, `ascent.scn`, `city.scn` und `crown.scn`) |
@@ -135,6 +137,20 @@ Das Spiel hat jetzt eine durchgehende Handlung vom Schneepfad bis zu zwei versch
 
 Das Skript weicht nicht aus, heilt nicht und benutzt keine Fähigkeiten. Die Figur hat ohne Aufrüstung 100 Leben. Jeder Kampf wurde je Stufe einmal gemessen.
 
+## Meilenstein 7: technischer Teil fertig
+
+Kampfgefühl und Klang bleiben offen, bis ein Mensch gespielt hat.
+
+- **Keine Ruckler mehr bei Effekten:** Godot verwarf den Shader jedes Effekts nach Gebrauch und übersetzte ihn beim nächsten Schuss neu.
+  Einzelne Bilder dauerten dadurch bis zu 330 ms. Effekte teilen sich jetzt ihre Materialien und werden beim Start einmal vorgewärmt.
+- **Gemessen in Kämpfen mit acht zusätzlichen Gegnern** (1920x1080, RTX 2080, vier Orte): Mittel 6,5 bis 8,9 ms, längstes Bild 25 ms auf "Hoch".
+- **Grafikstufen** Niedrig, Mittel, Hoch im Pausenmenü. Niedrig braucht im selben Test 3,2 bis 4,2 ms, Mittel 5,5 bis 7,2 ms im Mittel.
+- **Dauertest:** 24 Levelwechsel mit Kämpfen, Objekte und Speicher bleiben gleich, keine Skriptfehler.
+- **Spielstand:** Ist die neueste Datei beschädigt, wird die vorige geladen.
+- **Animation:** Köpfe folgen dem, was die Figur ansieht. Treffer stoßen den Körper in Schussrichtung. Körper lehnen sich beim Anlaufen und Wenden.
+- **Krone:** Pilaster, Gesimse, Wandlampen, Bodenstrahlen, Leitungen, klarer Nachthimmel über der Kuppel.
+- 246 automatische Prüfungen
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.
@@ -153,7 +169,7 @@ Das Skript weicht nicht aus, heilt nicht und benutzt keine Fähigkeiten. Die Fig
 - Godot meldet beim Beenden einzelne nicht freigegebene Texturen. Ohne Wirkung im Spiel.
 - Es gibt genau einen Speicherstand. Nicht geplünderte Leichen und ihre Munition fehlen nach dem Laden.
 - Die zweite Welle ist knapp: Das Testskript beendet sie mit 4 bis 100 Leben, stirbt manchmal und wacht am Kontrollpunkt auf.
-- Bildzeiten während großer Kämpfe mit vielen Partikeln sind nicht gemessen.
+- Leistung ist nur auf einem Rechner (i7-8700K, RTX 2080) gemessen. Beim allerersten Start auf einem neuen Rechner kann es länger dauern.
 - Gamepad ist belegt, aber nicht mit echtem Gerät getestet.
 
 ## Roadmap
@@ -164,4 +180,4 @@ Das Skript weicht nicht aus, heilt nicht und benutzt keine Fähigkeiten. Die Fig
 4. **Eröffnung**: fertig
 5. **Himmelsstadt**: fertig
 6. **Volle Systeme**: fertig
-7. **Feinschliff**: Animation, Leistung, Klang, Stabilität
+7. **Feinschliff**: Technik fertig. Offen: Kampfgefühl und Klang nach dem ersten Spieltest

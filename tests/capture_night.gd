@@ -38,6 +38,9 @@ func _ready() -> void:
 	get_tree().set_meta("automation", true)
 	DirAccess.make_dir_recursive_absolute("user://capture")
 	AudioServer.set_bus_mute(0, true)
+	if OS.has_environment("QUALITY"):  # Compare the picture settings.
+		Settings.quality = int(OS.get_environment("QUALITY"))
+		Settings.apply()
 	if _wanted("n"):
 		await _open("res://world/city.scn")
 		var city := main.get("level") as City

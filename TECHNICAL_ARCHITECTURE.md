@@ -113,6 +113,14 @@ keine geworfenen Gegenstände)
   `CoverFinder` prüft Punkte auf dem Navigationsnetz darauf, ob der Spieler sie sieht.
 - **Explosionen** fragen lebende Ziele und Welt getrennt ab, weil die vielen Wandformen sonst das Trefferlimit füllen.
 
+## Darstellung
+
+- **Effekte:** `Fx` hält je Partikelart ein gemeinsames Mesh und behält die Materialien aus `prewarm()`. Neue Effektarten dort ergänzen, sonst ruckelt ihr
+  erster Einsatz. Prüfen mit `dev.ps1 profile`.
+- **Grafikstufen:** `Quality` ändert Auflösung (FSR 2), Schatten, Nebel und Umgebungseffekte. Was ein Level selbst abschaltet, bleibt aus.
+- **`BodyLanguage`** ist ein `SkeletonModifier3D` über den Clips: Blick, Treffer, Neigung. `get_bone_global_pose()` meldet nur den Clip, die fertige Haltung
+  steht in den `BoneAttachment3D`.
+
 ## Fortschritt und Einstellung
 
 - **Neue Aufrüstung:** `UpgradeData` in `data/upgrades` anlegen. Ziel ist der Pfad einer Waffe oder Fähigkeit samt Eigenschaft, oder leer für den Körper.

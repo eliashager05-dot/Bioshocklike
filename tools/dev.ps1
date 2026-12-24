@@ -1,4 +1,4 @@
-# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|crown|edit|test|balance|capture|level|models|pack|export
+# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|crown|edit|test|balance|profile|soak|capture|level|models|pack|export
 param([string]$Task = "play")
 $root = Split-Path $PSScriptRoot -Parent
 $godot = & "$PSScriptRoot\find_godot.ps1"
@@ -11,6 +11,8 @@ switch ($Task) {
     "edit"    { & $godot --path . --editor }
     "test"    { & $godot --headless --path . --fixed-fps 60 res://tests/run_tests.tscn }
     "balance" { & $godot --headless --path . --fixed-fps 60 res://tests/balance.tscn }
+    "profile" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/profile.tscn }
+    "soak"    { & $godot --headless --path . --fixed-fps 60 res://tests/soak.tscn }
     "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_ascent.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_city.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_night.tscn }
     "level"   { foreach ($s in "skyline", "station", "ascent", "city", "crown") { & $godot --headless --path . "res://tools/build_$s.tscn" } }
     "models"  {

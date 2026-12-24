@@ -16,6 +16,7 @@ func _ready() -> void:
 	crown.name = "Crown"
 	level = crown
 	city_root = crown
+	mats["glass"] = mats["cabin_glass"]  # Up here the night belongs into the picture.
 	kit = MeshKit.new(crown, mats)
 	c = CityKit.new(kit, 911)
 	_environment()
@@ -30,6 +31,7 @@ func _ready() -> void:
 	e.ambient_light_energy = 0.32
 	e.fog_density = 0.002
 	e.fog_light_color = Color(0.1, 0.09, 0.16)
+	e.fog_sky_affect = 0.05
 	e.volumetric_fog_density = 0.012
 	crown.supply = _circuit("Wheel", false)
 	crown.spark = _circuit("Spark", false)
@@ -137,6 +139,16 @@ func _works() -> void:
 	kit.wall(X, -6.0, -7, 7, 6.5, H, "night_marble", "ashlar", [], 0.6)
 	var gate := Rect2(-2.3, 0, 4.6, 5.0)
 	kit.wall(X, -32.4, -13, 13, 0, H, "ashlar", "night_marble", [gate], 0.8)
+	# Cornice, plinth and riveted service pipes, so the long walls are more than stone.
+	for s: float in [-1.0, 1.0]:
+		for y: float in [0.35, 8.1]:
+			kit.box("night_marble", MeshKit.at(Vector3(s * 12.55, y, -19.2)), Vector3(0.4, 0.7 if y < 1.0 else 0.45, 26.0), 0.04)
+		kit.box("gold", MeshKit.at(Vector3(s * 12.42, 7.8, -19.2)), Vector3(0.22, 0.09, 26.0), 0.02)
+		for n in 3:
+			var y := 1.05 + n * 0.17
+			kit.tube("copper", [Vector3(s * 12.5, y, -16.8), Vector3(s * 12.5, y, -31.6)], 0.055, 8)
+			for z: float in [-17.4, -20.4, -23.4, -28.8, -31.0]:
+				kit.torus("gold", MeshKit.at(Vector3(s * 12.5, y, z), Vector3(90, 0, 0)), 0.062, 0.014, 14, 5)
 	kit.casing("copper", X, -32.4, gate, 1.1, 0.3)
 	for s: float in [-1.0, 1.0]:
 		var windows: Array[Rect2] = [Rect2(-30.0, 2.4, 2.4, 5.0), Rect2(-22.0, 2.4, 2.4, 5.0)]
@@ -363,6 +375,32 @@ func _round_hall() -> void:
 			kit.block("night_marble", xf * MeshKit.at(Vector3(0, H * 0.5, 0)), Vector3(w, H, 0.6), "stone")
 			kit.box("cloth_wine", xf * MeshKit.at(Vector3(0, 7.4, -0.36)), Vector3(1.7, 7.6, 0.05))
 			kit.torus("gold", xf * MeshKit.at(Vector3(0, 8.6, -0.42), Vector3(90, 0, 0)), 0.55, 0.05, 28, 6)
+	# Between the segments: pilasters with gilded capitals. Under the dome a cornice, along the floor a plinth.
+	kit.chunk = "round_trim"
+	for i in SEGMENTS:
+		var half := (i + 0.5) * 360.0 / SEGMENTS
+		if i == 0 or i == SEGMENTS - 1:
+			half += 0.6 if i == 0 else -0.6  # Clear of the doorway.
+		var post := Transform3D(Basis(Vector3.UP, deg_to_rad(half)), HC + _polar(half, HR - 0.12, 0.0))
+		kit.box("night_marble", post * MeshKit.at(Vector3(0, 0.55, 0)), Vector3(1.0, 1.1, 0.7), 0.05)
+		kit.box("night_marble", post * MeshKit.at(Vector3(0, 5.8, 0)), Vector3(0.72, 9.5, 0.5), 0.05)
+		for s: float in [-0.18, 0.18]:
+			kit.box("copper", post * MeshKit.at(Vector3(s, 5.8, -0.26)), Vector3(0.06, 8.6, 0.04), 0.01)
+		kit.box("gold", post * MeshKit.at(Vector3(0, 10.75, -0.03)), Vector3(0.95, 0.4, 0.66), 0.06)
+		kit.box("night_marble", post * MeshKit.at(Vector3(0, 11.15, -0.05)), Vector3(1.15, 0.36, 0.8), 0.05)
+		if i % 3 == 1:  # Small vessels as wall lamps; real light only from a few.
+			kit.tube("gold", [post * Vector3(0, 3.5, -0.2), post * Vector3(0, 3.35, -0.55), post * Vector3(0, 3.6, -0.7)], 0.03, 6)
+			_vessel_lamp(kit, post * Vector3(0, 3.6, -0.7), 0.16, false)
+			_glow(post * Vector3(0, 3.9, -1.0), Color(1.0, 0.66, 0.36), 1.6, 5.5)
+	for i in SEGMENTS:
+		var band := Transform3D(Basis(Vector3.UP, TAU * i / SEGMENTS), HC + _polar(i * 360.0 / SEGMENTS, HR - 0.1, 0.0))
+		kit.box("night_marble", band * MeshKit.at(Vector3(0, 11.5, 0)), Vector3(w, 0.35, 0.8), 0.04)
+		kit.box("gold", band * MeshKit.at(Vector3(0, 11.72, -0.12)), Vector3(w, 0.1, 0.9), 0.03)
+	# Rays in the floor, from the vessel to the walls.
+	for i in 16:
+		var ray := Transform3D(Basis(Vector3.UP, TAU * (i + 0.5) / 16.0), HC + _polar((i + 0.5) * 22.5, 9.7, 0.011))
+		kit.box("gold", ray, Vector3(0.07, 0.006, 6.3))
+	kit.chunk = "round_walls"
 	kit.torus("gold", MeshKit.at(HC + Vector3.UP * (H - 0.1)), HR, 0.2, 72, 8)
 	kit.torus("copper", MeshKit.at(HC + Vector3.UP * 1.25), HR, 0.1, 72, 6)
 	# Dome: ribs and night in between.

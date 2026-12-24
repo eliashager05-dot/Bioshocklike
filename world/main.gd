@@ -6,6 +6,7 @@ const PLAYER := preload("res://player/player.tscn")
 const FIRST_LEVEL := "res://world/weather_station.scn"
 
 var level: Node3D
+var _quality := Settings.quality
 var player: Player
 
 
@@ -29,10 +30,12 @@ func _ready() -> void:
 	var hud := Hud.new()
 	add_child(hud)
 	Events.travel_requested.connect(_travel)
+	Settings.changed.connect(_on_settings_changed)
 	Events.game_finished.connect(_back_to_title)
 	if not data.is_empty():  # Before the level meets the player: it looks at what they carry and remember.
 		SaveGame.apply_player(player, data)
 	_introduce()
+	Fx.prewarm.call_deferred(player.view.camera)
 	if data.is_empty() and not tree.has_meta("automation"):
 		hud.show_start_menu()
 
@@ -44,6 +47,7 @@ func _enter(scene: PackedScene, data := {}) -> void:
 	level.add_to_group("level")
 	add_child(level)
 	move_child(level, 0)
+	Quality.apply(level, Settings.quality)
 
 
 func _introduce() -> void:
@@ -66,6 +70,8 @@ func _travel(path: String) -> void:
 	player.teleport(level.spawn.global_transform)
 	player.set_checkpoint(level.spawn.global_transform)
 	_introduce()
+	Fx.prewarm(player.view.camera)
+	await get_tree().create_timer(0.5).timeout
 	player.controls_locked = false
 	Events.fade_requested.emit(0.0, 1.6)
 
@@ -73,3 +79,9 @@ func _travel(path: String) -> void:
 func _back_to_title() -> void:
 	if not get_tree().has_meta("automation"):
 		get_tree().reload_current_scene()
+
+
+func _on_settings_changed() -> void:
+	if _quality != Settings.quality and is_instance_valid(level):
+		_quality = Settings.quality
+		Quality.apply(level, _quality)

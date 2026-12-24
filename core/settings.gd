@@ -17,6 +17,7 @@ var ambience_volume := 1.0
 var effects_volume := 1.0
 var voice_volume := 1.0
 var difficulty := 1  ## Index into LEVELS.
+var quality := 2  ## 0 low, 1 medium, 2 high; see Quality.
 var fullscreen := false
 
 const LEVELS: Array[DifficultyData] = [preload("res://data/difficulty/easy.tres"), preload("res://data/difficulty/normal.tres"),
@@ -59,4 +60,4 @@ func save() -> void:
 
 func _keys() -> PackedStringArray:
 	return ["mouse_sensitivity", "pad_sensitivity", "invert_y", "fov", "head_bob",
-		"camera_shake", "master_volume", "music_volume", "ambience_volume", "effects_volume", "voice_volume", "difficulty", "fullscreen"]
+		"camera_shake", "master_volume", "music_volume", "ambience_volume", "effects_volume", "voice_volume", "difficulty", "quality", "fullscreen"]

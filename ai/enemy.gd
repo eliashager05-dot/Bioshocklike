@@ -25,6 +25,7 @@ var _states: Dictionary[StringName, EnemyState] = {}
 var _state: EnemyState
 var _agent: NavigationAgent3D
 var _anim: AnimationPlayer
+var _language: BodyLanguage
 var _glow: StandardMaterial3D
 var _mood := 0.0
 var _saved_health := -1.0
@@ -113,6 +114,7 @@ func _physics_process(delta: float) -> void:
 		Stairs.step_up(self, Vector3(velocity.x, 0.0, velocity.z) * delta, 0.36)
 	move_and_slide()
 	_footsteps(delta)
+	_express()
 	_mood = move_toward(_mood, maxf(_mood_target, senses.awareness * 0.6), delta * 2.0)
 	_glow.emission = Color(0.25, 1.0, 0.6) if is_charmed() else Color(1.0, 0.5, 0.15).lerp(Color(1.0, 0.12, 0.04), _mood)
 	_glow.emission_energy_multiplier = 2.2 + 6.0 * _mood + 22.0 * _charge
@@ -303,6 +305,8 @@ func _on_heard(position: Vector3) -> void:
 
 
 func _on_damaged(damage: Damage) -> void:
+	if not damage.over_time and damage.direction != Vector3.ZERO:
+		_language.hit(damage.direction, damage.position, clampf(damage.amount * 0.09, 1.0, 6.0) / data.girth)
 	if stun_electric and damage.type != Damage.Type.SHOCK and not health.is_dead():
 		health.current = maxf(health.current - damage.amount * 0.5, 0.0)  # Shocked bodies take 50 % more.
 	if health.is_dead() or damage.over_time:
@@ -346,6 +350,7 @@ func _on_died(_damage: Damage) -> void:
 	state_name = &"dead"
 	velocity = Vector3.ZERO
 	collision_layer = 0
+	_language.calm = true
 	animate("death", 0.1, true)
 	Sfx.play_at(data.voice + "_death", global_position + Vector3.UP * 1.5, 0.0)
 	Fx.vapour(global_position + Vector3.UP * 1.3, Vector3.UP, 60)
@@ -434,6 +439,8 @@ func _build_body() -> void:
 	for clip: String in ["idle", "search", "walk", "run", "shock"]:
 		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
+	skeleton.modifier_callback_mode_process = Skeleton3D.MODIFIER_CALLBACK_MODE_PROCESS_PHYSICS
+	_language = BodyLanguage.give(model, self)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var instance := node as MeshInstance3D
 		for i in instance.mesh.get_surface_count():
@@ -463,6 +470,19 @@ func _build_body() -> void:
 		box.add_child(box_shape)
 		attachment.add_child(box)
 		box.transform = skeleton.get_bone_global_rest(bone).affine_inverse() * Transform3D(Basis.IDENTITY, part[1])
+
+
+## Eyes on the target, or on the place where something was heard.
+func _express() -> void:
+	_language.velocity = velocity
+	if state_name == &"stunned" or leaping:
+		_language.gaze = Vector3.INF
+	elif is_instance_valid(target) and senses.sees_target:
+		_language.gaze = target.global_position + Vector3.UP * target.eye_height()
+	elif state_name in [&"investigate", &"chase"] and senses.last_known != Vector3.ZERO:
+		_language.gaze = senses.last_known + Vector3.UP * 1.4
+	else:
+		_language.gaze = Vector3.INF
 
 
 func _footsteps(delta: float) -> void:
