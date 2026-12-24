@@ -2,6 +2,8 @@ extends Node3D
 ## Photographs every face in its clothes, resting and speaking, to user://capture/p_*.png.
 ## Run: godot --path . res://tests/portraits.tscn -- [name filter]
 
+## Enemies: model, face (empty: none), mood.
+const HUNTERS: Array = [["collector", "hunter_a", &"stern"], ["weigher", "hunter_b", &"stern"], ["light", "light_a", &"alarm"], ["bearer", "bearer_a", &"sad"]]
 const CAST: Array = [
 	["marenholt", "lady", &"sad", false, Color(0.34, 0.36, 0.42)], ["lobwein", "lady", &"smile", false, Color(0.75, 0.55, 0.4)], ["plum", "lady", &"smile", true, Color(0.6, 0.42, 0.66)],
 	["quint", "worker", &"stern", true, Color(0.42, 0.52, 0.32)], ["weeper", "worker", &"sad", false, Color(0.35, 0.33, 0.3)], ["greeter", "woman", &"smile", false, Color(1.0, 0.86, 0.62)],
@@ -35,6 +37,10 @@ func _ready() -> void:
 	var camera := Camera3D.new()
 	add_child(camera)
 	var filter := OS.get_cmdline_user_args()
+	if filter.has("enemies"):
+		await _enemies(camera)
+		get_tree().quit()
+		return
 	for who: Array in CAST:
 		if not filter.is_empty() and not filter.has(who[0]):
 			continue
@@ -65,3 +71,25 @@ func _ready() -> void:
 		print(who[0], " bones ", skeleton.get_bone_count())
 		model.free()
 	get_tree().quit()
+
+
+func _enemies(camera: Camera3D) -> void:
+	for who: Array in HUNTERS:
+		var model := (load("res://assets/models/%s.glb" % who[0]) as PackedScene).instantiate() as Node3D
+		add_child(model)
+		MaterialLibrary.dress(model)
+		var face := Face.give(model, load("res://assets/models/faces/%s.glb" % who[1]))
+		face.mood = who[2]
+		face.mood_strength = 0.9
+		if who[0] == "bearer":
+			face.light_up(Color(1.0, 0.62, 0.36), 0.5)
+		(model.find_child("AnimationPlayer", true, false) as AnimationPlayer).play("idle")
+		var high := 1.78
+		for shot: Array in [["face", Vector3(0.30, high, -1.0), high - 0.04, 34.0], ["side", Vector3(-0.85, high, -0.65), high - 0.06, 34.0], ["body", Vector3(0.9, 1.45, -3.0), 1.0, 42.0], ["back", Vector3(-1.3, 1.6, 2.8), 1.0, 42.0]]:
+			camera.fov = shot[3]
+			camera.look_at_from_position(shot[1], Vector3(0, shot[2], -0.05))
+			face.gaze = shot[1]
+			await get_tree().create_timer(0.7).timeout
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png("user://capture/p_%s_%s.png" % [who[0], shot[0]])
+		model.free()

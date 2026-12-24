@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/long01.png" id="1_iqk7f"]
+
+[resource]
+resource_name = "face_hair_light_a"
+transparency = 3
+alpha_hash_scale = 1.4
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_color = Color(0.32508433, 0.29349387, 0.29349387, 1)
+albedo_texture = ExtResource("1_iqk7f")
+roughness = 0.42
+anisotropy_enabled = true
+anisotropy = 0.55

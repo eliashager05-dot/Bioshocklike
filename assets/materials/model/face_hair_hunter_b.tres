@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/short04.png" id="1_sqq0b"]
+
+[resource]
+resource_name = "face_hair_hunter_b"
+transparency = 3
+alpha_hash_scale = 1.4
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_color = Color(0.571925, 0.55419105, 0.5357018, 1)
+albedo_texture = ExtResource("1_sqq0b")
+roughness = 0.42
+anisotropy_enabled = true
+anisotropy = 0.55

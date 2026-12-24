@@ -17,23 +17,6 @@ reset()
 head, chest, hips = rigid("head"), rigid("chest"), rigid("hips")
 
 
-def blank_face(centre, size, depth):
-    """Porcelain front half of an egg with only a hint of a nose."""
-    mask = ball("Mask", centre, size, "porcelain", 36, 24)
-    bm = bmesh.new()
-    bm.from_mesh(mask.data)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < centre[1] + depth], context="VERTS")
-    for v in bm.verts:
-        x, z = v.co.x - centre[0], v.co.z - centre[2]
-        v.co.y += 0.010 * math.exp(-(x / 0.012) ** 2) * ramp(z, 0.03, -0.01) * ramp(z, -0.05, -0.03)
-        for eye in (-0.034, 0.034):
-            v.co.y -= 0.014 * math.exp(-(((x - eye) / 0.02) ** 2 + ((z - 0.018) / 0.012) ** 2))
-    bm.normal_update()
-    bm.to_mesh(mask.data)
-    bm.free()
-    return mask
-
-
 if HEAVY:
     # A walking strongroom: leather and iron over a barrel of a body, four vessels in a frame on the back.
     fold = lambda i, a: 1.0 + max(0, 4 - i) * 0.010 * math.cos(a * 7)
@@ -41,8 +24,16 @@ if HEAVY:
               "coat", 44, fold), coat)
     skin(loft("Trunk", [((0, 0.01, 0.94), 0.300, 0.250), ((0, 0.02, 1.08), 0.335, 0.285), ((0, 0.02, 1.24), 0.352, 0.292), ((0, 0.01, 1.40), 0.350, 0.270),
                         ((0, 0, 1.52), 0.290, 0.215), ((0, 0, 1.60), 0.170, 0.150)], "leather", 44), spine)
-    skin(plate("Breast", [(0.290, 1.02), (0.328, 1.14), (0.340, 1.28), (0.312, 1.42), (0.240, 1.52), (0.200, 1.50), (0.262, 1.40), (0.282, 1.28), (0.272, 1.14), (0.240, 1.04)],
-               0.40, "steel", 0.008), spine)
+    def trunk(z, deg, out_):  # On the breastplate, which follows the barrel of the body.
+        a, k = math.radians(deg), ramp(z, 1.36, 1.56)
+        d = Vector((math.cos(a) * 0.9, math.sin(a), 0.35 * k)).normalized()
+        return Vector((math.cos(a) * (0.350 - 0.075 * k), 0.018 + math.sin(a) * (0.292 - 0.055 * k), z)) + d * out_, d
+    wide = lambda z: 52 - 16 * ramp(z, 1.36, 1.52) - 8 * ramp(z, 1.16, 1.04)
+    skin(sheet("Breast", 40, 26, lambda u, v: trunk(1.03 + 0.49 * v, 90 + wide(1.03 + 0.49 * v) * (1 - 2 * u), 0.012 + 0.020 * math.sin(math.pi * v) * (1 - abs(1 - 2 * u)) ** 0.7), "steel", 0.012), spine)
+    for z in (1.055, 1.27, 1.49):
+        for t in (-0.94, -0.5, 0.5, 0.94):
+            p, d = trunk(z, 90 + wide(z) * t, 0.024 if abs(t) > 0.9 else 0.034)
+            skin(ball("Rivet", tuple(p), (0.011, 0.011, 0.011), "brass", 10, 6), spine)
     for z in (1.12, 1.28, 1.44):
         for x in (-0.165, 0.165):
             skin(ball("Rivet", (x, 0.300 - abs(z - 1.26) * 0.18, z), (0.015, 0.012, 0.015), "brass", 10, 6), spine)
@@ -65,15 +56,45 @@ if HEAVY:
         skin(loft("Boot" + side, [((s * 0.158, -0.005, 0.40), 0.122, 0.132), ((s * 0.158, -0.005, 0.20), 0.112, 0.125), ((s * 0.158, 0.01, 0.08), 0.118, 0.155), ((s * 0.158, 0.02, 0.0), 0.130, 0.175)],
                   "leather", 22), chain(["shin." + side, "foot." + side], [0.10], 0.04))
         skin(lathe("Sole" + side, (s * 0.158, 0.03, 0.0), (0, 0, 1), [(0.0, 0), (0.150, 0.0), (0.155, 0.05), (0.13, 0.055)], "steel", 26, lambda i, a: 1.0 + 0.32 * abs(math.sin(a))), rigid("foot." + side))
-    # Diver's helmet around a face that was poured in from outside.
-    skin(lathe("Helmet", (0, 0, 1.62), (0, 0, 1), [(0.135, 0), (0.170, 0.03), (0.182, 0.12), (0.165, 0.21), (0.110, 0.275), (0.04, 0.30), (0.0, 0.303)], "brass", 40), head)
-    skin(lathe("Port", (0, 0.120, 1.745), (0, 1, 0), [(0.122, 0), (0.126, 0.055), (0.112, 0.072), (0.094, 0.072), (0.092, 0.02)], "steel", 32), head)
-    skin(blank_face((0, 0.085, 1.745), (0.094, 0.085, 0.100), 0.03), head)
-    for eye in (-0.034, 0.034):
-        skin(ball("Eye", (eye, 0.1580, 1.763), (0.0145, 0.006, 0.0055), "glow", 12, 8), head)
-    for i in range(3):
-        skin(tube("Bar", [(-0.05 + i * 0.05, 0.19, 1.65), (-0.05 + i * 0.05, 0.215, 1.745), (-0.05 + i * 0.05, 0.19, 1.84)], 0.006, "brass", 6), head)
-    skin(ball("Crest", (0, 0, 1.93), (0.022, 0.09, 0.03), "steel", 14, 8), head)
+    # Diver's helmet. Behind the port somebody still looks out.
+    def opened(o, y, r):
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > y and math.hypot(v.co.x, v.co.z - 1.737) < r], context="VERTS")
+        bm.to_mesh(o.data)
+        bm.free()
+        return o
+    HELM = [(0.135, 0), (0.158, 0.012), (0.170, 0.03), (0.178, 0.06), (0.182, 0.09), (0.183, 0.12), (0.180, 0.15), (0.174, 0.18), (0.165, 0.21), (0.150, 0.235), (0.132, 0.257), (0.110, 0.275), (0.076, 0.291), (0.04, 0.30), (0.0, 0.303)]
+    skin(opened(lathe("Helmet", (0, 0, 1.62), (0, 0, 1), HELM, "brass", 72), 0.05, 0.112), head)
+    inner = opened(lathe("Lining", (0, 0, 1.62), (0, 0, 1), [(x * 0.95, z * 0.985) for x, z in HELM], "leather", 72), 0.05, 0.112)
+    inner.data.flip_normals()
+    skin(inner, head)
+    skin(lathe("Port", (0, 0.105, 1.737), (0, 1, 0), [(0.128, 0), (0.132, 0.020), (0.132, 0.055), (0.122, 0.072), (0.104, 0.072), (0.100, 0.050), (0.100, 0.0)], "steel", 48, None, False), head)
+    skin(lathe("PortRim", (0, 0.105, 1.737), (0, 1, 0), [(0.120, 0.070), (0.119, 0.078), (0.108, 0.078), (0.106, 0.070)], "brass", 48, None, False), head)
+    for k in range(12):
+        a = math.tau * (k + 0.5) / 12
+        skin(ball("Bolt", (math.cos(a) * 0.1275, 0.166, 1.737 + math.sin(a) * 0.1275), (0.0075, 0.007, 0.0075), "brass", 10, 6), head)
+    for x in (-0.062, 0.062):
+        half = math.sqrt(0.110 ** 2 - x * x)
+        skin(tube("Bar", [(x, 0.176 + 0.034 * math.cos(t * math.pi / 2) ** 0.7, 1.737 + half * t) for t in [k / 8 - 1 for k in range(17)]], 0.0055, "brass", 10), head)
+    for s in (1, -1):  # Little side windows, lit from inside.
+        skin(lathe("SidePort", (s * 0.168, -0.010, 1.760), (s, 0, 0.1), [(0.050, 0), (0.052, 0.018), (0.044, 0.026), (0.036, 0.026), (0.035, 0.012)], "steel", 28, None, False), head)
+        skin(lathe("SideLight", (s * 0.176, -0.010, 1.761), (s, 0, 0.1), [(0.036, 0), (0.030, 0.008), (0.0, 0.012)], "glow", 24), head)
+        skin(tube("SideBar", [(s * 0.192, -0.048, 1.762), (s * 0.204, -0.010, 1.764), (s * 0.192, 0.028, 1.762)], 0.004, "brass", 6), head)
+        skin(tube("Hose", [(s * 0.090, -0.150, 1.690), (s * 0.130, -0.235, 1.660), (s * 0.150, -0.300, 1.560), (s * 0.145, -0.370, 1.500)], 0.020, "leather", 14), lambda co: {"head": ramp(co.z, 1.60, 1.69), "chest": 1 - ramp(co.z, 1.60, 1.69)})
+    skin(tube("Crest", [(0, 0.080, 1.893), (0, 0.040, 1.925), (0, -0.030, 1.934), (0, -0.090, 1.905), (0, -0.135, 1.850)], [0.006, 0.013, 0.015, 0.013, 0.006], "steel", 12), head)
+    # On the breastplate: a gauge that shows how much is being carried, and the number of the carrier.
+    p, d = trunk(1.375, 72, 0.030)
+    right = Vector((d.y, -d.x, 0)).normalized()
+    over = right.cross(d)
+    skin(lathe("Gauge", tuple(p), tuple(d), [(0.052, -0.01), (0.055, 0.012), (0.048, 0.020), (0.043, 0.020), (0.042, 0.010)], "brass", 36, None, False), spine)
+    skin(lathe("Dial", tuple(p + d * 0.010), tuple(d), [(0.043, 0), (0.0, 0.0005)], "porcelain", 30), spine)
+    for k in range(9):
+        a = math.radians(-40 + k * 32.5)
+        q = p + d * 0.0115 + (right * math.cos(a) + over * math.sin(a)) * 0.034
+        skin(tube("Tick", [q, q + (right * math.cos(a) + over * math.sin(a)) * 0.006], 0.0010, "black", 4), spine)
+    skin(tube("Needle", [p + d * 0.0130 - (right + over * 0.4) * 0.008, p + d * 0.0130 + (right + over * 0.4) * 0.029], [0.0018, 0.0008], "paint", 6), spine)
+    skin(sheet("Number", 16, 4, lambda u, v: trunk(1.10 + 0.075 * v, 116 - 26 * (1 - u) + 8, 0.040), "brass", 0.004), spine)
     # Frame with four vessels: the only soft part.
     for x in (-0.145, 0.145):
         for z in (1.02, 1.34):
@@ -88,8 +109,8 @@ if HEAVY:
 else:
     # Somebody who has given away nearly everything. Cords and scrap iron keep the rest on the ground.
     rag = lambda i, a: 1.0 + max(0, 3 - i) * 0.05 * math.cos(a * 7 + 1.0) + max(0, 2 - i) * 0.04 * math.cos(a * 13)
-    skin(loft("Shirt", [((0, -0.01, 0.66), 0.180, 0.150), ((0, -0.008, 0.80), 0.165, 0.132), ((0, 0, 0.98), 0.140, 0.108), ((0, 0, 1.10), 0.118, 0.090), ((0, 0.004, 1.24), 0.140, 0.104),
-                        ((0, 0.002, 1.38), 0.160, 0.112), ((0, 0, 1.48), 0.158, 0.096), ((0, 0, 1.54), 0.090, 0.072)], "linen", 44, rag, False), coat)
+    skin(loft("Shirt", dense([((0, -0.01, 0.66), 0.180, 0.150), ((0, -0.008, 0.80), 0.165, 0.132), ((0, 0, 0.98), 0.140, 0.108), ((0, 0, 1.10), 0.118, 0.090), ((0, 0.004, 1.24), 0.140, 0.104),
+                        ((0, 0.002, 1.38), 0.160, 0.112), ((0, 0, 1.48), 0.158, 0.096), ((0, 0, 1.54), 0.090, 0.072)]), "rag", 88, lambda i, a: rag(i / 4, a) * (1 + 0.012 * math.sin(i * 0.9 + math.cos(a) * 4) + 0.008 * math.cos(a * 12)), False, 180), coat)
     skin(loft("Body", [((0, 0, 0.90), 0.105, 0.080), ((0, 0, 1.10), 0.092, 0.070), ((0, 0, 1.36), 0.135, 0.090), ((0, 0, 1.52), 0.075, 0.060)], "black", 20), spine)
     skin(ball("Hollow", (0, 0.075, 1.33), (0.050, 0.046, 0.075), "glow", 18, 12), spine)
     skin(ball("HollowBack", (0, -0.082, 1.31), (0.040, 0.034, 0.090), "glow", 18, 12), spine)
@@ -105,26 +126,21 @@ else:
         skin(tube("Line", [(x, y, 1.05), (x * 1.15, y * 1.2, (low + 1.05) / 2), (x * 1.2, y * 1.3, low + r)], 0.005, "walnut", 5), hang)
         skin(ball("Weight", (x * 1.2, y * 1.3, low), (r, r, r * 1.15), "steel", 14, 10), hang)
     for side, s in (("R", 1), ("L", -1)):
-        skin(loft("Arm" + side, [((s * 0.160, 0, 1.50), 0.038, 0.040), ((s * 0.205, 0, 1.44), 0.040, 0.042), ((s * 0.232, 0, 1.24), 0.030, 0.032), ((s * 0.245, 0, 1.18), 0.032, 0.033),
-                                 ((s * 0.262, 0.012, 0.95), 0.022, 0.024)], "black", 16), chain(["upperarm." + side, "forearm." + side], [1.20]))
-        skin(loft("Sleeve" + side, [((s * 0.165, 0, 1.51), 0.046, 0.050), ((s * 0.208, 0, 1.44), 0.058, 0.060), ((s * 0.232, 0, 1.28), 0.066, 0.068), ((s * 0.244, 0, 1.12), 0.074, 0.076)],
-                  "linen", 20, lambda i, a: 1.0 + (0.08 * math.cos(a * 6) if i == 3 else 0), False), chain(["upperarm." + side, "forearm." + side], [1.20]))
-        hand = [ball("Palm", (s * 0.266, 0.016, 0.885), (0.018, 0.034, 0.048), "black", 14, 10)]
+        skin(loft("Arm" + side, [((s * 0.150, 0, 1.440), 0.028, 0.030), ((s * 0.200, 0, 1.415), 0.034, 0.038), ((s * 0.232, 0, 1.24), 0.030, 0.032), ((s * 0.245, 0, 1.18), 0.032, 0.033),
+                                 ((s * 0.262, 0.012, 0.95), 0.022, 0.024)], "hand", 20), chain(["upperarm." + side, "forearm." + side], [1.20]))
+        skin(loft("Sleeve" + side, dense([((s * 0.095, 0, 1.462), 0.026, 0.040), ((s * 0.150, 0, 1.470), 0.044, 0.054), ((s * 0.198, 0, 1.436), 0.056, 0.060), ((s * 0.232, 0, 1.28), 0.066, 0.068), ((s * 0.244, 0, 1.12), 0.074, 0.076)]),
+                  "rag", 48, lambda i, a: crease(i, a) * (1 + max(i - 12, 0) * 0.016 * math.cos(a * 6)), False, 180), chain(["upperarm." + side, "forearm." + side], [1.20]))
+        hand = [ball("Palm", (s * 0.266, 0.016, 0.885), (0.018, 0.034, 0.048), "hand", 14, 10)]
         for k in range(4):  # Too long, and ending in hooks.
             y = 0.044 - k * 0.019
-            hand.append(tube("Finger", [(s * 0.268, y, 0.85), (s * 0.276, y + 0.006, 0.78), (s * 0.262, y + 0.012, 0.715), (s * 0.232, y + 0.016, 0.685)], [0.009, 0.008, 0.007, 0.0015], "black", 8))
-        hand.append(tube("Thumb", [(s * 0.260, 0.042, 0.88), (s * 0.244, 0.072, 0.83), (s * 0.226, 0.074, 0.79)], [0.010, 0.008, 0.002], "black", 8))
+            hand.append(tube("Finger", [(s * 0.268, y, 0.85), (s * 0.276, y + 0.006, 0.78), (s * 0.262, y + 0.012, 0.715), (s * 0.232, y + 0.016, 0.685)], [0.009, 0.008, 0.007, 0.0015], "hand", 8))
+        hand.append(tube("Thumb", [(s * 0.260, 0.042, 0.88), (s * 0.244, 0.072, 0.83), (s * 0.226, 0.074, 0.79)], [0.010, 0.008, 0.002], "hand", 8))
         skin(join("Hand" + side, hand), rigid("hand." + side))
         skin(loft("Leg" + side, [((s * 0.080, 0, 1.0), 0.068, 0.070), ((s * 0.092, 0.004, 0.78), 0.052, 0.056), ((s * 0.104, 0.008, 0.55), 0.036, 0.042), ((s * 0.107, -0.004, 0.36), 0.036, 0.042),
                                  ((s * 0.110, -0.010, 0.10), 0.024, 0.028)], "trousers", 18), chain(["thigh." + side, "shin." + side], [0.54]))
         skin(loft("Foot" + side, [((s * 0.110, -0.050, 0.030), 0.024, 0.026), ((s * 0.110, 0.01, 0.050), 0.030, 0.040), ((s * 0.112, 0.09, 0.028), 0.034, 0.022), ((s * 0.112, 0.165, 0.016), 0.018, 0.010)],
-                  "black", 16), rigid("foot." + side))
+                  "hand", 16), rigid("foot." + side))
         skin(lathe("Shackle" + side, (s * 0.109, -0.008, 0.125), (0, 0, 1), [(0.030, 0), (0.044, 0.003), (0.044, 0.030), (0.030, 0.033)], "steel", 18), rigid("shin." + side))
-    skin(tube("Neck", [(0, 0, 1.50), (0, 0.004, 1.70)], [0.036, 0.034], "black", 14), lambda co: {"neck": 1.0})
-    skin(ball("Skull", (0, -0.008, 1.765), (0.076, 0.092, 0.112), "black", 24, 16), head)
-    skin(blank_face((0, 0.0, 1.758), (0.084, 0.104, 0.124), 0.015), head)
-    skin(tube("Crack", [(-0.030, 0.082, 1.858), (-0.012, 0.096, 1.822), (-0.024, 0.099, 1.792), (-0.004, 0.106, 1.756), (-0.016, 0.102, 1.716), (-0.006, 0.090, 1.672)],
-              [0.001, 0.0032, 0.0024, 0.0036, 0.0026, 0.001], "glow", 6), head)
 
 body = join("Stranger", parts)
 print("triangles:", sum(len(p.vertices) - 2 for p in body.data.polygons))

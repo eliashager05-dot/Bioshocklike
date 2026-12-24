@@ -175,10 +175,18 @@ Vorgabe von Elias: Referenzbilder für Figuren als Maßstab für Qualität und S
 - **Reaktion:** Bewohner ducken sich bei Schüssen und Explosionen in ihrer Nähe.
 - **Umgebung:** Uhrwerk und Rundsaal der Krone sowie die Wetterstation sind dichter eingerichtet, in der Stadt sitzen Paare auf Bänken und im Café.
 - **Leistung** (1920x1080, Hoch, RTX 2080): Stadt 5,5 bis 11,5 ms, Ankunft 5,4 bis 10,4 ms, Krone 6,0 bis 8,4 ms, Station 5,6 bis 13,4 ms je Bild.
-- **Offen:** Gegner haben noch ihre alten Köpfe. Lippen folgen den Buchstaben, nicht einer Stimme, denn Stimmen gibt es noch nicht.
+- **Offen:** Lippen folgen den Buchstaben, nicht einer Stimme, denn Stimmen gibt es noch nicht.
 
 Quelle der Kopfgeometrie, Haut-, Haar- und Augenbilder: MakeHuman System Assets (CC0), verarbeitet mit MPFB 2.0.18 in Blender.
 Im Repo liegen nur die fertigen Ergebnisse, nicht das Add-on.
+
+## Gegner nach den Figuren-Referenzen: fertig (0.10.0)
+
+- **Gesichter:** sieben eigene Köpfe. Beim Abholer, Wäger und Träger ist eine Hälfte Porzellan mit goldenen Nähten, bei den Leichten ist nur der Mund geblieben.
+  Welcher Kopf es ist, hängt am Namen des Gegners und bleibt deshalb bei jedem Laden gleich.
+- **Mimik:** traurig auf Streife, wütend bei Sicht, erschrocken bei Betäubung und vor dem Schuss. Die Lippen folgen den Untertiteln, Tote schließen die Augen.
+- **Ausrüstung:** geschlossene Schultern, Taschen, Schlüsselbund, Umhangkette, Gurt mit Fläschchen, Lampenauge am Lederriemen, offener Taucherhelm, Brustpanzer mit Messuhr.
+- **Leistung** (`dev.ps1 profile`, acht Gegner, 1920x1080): Median 9,0 bis 10,8 ms je Bild, vorher 7,7 bis 10,0 ms. Ein erwachender Gegner kostet höchstens ein Bild mit 14 ms.
 
 ## Bekannte Punkte
 

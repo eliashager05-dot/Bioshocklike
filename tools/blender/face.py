@@ -299,6 +299,13 @@ def make(name):
             w = sum(region(p) for p in paths).clip(0, 1)[:, None]
             paint *= 1 + (np.array(colour) - 1) * w
 
+    paint *= np.array(r.get("pallor", (1, 1, 1)))
+    if r.get("porcelain"):  # Where porcelain meets skin, the skin has given up.
+        line = np.array(BREAKS[r["porcelain"]])
+        q = rest["skin"]
+        gap = np.interp(q[:, 2], line[:, 0], line[:, 1]) - q[:, 0] if r["porcelain"] == "half" else np.interp(q[:, 0], line[:, 0], line[:, 1]) - q[:, 2]
+        near = np.exp(-(np.maximum(gap, 0) / 0.011) ** 1.4) * ramp(q[:, 1], 0.0, 0.05)
+        paint *= 1 + (np.array((0.34, 0.24, 0.27)) - 1) * near[:, None]
     faces = [(f, uv) for f, uv in polygons(human) if is_body[f[0]] and min(rest["skin"][v][2] for v in f) > 1.540 and max(abs(rest["skin"][v][0]) for v in f) < 0.16]
     us = np.array([t for _, uv in faces for t in uv])
     box = (max(us[:, 0].min() - 0.004, 0), max(us[:, 1].min() - 0.004, 0), min(us[:, 0].max() + 0.004, 1), min(us[:, 1].max() + 0.004, 1))
@@ -360,13 +367,15 @@ def make(name):
             e.add(eye_points - c, shell, cornea)
         o = e.object("Eye" + side, lambda p: {}, False)
         o.location = c
+    if r.get("porcelain"):
+        porcelain(r["porcelain"], rest["skin"], [f for f, _ in faces], centres)
     if r.get("glasses"):
         spectacles(centres, rest["skin"], [f for f, _ in faces], r["glasses"])
 
     for o in [human, eyes, hair, *assets.values()]:
         if o:
             bpy.data.objects.remove(o)
-    skinned = [o for o in bpy.data.objects if o.name in ("Face", "Hair", "Glasses")]
+    skinned = [o for o in bpy.data.objects if o.name in ("Face", "Hair", "Glasses", "Porcelain")]
     rig = humanoid.build_rig(face)
     for o in skinned:
         if o is not face:
@@ -474,10 +483,115 @@ def beard(build, name, r, skin, faces, find, tint):
             if p is None:
                 continue
             hairs.append((p, n, Vector((a * 0.35, 0.22, -1)).normalized(), 0.022 * r.get("beard_length", 0.7) * (0.7 + 0.6 * rng.random())))
+    if r.get("porcelain") == "half":
+        line = np.array(BREAKS["half"])
+        hairs = [q for q in hairs if q[0].x < np.interp(q[0].z, line[:, 0], line[:, 1]) - 0.002]
     thick = 0.0012 if r.get("beard_length", 0.7) > 0.4 else 0.0006
     for p, n, d, length in hairs:
         pts = [p - n * 0.001, p + n * 0.003 + d * length * 0.3, p + n * 0.0035 + d * length * 0.65, p + n * 0.002 + d * length]
         strand(build, pts, [thick * 0.75, thick, thick * 0.75, thick * 0.15], mat, (0, 0, 1, 1), 3)
+
+
+# Broken porcelain that has grown onto a face. half: the right side, "upper": forehead to nose. Points are (z, x) or (x, z).
+BREAKS = {
+    "half": [(1.615, 0.020), (1.640, 0.004), (1.652, 0.015), (1.668, 0.006), (1.690, 0.016), (1.704, 0.001), (1.722, 0.008), (1.745, -0.006), (1.762, -0.018), (1.775, -0.013), (1.795, -0.034), (1.815, -0.030), (1.860, -0.052)],
+    "upper": [(-0.090, 1.722), (-0.070, 1.700), (-0.050, 1.708), (-0.034, 1.690), (-0.018, 1.701), (-0.004, 1.676), (0.012, 1.690), (0.030, 1.662), (0.046, 1.668), (0.064, 1.640), (0.090, 1.632)],
+}
+
+
+def porcelain(kind, skin, faces, eye):
+    line = np.array(BREAKS[kind])
+    cut = lambda t: np.interp(t, line[:, 0], line[:, 1])
+    xs, zs = np.linspace(-0.100, 0.100, 81), np.linspace(1.605, 1.870, 107)
+    raw = np.full((len(zs), len(xs)), -1.0)
+    for j, z in enumerate(zs):
+        for i, x in enumerate(xs):
+            p, _ = nearest_front(skin, faces, float(x), float(z))
+            if p is not None:
+                raw[j, i] = p.y
+
+    def spread(a, pick):
+        pad = np.pad(a, 1, mode="edge")
+        return pick([pad[1 + dj:pad.shape[0] - 1 + dj, 1 + di:pad.shape[1] - 1 + di] for dj in (-1, 0, 1) for di in (-1, 0, 1)])
+    h = np.maximum(raw, 0.02)
+    for _ in range(4):  # Closes eyes and nostrils.
+        h = spread(h, lambda s: np.max(s, axis=0))
+    for _ in range(7):
+        h = spread(h, lambda s: np.mean(s, axis=0))
+    h = np.maximum(h, raw) + 0.0035
+    if kind == "upper":  # Room for the hair line.
+        h += (0.008 * ramp(zs, 1.782, 1.812))[:, None]
+    for _ in range(2):
+        h = spread(h, lambda s: np.mean(s, axis=0))
+
+    def at(x, z):
+        i, j = np.clip((x - xs[0]) / (xs[1] - xs[0]), 0, len(xs) - 1.001), np.clip((z - zs[0]) / (zs[1] - zs[0]), 0, len(zs) - 1.001)
+        a, b = int(i), int(j)
+        u, v = i - a, j - b
+        y = (h[b, a] * (1 - u) + h[b, a + 1] * u) * (1 - v) + (h[b + 1, a] * (1 - u) + h[b + 1, a + 1] * u) * v
+        for s, c in eye.items():  # A shallow almond where the eye would be.
+            y -= 0.0055 * math.exp(-(((x - c[0]) / 0.016) ** 2 + ((z - c[2]) / 0.007) ** 2))
+        return Vector((x, y, z))
+
+    floor = lambda z: 0.030 + (0.008 * float(ramp(z, 1.782, 1.812)) if kind == "upper" else 0.0)
+
+    def edge(z, s):
+        x = 0.0
+        while x < 0.095 and at(s * (x + 0.001), z).y > floor(z):
+            x += 0.001
+        return s * x
+    n, m = 40, 64
+    rows = []
+    for j in range(m + 1):
+        row = []
+        for i in range(n + 1):
+            u, v = i / n, j / m
+            if kind == "half":
+                z = 1.628 + (1.846 - 1.628) * v
+                a, b = float(cut(z)), edge(z, 1)
+                x = a + (max(b, a + 0.001) - a) * u
+            else:
+                x = -0.084 + 0.168 * u
+                low = float(cut(x))
+                z = low + (1.838 - 0.040 * (x / 0.084) ** 2 - low) * v
+                x *= min(1.0, abs(edge(z, 1 if x > 0 else -1)) / 0.084)
+            row.append(at(x, z))
+        rows.append(row)
+    b = Build()
+    shell = material("porcelain", None, (0.9, 0.86, 0.78), 0.2)
+    points, polys = [], []
+    for back in (0, 1):
+        for row in rows:
+            points += [tuple(p - Vector((p.x * 0.02, 0.0022, 0)) * back) for p in row]
+    w, off = n + 1, (n + 1) * (m + 1)
+    quad = lambda *q: polys.append((q, [(points[k][0] * 5, points[k][2] * 5) for k in q]))
+    for j in range(m):
+        for i in range(n):
+            a = j * w + i
+            quad(a + 1, a, a + w, a + w + 1)
+            quad(off + a, off + a + 1, off + a + w + 1, off + a + w)
+    rim = [i for i in range(w)] + [j * w + n for j in range(1, m + 1)] + [m * w + i for i in range(n - 1, -1, -1)] + [j * w for j in range(m - 1, 0, -1)]
+    lip = len(points)  # The broken edge has its own points, so that it stays sharp.
+    points += [points[k] for k in rim] + [points[k + off] for k in rim]
+    for k in range(len(rim)):
+        q = (k + 1) % len(rim)
+        quad(lip + k, lip + q, lip + len(rim) + q, lip + len(rim) + k)
+    b.add(np.array(points), polys, shell)
+    gold = material("brass", None, (0.7, 0.55, 0.3), 0.3, 1.0)
+    seams = {"half": [[(-0.024, 1.783), (0.000, 1.791), (0.014, 1.780), (0.033, 1.792), (0.052, 1.786), (0.066, 1.796)], [(0.014, 1.780), (0.018, 1.806), (0.011, 1.826), (0.020, 1.844)], [(0.009, 1.694), (0.026, 1.690), (0.037, 1.697), (0.055, 1.688), (0.064, 1.694)], [(0.037, 1.697), (0.040, 1.676), (0.034, 1.660)]],
+             "upper": [[(-0.020, 1.846), (-0.012, 1.820), (-0.024, 1.798), (-0.008, 1.772), (-0.012, 1.752)], [(-0.024, 1.798), (-0.046, 1.790), (-0.062, 1.796)], [(0.030, 1.666), (0.038, 1.690), (0.052, 1.700), (0.062, 1.716)], [(-0.008, 1.772), (0.016, 1.782), (0.030, 1.800)]]}[kind]
+    for seam in seams:
+        fine = []
+        for (x0, z0), (x1, z1) in zip(seam, seam[1:]):
+            fine += [at(x0 + (x1 - x0) * k / 5, z0 + (z1 - z0) * k / 5) + Vector((0, 0.0003, 0)) for k in range(5)]
+        strand(b, fine, [0.0012 * math.sin(math.pi * (0.08 + 0.86 * k / (len(fine) - 1))) ** 0.5 for k in range(len(fine))], gold, (0, 0, 1, 1), 5)
+    light = material("glow", None, (1.0, 0.5, 0.15), 0.4)
+    for s, c in eye.items():
+        if kind == "upper" or s == "R":  # A slit of light instead of the eye.
+            slit = [at(c[0] + t * 0.013, c[2] + 0.0026 * (1 - t * t)) + Vector((0, 0.0006, 0)) for t in np.linspace(-1, 1, 11)]
+            strand(b, slit, [0.0021 * (1 - t * t) ** 0.6 + 0.0002 for t in np.linspace(-1, 1, 11)], light, (0, 0, 1, 1), 6)
+    merge_slots(b)
+    b.object("Porcelain", lambda p: {"head": np.ones(len(p))}, False)
 
 
 def spectacles(centres, skin, faces, style):

@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/ponytail01.png" id="1_a166j"]
+
+[resource]
+resource_name = "face_hair_bearer_first"
+transparency = 3
+alpha_hash_scale = 1.4
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_color = Color(0.6034488, 0.5980121, 0.5869411, 1)
+albedo_texture = ExtResource("1_a166j")
+roughness = 0.42
+anisotropy_enabled = true
+anisotropy = 0.55

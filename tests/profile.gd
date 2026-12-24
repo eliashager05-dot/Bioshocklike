@@ -16,6 +16,10 @@ var _last := 0
 var _recording := false
 
 
+const KINDS: Array[String] = ["collector", "weigher", "light", "bearer"]
+var _loaded: Array[Resource] = []
+
+
 func _ready() -> void:
 	get_tree().set_meta("automation", true)
 	AudioServer.set_bus_mute(0, true)
@@ -51,6 +55,9 @@ func _measure(place: Array) -> void:
 	if level is City:
 		(level as City).stage = City.Stage.ALLEY
 		(level as City).night.fall()
+	# In the game the enemies are part of the level and loaded with it.
+	for kind: String in KINDS:
+		_loaded.append(load("res://data/enemies/%s.tres" % kind))
 	player.health.maximum = 1e6
 	player.health.current = 1e6
 	for path: String in ["shotgun", "revolver", "flare_gun"]:
@@ -67,7 +74,7 @@ func _measure(place: Array) -> void:
 	_begin()
 	for i in 8:
 		var enemy := Enemy.new()
-		enemy.data = load("res://data/enemies/%s.tres" % ["collector", "weigher", "light", "bearer"][i % 4])
+		enemy.data = load("res://data/enemies/%s.tres" % KINDS[i % 4])
 		level.add_child(enemy)
 		enemy.global_position = place[2] + ahead * Vector3((i % 4) * 1.6 - 2.4, 0.1, -7.0 - 2.0 * floorf(i / 4.0))
 		enemy.health.maximum = 1e5

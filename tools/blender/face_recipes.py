@@ -66,4 +66,21 @@ PEOPLE.update({
               "shape": {"head/head-round": 0.7, "neck/neck-double-incr": 0.7, "nose/nose-point-up": 0.3, "cheek/cheek-volume-incr": 0.5, "eyes/eye-scale-incr": 0.2}},
     "man_e": {"man": True, "age": 0.64, "weight": 0.44, "race": {"asian": 1.0}, "skin": "middleage_asian_male", "eyes": "brown", "brows": "eyebrow009", "tint": (0.05, 0.045, 0.045), "hair": "short04", "beard": "goatee", "beard_length": 0.5,
               "shape": {"head/head-oval": 0.4, "cheek/cheek-bones-incr": 0.5, "eyes/eye-scale-incr": 0.2}},
+    # The hunted who hunt: pale, sleepless, one half already porcelain.
+    "hunter_a": {"man": True, "age": 0.72, "weight": 0.18, "muscle": 0.3, "skin": "middleage_caucasian_male", "eyes": "ice", "brows": "eyebrow011", "tint": (0.10, 0.08, 0.07), "hair": "short04", "porcelain": "half", "pallor": (0.80, 0.80, 0.84), "lids": (0.46, 0.36, 0.42), "lips": (0.62, 0.52, 0.60),
+                 "shape": {"head/head-rectangular": 0.5, "cheek/cheek-bones-incr": 0.9, "cheek/cheek-volume-decr": 0.9, "eyes/eye-bag-incr": 0.6, "nose/nose-hump-incr": 0.4, "eyes/eye-scale-incr": 0.3}},
+    "hunter_b": {"man": True, "age": 0.86, "weight": 0.34, "skin": "old_caucasian_male", "eyes": "grey", "brows": "eyebrow009", "tint": (0.30, 0.28, 0.26), "hair": "short04", "beard": "full", "beard_length": 0.22, "porcelain": "half", "pallor": (0.78, 0.78, 0.80), "lids": (0.50, 0.38, 0.42), "lips": (0.62, 0.52, 0.58),
+                 "shape": {"head/head-square": 0.5, "cheek/cheek-volume-decr": 0.5, "eyes/eye-bag-incr": 0.7, "nose/nose-volume-incr": 0.5, "eyes/eye-scale-incr": 0.2}},
+    "hunter_c": {"man": True, "age": 0.60, "weight": 0.3, "race": {"african": 1.0}, "skin": "middleage_african_male", "eyes": "ice", "brows": "eyebrow009", "tint": (0.03, 0.025, 0.022), "hair": "short01", "porcelain": "half", "pallor": (0.86, 0.90, 0.98), "lids": (0.55, 0.48, 0.55),
+                 "shape": {"head/head-oval": 0.4, "cheek/cheek-bones-incr": 0.8, "cheek/cheek-volume-decr": 0.7, "eyes/eye-bag-incr": 0.4, "eyes/eye-scale-incr": 0.4}},
+    # The Weightless: only the mouth is still theirs.
+    "light_a": {"man": False, "age": 0.50, "weight": 0.12, "skin": "young_caucasian_female", "eyes": "ice", "brows": "eyebrow003", "tint": (0.055, 0.045, 0.045), "hair": "long01", "porcelain": "upper", "pallor": (0.80, 0.82, 0.88), "lips": (0.55, 0.42, 0.52),
+                "shape": {"head/head-oval": 0.6, "cheek/cheek-bones-incr": 0.9, "cheek/cheek-volume-decr": 1.0}},
+    "light_b": {"man": False, "age": 0.60, "weight": 0.16, "race": {"asian": 1.0}, "skin": "middleage_asian_female", "eyes": "ice", "brows": "eyebrow003", "tint": (0.30, 0.29, 0.28), "hair": "long01", "porcelain": "upper", "pallor": (0.80, 0.82, 0.86), "lips": (0.55, 0.42, 0.50),
+                "shape": {"head/head-oval": 0.4, "cheek/cheek-bones-incr": 0.8, "cheek/cheek-volume-decr": 0.9}},
+    # Behind the port of the diving helmet.
+    "bearer_a": {"man": True, "age": 0.74, "weight": 0.86, "muscle": 0.7, "skin": "middleage_caucasian_male", "eyes": "grey", "brows": "eyebrow009", "tint": (0.12, 0.08, 0.06), "hair": "short04", "beard": "moustache", "porcelain": "half", "pallor": (0.86, 0.82, 0.80), "lids": (0.55, 0.42, 0.42),
+                 "shape": {"head/head-round": 0.5, "nose/nose-volume-incr": 0.6, "eyes/eye-bag-incr": 0.7, "cheek/cheek-volume-incr": 0.4}},
+    "bearer_first": {"man": False, "age": 0.90, "weight": 0.6, "skin": "old_caucasian_female", "eyes": "ice", "brows": "eyebrow010", "tint": (0.50, 0.49, 0.47), **UPDO, "knot": {"volume": 0.05, "size": 0.8, "curls": False}, "porcelain": "half", "pallor": (0.84, 0.82, 0.82), "lids": (0.55, 0.42, 0.45),
+                     "shape": {"head/head-rectangular": 0.4, "cheek/cheek-bones-incr": 0.7, "eyes/eye-bag-incr": 0.6, "nose/nose-hump-incr": 0.5, "eyes/eye-scale-incr": 0.3}},
 })

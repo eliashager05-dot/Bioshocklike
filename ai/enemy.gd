@@ -27,6 +27,7 @@ var _agent: NavigationAgent3D
 var _anim: AnimationPlayer
 var _language: BodyLanguage
 var _glow: StandardMaterial3D
+var _face: Face
 var _mood := 0.0
 var _saved_health := -1.0
 var _mood_target := 0.0
@@ -115,6 +116,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_footsteps(delta)
 	_express()
+	_show_mood()
 	_mood = move_toward(_mood, maxf(_mood_target, senses.awareness * 0.6), delta * 2.0)
 	_glow.emission = Color(0.25, 1.0, 0.6) if is_charmed() else Color(1.0, 0.5, 0.15).lerp(Color(1.0, 0.12, 0.04), _mood)
 	_glow.emission_energy_multiplier = 2.2 + 6.0 * _mood + 22.0 * _charge
@@ -258,7 +260,10 @@ func say(lines: PackedStringArray) -> void:
 	_next_line = Time.get_ticks_msec() + 4500
 	Sfx.play_at(data.voice + "_voice", global_position + Vector3.UP * 1.7, 0.0, 0.1)
 	if target and global_position.distance_to(target.global_position) < 22.0:
-		Events.subtitle_requested.emit(data.speaker, lines[randi() % lines.size()], 3.0)
+		var line := lines[randi() % lines.size()]
+		Events.subtitle_requested.emit(data.speaker, line, 3.0)
+		if _face:
+			_face.say(line, 3.0)
 
 
 func may_attack() -> bool:
@@ -350,6 +355,8 @@ func _on_died(_damage: Damage) -> void:
 	state_name = &"dead"
 	velocity = Vector3.ZERO
 	collision_layer = 0
+	if _face:
+		_face.die()
 	_language.calm = true
 	animate("death", 0.1, true)
 	Sfx.play_at(data.voice + "_death", global_position + Vector3.UP * 1.5, 0.0)
@@ -434,6 +441,10 @@ func _build_body() -> void:
 	model.scale = Vector3.ONE * data.body_scale
 	add_child(model)
 	MaterialLibrary.dress(model)
+	if not data.faces.is_empty():
+		_face = Face.give(model, data.faces[absi(hash(String(name))) % data.faces.size()])
+		if data.face_light > 0.0:
+			_face.light_up(Color(1.0, 0.62, 0.36), data.face_light)
 	_anim = model.find_child("AnimationPlayer", true, false)
 	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
 	for clip: String in ["idle", "search", "walk", "run", "shock"]:
@@ -483,6 +494,24 @@ func _express() -> void:
 		_language.gaze = senses.last_known + Vector3.UP * 1.4
 	else:
 		_language.gaze = Vector3.INF
+
+
+## What the living half of the face shows.
+func _show_mood() -> void:
+	if _face == null:
+		return
+	var player := get_viewport().get_camera_3d()
+	_face.distance = player.global_position.distance_to(global_position) if player else 0.0
+	_face.gaze = _language.gaze
+	_face.mood_strength = 0.9
+	if is_charmed():
+		_face.mood = &"smile"
+	elif state_name == &"stunned" or _charge > 0.3:
+		_face.mood = &"alarm"
+	elif _mood_target > 0.0:
+		_face.mood = &"stern"
+	else:
+		_face.mood = &"sad"
 
 
 func _footsteps(delta: float) -> void:

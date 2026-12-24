@@ -39,47 +39,6 @@ def surface(rings):
     return at
 
 
-def sheet(name, nu, nv, fn, mat, thick=0.004, closed=False, smooth=50.0):
-    """Cloth with thickness. fn(u, v) -> (point, outward), u and v in 0..1. UVs are in metres."""
-    bm = bmesh.new()
-    uv = bm.loops.layers.uv.new("UVMap")
-    cols = nu if closed else nu + 1
-    grid = [[fn(i / nu, j / nv) for i in range(cols)] for j in range(nv + 1)]
-    outer = [[bm.verts.new(p) for p, _ in row] for row in grid]
-    inner = [[bm.verts.new(p - d * thick) for p, d in row] for row in grid] if thick else None
-    middle = grid[nv // 2]
-    us = [0.0]
-    for i in range(nu):
-        us.append(us[-1] + (middle[(i + 1) % cols][0] - middle[i][0]).length)
-    vs = [0.0]
-    for j in range(nv):
-        vs.append(vs[-1] + (grid[j + 1][0][0] - grid[j][0][0]).length)
-
-    def face(a, b, c, d, t):
-        if len({a, b, c, d}) == 4:
-            f = bm.faces.new((a, b, c, d))
-            for loop, w in zip(f.loops, t):
-                loop[uv].uv = w
-
-    for j in range(nv):
-        for i in range(nu):
-            k = (i + 1) % cols
-            t = [(us[i], vs[j]), (us[i + 1], vs[j]), (us[i + 1], vs[j + 1]), (us[i], vs[j + 1])]
-            face(outer[j][i], outer[j][k], outer[j + 1][k], outer[j + 1][i], t)
-            if thick:
-                face(inner[j][k], inner[j][i], inner[j + 1][i], inner[j + 1][k], t)
-    if thick:
-        for j in (0, nv):
-            for i in range(nu):
-                k = (i + 1) % cols
-                face(outer[j][k], outer[j][i], inner[j][i], inner[j][k], [(us[i], vs[j])] * 4)
-        if not closed:
-            for i in (0, nu):
-                for j in range(nv):
-                    face(outer[j][i], outer[j + 1][i], inner[j + 1][i], inner[j][i], [(us[i], vs[j])] * 4)
-    return finish(name, bm, mat, smooth)
-
-
 def steps(z, table):
     """Smooth lookup in [(z, value)] sorted upwards."""
     if z <= table[0][0]:
@@ -160,24 +119,6 @@ def bow(centre, width, height, bone, tails=None):
                 return Vector((x, c.y + (tails[1] - c.y) * v ** 0.8 + 0.004 + 0.0025 * math.sin(u * 9 + v * 5), z - notch)), Vector((0, 1, 0))
             skin(sheet("Tail", 8, 14, tail, "ribbon", 0.0012, False, 180), rigid("chest"))
     skin(loft("Knot", [(c + Vector((0, 0.010, -0.013)), 0.007, 0.006), (c + Vector((0, 0.012, -0.007)), 0.0095, 0.009), (c + Vector((0, 0.012, 0.007)), 0.0095, 0.009), (c + Vector((0, 0.010, 0.013)), 0.007, 0.006)], "ribbon", 20, lambda i, a: 1 + 0.07 * math.cos(a * 6)), rigid(bone))
-
-
-def dense(rings, k=4):
-    """More rings along the same smooth course, for cloth that bends."""
-    result = []
-    get = lambda i: rings[min(max(i, 0), len(rings) - 1)]
-    mix = lambda a, b, c, d, t: 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
-    for i in range(len(rings) - 1):
-        for j in range(k):
-            t = j / k
-            q = [get(i + o) for o in (-1, 0, 1, 2)]
-            result.append((tuple(mix(*(r[0][n] for r in q), t) for n in range(3)), mix(*(r[1] for r in q), t), mix(*(r[2] for r in q), t)))
-    return result + [rings[-1]]
-
-
-def crease(i, a):
-    """Slanting wrinkles, as arms make in cloth."""
-    return 1 + 0.022 * math.sin(i * 0.95 + math.cos(a) * 2.6) + 0.012 * math.sin(i * 1.7 - a * 2)
 
 
 def gown(co):

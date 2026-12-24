@@ -18,6 +18,7 @@ var mood: StringName = &""  ## One of MOODS, or empty.
 var mood_strength := 0.45
 var gaze := Vector3.INF  ## World point the eyes rest on.
 var distance := 0.0  ## To the player; kept by the owner.
+var closed := false  ## The dead: eyes shut, mouth still.
 
 var _face: MeshInstance3D
 var _shape: Dictionary[StringName, int] = {}
@@ -46,7 +47,7 @@ static func give(model: Node, scene: PackedScene, keep_hat := true) -> Face:
 	MaterialLibrary.dress(source)
 	var face := Face.new()
 	face.name = "FaceMotion"
-	for part: String in ["Face", "Hair", "Glasses"]:
+	for part: String in ["Face", "Hair", "Glasses", "Porcelain"]:
 		var mesh := source.find_child(part, true, false) as MeshInstance3D
 		if mesh == null:
 			continue
@@ -89,9 +90,31 @@ static func give(model: Node, scene: PackedScene, keep_hat := true) -> Face:
 
 ## Moves the lips to `text` for `seconds`.
 func say(text: String, seconds: float) -> void:
+	if closed:
+		return
 	_text = text.to_lower()
 	_seconds = maxf(seconds - 0.4, 0.5)
 	_spoken = 0.0
+
+
+func die() -> void:
+	closed = true
+	mood = &""
+	gaze = Vector3.INF
+	_spoken = -1.0
+
+
+## A small lamp under the chin, for a face behind glass.
+func light_up(colour: Color, energy: float) -> void:
+	var lamp := OmniLight3D.new()
+	lamp.light_color = colour
+	lamp.light_energy = energy
+	lamp.omni_range = 0.34
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = 14.0
+	lamp.distance_fade_length = 4.0
+	_eyes[0].get_parent().add_child(lamp)
+	lamp.position = (_eye_rest[0].origin + _eye_rest[1].origin) * 0.5 + Vector3(0, -0.085, -0.085)
 
 
 func is_speaking() -> bool:
@@ -106,7 +129,7 @@ func _process(delta: float) -> void:
 		_blink_wait = randf_range(1.8, 6.0) if randf() > 0.15 else 0.22
 		_blink = 1.0
 	_blink = maxf(_blink - delta * 6.5, 0.0)
-	_apply(&"blink", minf(sin(_blink * PI) * 1.25, 1.0))
+	_apply(&"blink", 0.92 if closed else minf(sin(_blink * PI) * 1.25, 1.0))
 	var lips := Vector4.ZERO
 	if _spoken >= 0.0:
 		_spoken += delta
@@ -129,6 +152,8 @@ func _letter(i: int) -> Vector4:
 
 
 func _turn_eyes(delta: float) -> void:
+	if closed:
+		return
 	_dart_wait -= delta
 	if _dart_wait <= 0.0:  # Eyes never rest on one spot for long.
 		_dart_wait = randf_range(0.4, 2.2)

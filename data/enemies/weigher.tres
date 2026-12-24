@@ -1,13 +1,17 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3]
 
 [ext_resource type="Script" path="res://ai/enemy_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/models/weigher.glb" id="2"]
 [ext_resource type="Resource" path="res://data/projectiles/light_bolt.tres" id="3"]
+[ext_resource type="PackedScene" path="res://assets/models/faces/hunter_b.glb" id="10"]
+[ext_resource type="PackedScene" path="res://assets/models/faces/hunter_a.glb" id="11"]
+[ext_resource type="PackedScene" path="res://assets/models/faces/hunter_c.glb" id="12"]
 
 [resource]
 script = ExtResource("1")
 title = "Wäger"
 model = ExtResource("2")
+faces = Array[PackedScene]([ExtResource("10"), ExtResource("11"), ExtResource("12")])
 health = 80.0
 run_speed = 3.6
 sight_range = 26.0

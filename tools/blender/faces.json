@@ -1,10 +1,26 @@
 {
+ "face_beard_bearer_a": {
+  "image": "",
+  "tint": [
+   0.108,
+   0.07200000000000001,
+   0.054
+  ]
+ },
  "face_beard_clerk": {
   "image": "",
   "tint": [
    0.0495,
    0.03150000000000001,
    0.022500000000000003
+  ]
+ },
+ "face_beard_hunter_b": {
+  "image": "",
+  "tint": [
+   0.27,
+   0.25200000000000006,
+   0.234
   ]
  },
  "face_beard_man_b": {
@@ -55,6 +71,22 @@
    0.036000000000000004
   ]
  },
+ "face_brows_bearer_a": {
+  "image": "eyebrow009.png",
+  "tint": [
+   0.096,
+   0.064,
+   0.048
+  ]
+ },
+ "face_brows_bearer_first": {
+  "image": "eyebrow010.png",
+  "tint": [
+   0.4,
+   0.392,
+   0.376
+  ]
+ },
  "face_brows_clerk": {
   "image": "eyebrow012.png",
   "tint": [
@@ -69,6 +101,46 @@
    0.4,
    0.24,
    0.096
+  ]
+ },
+ "face_brows_hunter_a": {
+  "image": "eyebrow011.png",
+  "tint": [
+   0.08000000000000002,
+   0.064,
+   0.05600000000000001
+  ]
+ },
+ "face_brows_hunter_b": {
+  "image": "eyebrow009.png",
+  "tint": [
+   0.24,
+   0.22400000000000003,
+   0.20800000000000002
+  ]
+ },
+ "face_brows_hunter_c": {
+  "image": "eyebrow009.png",
+  "tint": [
+   0.024,
+   0.020000000000000004,
+   0.0176
+  ]
+ },
+ "face_brows_light_a": {
+  "image": "eyebrow003.png",
+  "tint": [
+   0.044000000000000004,
+   0.036,
+   0.036
+  ]
+ },
+ "face_brows_light_b": {
+  "image": "eyebrow003.png",
+  "tint": [
+   0.24,
+   0.23199999999999998,
+   0.22400000000000003
   ]
  },
  "face_brows_lobwein": {
@@ -263,6 +335,22 @@
    1
   ]
  },
+ "face_hair_bearer_a": {
+  "image": "short04.png",
+  "tint": [
+   0.12,
+   0.08,
+   0.06
+  ]
+ },
+ "face_hair_bearer_first": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.5,
+   0.49,
+   0.47
+  ]
+ },
  "face_hair_clerk": {
   "image": "short04.png",
   "tint": [
@@ -277,6 +365,46 @@
    0.5,
    0.3,
    0.12
+  ]
+ },
+ "face_hair_hunter_a": {
+  "image": "short04.png",
+  "tint": [
+   0.1,
+   0.08,
+   0.07
+  ]
+ },
+ "face_hair_hunter_b": {
+  "image": "short04.png",
+  "tint": [
+   0.3,
+   0.28,
+   0.26
+  ]
+ },
+ "face_hair_hunter_c": {
+  "image": "short01.png",
+  "tint": [
+   0.03,
+   0.025,
+   0.022
+  ]
+ },
+ "face_hair_light_a": {
+  "image": "long01.png",
+  "tint": [
+   0.055,
+   0.045,
+   0.045
+  ]
+ },
+ "face_hair_light_b": {
+  "image": "long01.png",
+  "tint": [
+   0.3,
+   0.29,
+   0.28
   ]
  },
  "face_hair_lobwein": {
@@ -391,6 +519,22 @@
    0.025
   ]
  },
+ "face_hand_bearer_a": {
+  "image": "",
+  "tint": [
+   0.68,
+   0.4205,
+   0.2758
+  ]
+ },
+ "face_hand_bearer_first": {
+  "image": "",
+  "tint": [
+   0.7227,
+   0.482,
+   0.3489
+  ]
+ },
  "face_hand_clerk": {
   "image": "",
   "tint": [
@@ -405,6 +549,46 @@
    0.6121,
    0.3297,
    0.212
+  ]
+ },
+ "face_hand_hunter_a": {
+  "image": "",
+  "tint": [
+   0.68,
+   0.4205,
+   0.2758
+  ]
+ },
+ "face_hand_hunter_b": {
+  "image": "",
+  "tint": [
+   0.8277,
+   0.5114,
+   0.3204
+  ]
+ },
+ "face_hand_hunter_c": {
+  "image": "",
+  "tint": [
+   0.1361,
+   0.0478,
+   0.0199
+  ]
+ },
+ "face_hand_light_a": {
+  "image": "",
+  "tint": [
+   0.6253,
+   0.3587,
+   0.231
+  ]
+ },
+ "face_hand_light_b": {
+  "image": "",
+  "tint": [
+   0.687,
+   0.4313,
+   0.2716
   ]
  },
  "face_hand_lobwein": {
@@ -535,6 +719,22 @@
    1
   ]
  },
+ "face_skin_bearer_a": {
+  "image": "bearer_a_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_bearer_first": {
+  "image": "bearer_first_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
  "face_skin_clerk": {
   "image": "clerk_skin.jpg",
   "tint": [
@@ -545,6 +745,46 @@
  },
  "face_skin_greeter": {
   "image": "greeter_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_hunter_a": {
+  "image": "hunter_a_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_hunter_b": {
+  "image": "hunter_b_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_hunter_c": {
+  "image": "hunter_c_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_light_a": {
+  "image": "light_a_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_light_b": {
+  "image": "light_b_skin.jpg",
   "tint": [
    1,
    1,

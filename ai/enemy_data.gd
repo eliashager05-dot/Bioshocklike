@@ -7,6 +7,8 @@ enum Style { BRAWLER, GUNNER, LEAPER, BRUTE }
 @export var title := ""
 @export var style := Style.BRAWLER  ## Which set of states it fights with.
 @export var model: PackedScene
+@export var faces: Array[PackedScene] = []  ## Who is behind the mask; every enemy keeps one of them.
+@export var face_light := 0.0  ## A lamp inside the helmet.
 @export var health := 110.0
 @export var body_scale := 1.0
 @export var girth := 1.0  ## Widens hitboxes and body.

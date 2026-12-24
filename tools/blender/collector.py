@@ -14,12 +14,24 @@ out = sys.argv[sys.argv.index("--") + 1]
 WEIGHER = "--weigher" in sys.argv  # The ranged variant: lamp eye, tall hat, no cape, light gun.
 reset()
 
+
+def along(points, u, v):
+    """A flat strap through points: position and outward direction."""
+    f = min(u, 0.9999) * (len(points) - 1)
+    i, t = int(f), f - int(f)
+    g = lambda k: Vector(points[min(max(k, 0), len(points) - 1)])
+    a, b, c, d = g(i - 1), g(i), g(i + 1), g(i + 2)
+    p = 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)
+    return p + Vector((0, 0, (v - 0.5) * 0.016)), Vector((p.x, p.y, 0)).normalized()
+
+
 # --- body -----------------------------------------------------------------------------------------
 folds = lambda i, a: 1.0 + max(0, 5 - i) * 0.016 * math.cos(a * 9 + 0.6) + max(0, 4 - i) * 0.012 * math.cos(a * 5)
-skin(loft("Coat", [((0, -0.02, 0.42), 0.285, 0.245), ((0, -0.018, 0.56), 0.262, 0.222), ((0, -0.012, 0.72), 0.232, 0.190),
+COAT = [((0, -0.02, 0.42), 0.285, 0.245), ((0, -0.018, 0.56), 0.262, 0.222), ((0, -0.012, 0.72), 0.232, 0.190),
                    ((0, -0.006, 0.88), 0.198, 0.158), ((0, 0, 1.0), 0.172, 0.134), ((0, 0, 1.08), 0.156, 0.120),
                    ((0, 0.004, 1.2), 0.170, 0.128), ((0, 0.006, 1.34), 0.192, 0.138), ((0, 0.0, 1.46), 0.196, 0.124),
-                   ((0, 0.0, 1.53), 0.130, 0.098), ((0, 0.005, 1.58), 0.078, 0.078)], "coat", 48, folds), coat)
+                   ((0, 0.0, 1.53), 0.130, 0.098), ((0, 0.005, 1.58), 0.078, 0.078)]
+skin(loft("Coat", dense(COAT, 3), "coat", 72, lambda i, a: folds(i / 3, a) * (1 + 0.004 * math.sin(i * 1.3 + math.cos(a) * 3)), True, 180), coat)
 skin(lathe("Belt", (0, 0, 1.055), (0, 0, 1), [(0.150, 0), (0.166, 0.003), (0.166, 0.045), (0.150, 0.048)], "leather", 40,
            lambda i, a: 1.0 - 0.20 * math.sin(a) ** 2), rigid("hips"))
 skin(plate("Buckle", [(0.128, 1.052), (0.140, 1.052), (0.140, 1.108), (0.128, 1.108)], 0.062, "brass", 0.003), rigid("hips"))
@@ -41,14 +53,14 @@ if not WEIGHER:
           "cape", 48, cape_folds, False), cape)
     skin(loft("CapeLining", [((0, -0.018, 1.172), 0.322, 0.225), ((0, -0.010, 1.38), 0.282, 0.187), ((0, 0, 1.53), 0.155, 0.115)],
           "black", 48, None, False), cape)
-skin(loft("Collar", [((0, 0.002, 1.56), 0.092, 0.092), ((0, -0.004, 1.62), 0.100, 0.104), ((0, -0.014, 1.685), 0.118, 0.124),
-                     ((0, -0.014, 1.688), 0.108, 0.114), ((0, 0, 1.58), 0.080, 0.080)], "coat", 32,
+skin(loft("Collar", [((0, 0.002, 1.56), 0.092, 0.092), ((0, -0.006, 1.605), 0.096, 0.100), ((0, -0.016, 1.648), 0.108, 0.116),
+                     ((0, -0.016, 1.650), 0.100, 0.108), ((0, 0, 1.58), 0.080, 0.080)], "coat", 32,
           lambda i, a: 1.0 - (0.10 if i in (2, 3) else 0.0) * max(0, math.sin(a)) ** 2, False), rigid("chest"))
 
 for side, s in (("R", 1), ("L", -1)):
-    skin(loft("Sleeve" + side, [((s * 0.165, 0, 1.52), 0.050, 0.055), ((s * 0.205, 0, 1.47), 0.066, 0.068), ((s * 0.225, 0, 1.36), 0.058, 0.062),
+    skin(loft("Sleeve" + side, dense([((s * 0.105, 0, 1.468), 0.030, 0.046), ((s * 0.160, 0, 1.470), 0.050, 0.064), ((s * 0.202, 0, 1.438), 0.062, 0.071), ((s * 0.226, 0, 1.36), 0.060, 0.066),
                                 ((s * 0.243, 0, 1.22), 0.052, 0.056), ((s * 0.252, 0.004, 1.10), 0.050, 0.052), ((s * 0.262, 0.012, 0.97), 0.053, 0.055),
-                                ((s * 0.264, 0.014, 0.94), 0.056, 0.058)], "coat", 20, None, True),
+                                ((s * 0.264, 0.014, 0.94), 0.056, 0.058)]), "coat", 36, crease, True, 180),
          chain(["upperarm." + side, "forearm." + side], [1.20]))
     skin(lathe("Cuff" + side, (s * 0.264, 0.014, 0.985), (0, 0, -1), [(0.05, 0), (0.061, 0.003), (0.063, 0.05), (0.052, 0.053)], "cape", 24), rigid("forearm." + side))
     hand = [ball("Palm", (s * 0.268, 0.018, 0.875), (0.022, 0.042, 0.050), "leather")]
@@ -71,35 +83,73 @@ for side, s in (("R", 1), ("L", -1)):
 
 # --- head -----------------------------------------------------------------------------------------
 head = rigid("head")
-skin(ball("Skull", (0, -0.008, 1.765), (0.084, 0.098, 0.118), "black", 28, 18), head)
-skin(tube("Neck", [(0, 0, 1.54), (0, 0, 1.70)], [0.052, 0.050], "black", 16), lambda co: {"neck": 1.0})
-mask = ball("Mask", (0, 0.004, 1.758), (0.092, 0.106, 0.128), "porcelain", 40, 28)
-bm = bmesh.new()
-bm.from_mesh(mask.data)
-bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y < 0.022], context="VERTS")
-for v in bm.verts:  # A smooth, almost featureless face: brow, nose ridge, sunken eyes.
-    x, z = v.co.x, v.co.z - 1.758
-    v.co.y += 0.014 * math.exp(-(x / 0.013) ** 2) * ramp(z, 0.035, -0.01) * ramp(z, -0.055, -0.03)
-    for eye in (-0.034, 0.034):
-        v.co.y -= 0.017 * math.exp(-(((x - eye) / 0.019) ** 2 + ((z - 0.018) / 0.011) ** 2))
-    v.co.y -= 0.007 * math.exp(-((x / 0.022) ** 2 + ((z + 0.068) / 0.005) ** 2))
-    v.co.x *= 1.0 - 0.22 * ramp(z, -0.02, -0.12)
-bm.normal_update()
-bm.to_mesh(mask.data)
-bm.free()
-skin(mask, head)
+hats = len(parts)
 if WEIGHER:
-    skin(lathe("Lens", (0, 0.088, 1.782), (0, 1, 0), [(0.045, 0), (0.046, 0.030), (0.040, 0.036), (0.034, 0.036), (0.032, 0.026)], "brass", 32), head)
-    skin(lathe("LensGlow", (0, 0.108, 1.782), (0, 1, 0), [(0.033, 0), (0.033, 0.006)], "glow", 28), head)
-for eye in (() if WEIGHER else (-0.034, 0.034)):
-    skin(ball("Eye", (eye, 0.0905, 1.776), (0.0135, 0.0045, 0.0042), "glow", 14, 8), head)
-crack = [(0.012, 0.079, 1.868), (0.020, 0.090, 1.846), (0.016, 0.100, 1.826), (0.029, 0.1025, 1.806), (0.036, 0.103, 1.795)]
-skin(tube("Seam", crack, [0.0012, 0.0022, 0.0018, 0.0022, 0.0012], "brass", 6), head)
+    skin(lathe("Lens", (0.0335, 0.092, 1.731), (0, 1, 0), [(0.045, 0), (0.046, 0.030), (0.040, 0.036), (0.034, 0.036), (0.032, 0.026)], "brass", 32, None, False), head)
+    skin(lathe("LensGlow", (0.0335, 0.112, 1.731), (0, 1, 0), [(0.033, 0), (0.033, 0.006)], "glow", 28), head)
+    strap = [(0.078, 0.066, 1.737), (0.090, 0.0, 1.748), (0.066, -0.080, 1.752), (0.0, -0.108, 1.752), (-0.066, -0.080, 1.752), (-0.088, 0.0, 1.770), (-0.062, 0.070, 1.792), (-0.012, 0.100, 1.775), (0.004, 0.106, 1.756)]
+    skin(sheet("LensStrap", 48, 2, lambda u, v: along(strap, u, v), "leather", 0.003), head)
+    for k in range(6):  # Screws around the lamp.
+        a = math.tau * k / 6
+        skin(ball("Screw", (0.0335 + math.cos(a) * 0.0405, 0.125, 1.731 + math.sin(a) * 0.0405), (0.003, 0.003, 0.003), "steel", 8, 6), head)
 HAT = [(0.09, -0.004), (0.150, -0.008), (0.154, -0.003), (0.146, 0.002), (0.106, 0.008), (0.100, 0.020), (0.104, 0.200), (0.100, 0.212), (0.0, 0.214)]
 skin(lathe("Hat", (0, -0.006, 1.842), (0, 0, 1), HAT if WEIGHER else [(0.09, -0.004), (0.212, -0.010), (0.216, -0.004), (0.205, 0.002), (0.108, 0.010), (0.101, 0.022),
                                                  (0.097, 0.095), (0.088, 0.110), (0.0, 0.113)], "coat", 40), head)
 skin(lathe("Band", (0, -0.006, 1.856), (0, 0, 1), [(0.100, 0), (0.1055, 0.001), (0.1035, 0.022), (0.098, 0.023)], "cape", 40), head)
 skin(plate("Badge", [(0.092, 1.862), (0.103, 1.862), (0.101, 1.892), (0.090, 1.892)], 0.026, "brass", 0.002), head)
+
+for part in parts[hats:]:
+    if part.name.split(".")[0] in ("Hat", "Band", "Badge"):
+        part.data.transform(Matrix.Translation((0, 0, -0.014)))
+
+# --- things they carry -----------------------------------------------------------------------------
+def torso(z, deg, out_=0.0):
+    a = math.radians(deg)
+    rings = sorted(COAT, key=lambda r: r[0][2])
+    for (c0, x0, y0), (c1, x1, y1) in zip(rings, rings[1:]):
+        if c0[2] <= z <= c1[2]:
+            t = (z - c0[2]) / (c1[2] - c0[2])
+            rx, ry, cy = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, c0[1] + (c1[1] - c0[1]) * t
+            d = Vector((math.cos(a) / rx, math.sin(a) / ry, 0)).normalized()
+            return Vector((math.cos(a) * rx, cy + math.sin(a) * ry, z)) + d * out_, d
+    raise ValueError(z)
+
+
+def pouch(deg, wide, tall):
+    p, d = torso(1.03, deg, 0.030)
+    side = Vector((-d.y, d.x, 0))
+    for low, high, w, thick, mat in ((-tall, 0.0, 1.0, 0.022, "leather"), (-tall * 0.45, 0.006, 1.06, 0.026, "leather")):
+        rows = [(low, 0.72), (low + 0.008, 0.94), ((low + high) / 2, 1.0), (high - 0.006, 1.0), (high, 0.8)]
+        bag = loft("Pouch", [((0, 0, z), wide * w * k, thick * k) for z, k in rows], mat, 24, lambda i, a: 1.0 + 0.16 * abs(math.sin(2 * a)))
+        bag.data.transform(Matrix((( -side.x, d.x, 0, p.x), (-side.y, d.y, 0, p.y), (0, 0, 1, p.z), (0, 0, 0, 1))))
+        skin(bag, rigid("hips"))
+    skin(ball("Stud", tuple(p + d * 0.027 + Vector((0, 0, -tall * 0.36))), (0.006, 0.006, 0.006), "brass", 10, 6), rigid("hips"))
+
+
+pouch(62, 0.036, 0.075)
+pouch(125, 0.030, 0.060)
+ring_at, out_d = torso(1.03, 28, 0.022)
+skin(tube("KeyRing", [ring_at + Vector((0.0, 0, -0.022)) + Vector((-out_d.y * math.cos(a), out_d.x * math.cos(a), math.sin(a))) * 0.022 for a in [math.tau * k / 16 for k in range(17)]], 0.0022, "brass", 6), rigid("hips"))
+for k in range(4):  # Keys to other people's houses.
+    top = ring_at + Vector((0, 0, -0.044)) + Vector((-out_d.y, out_d.x, 0)) * (k - 1.5) * 0.007
+    low = top + Vector((-out_d.y, out_d.x, 0)) * (k - 1.5) * 0.007 + Vector((0, 0, -0.050 - 0.008 * (k % 2)))
+    skin(tube("Key", [top, low], 0.0021, "steel" if k % 2 else "brass", 6), rigid("hips"))
+    skin(ball("Bit", tuple(low), (0.007, 0.002, 0.005), "steel" if k % 2 else "brass", 6, 4), rigid("hips"))
+if WEIGHER:  # A bandolier with samples of what has been weighed.
+    belt = lambda u, v: torso(1.255 - 0.185 * math.cos(math.tau * u) + (v - 0.5) * 0.050, 360 * u, 0.012)
+    skin(sheet("Bandolier", 72, 3, belt, "leather", 0.005, True), spine)
+    for k in range(6):
+        p, d = belt((50 + k * 17) / 360, 0.5)
+        p = p + d * 0.010
+        skin(lathe("Vial", tuple(p - Vector((0, 0, 0.026))), (0, 0, 1), [(0.0, 0), (0.0095, 0.002), (0.0095, 0.038), (0.005, 0.046), (0.005, 0.050)], "glow" if k in (1, 4) else "porcelain", 14), spine)
+        skin(lathe("Cork", tuple(p + Vector((0, 0, 0.020))), (0, 0, 1), [(0.0065, 0), (0.0075, 0.002), (0.0075, 0.010), (0.0, 0.012)], "brass", 12), spine)
+else:  # The cape is held by a chain between two rosettes.
+    for s in (1, -1):
+        skin(lathe("Rosette", (s * 0.058, 0.118, 1.500), (s * 0.35, 1, 0.45), [(0.0, 0.010), (0.009, 0.009), (0.013, 0.004), (0.020, 0.003), (0.020, -0.004)], "brass", 20, lambda i, a: 1 + (0.10 * math.cos(a * 8) if i > 2 else 0)), rigid("chest"))
+    for sag in (0.018, 0.034):
+        chain_ = [(x * 0.055, 0.128 + 0.010 * (1 - x * x), 1.500 - sag * (1 - x * x)) for x in [k / 9 - 1 for k in range(19)]]
+        for k, q in enumerate(chain_):
+            skin(ball("Link", q, (0.0042, 0.0026, 0.0026) if k % 2 else (0.003, 0.003, 0.0042), "brass", 8, 5), rigid("chest"))
 
 # --- vessel on the back and hooked staff ------------------------------------------------------------
 chest = rigid("chest")

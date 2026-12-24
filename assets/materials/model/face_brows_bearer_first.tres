@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/eyebrow010.png" id="1_3oitb"]
+
+[resource]
+resource_name = "face_brows_bearer_first"
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.6651851, 0.65914816, 0.646855, 1)
+albedo_texture = ExtResource("1_3oitb")
+roughness = 0.8

@@ -99,8 +99,9 @@ in der Kabine ruhig. Bewegte Teile brauchen Materialien mit der Endung `_obj` (T
   `assets/textures/faces`, Materialangaben in `faces.json`. `tools/build_faces.gd` macht daraus Materialien in `assets/materials/model`.
 - `npc/face.gd` setzt den Kopf zur Laufzeit auf das Skelett des Kleidermodells und nimmt Maske und wahlweise Hut ab. Ab 16 m steht die Mimik still.
 - Wer welches Gesicht trägt, steht in `SkylineBuilder.FACES` (Sprecher) und `CROWD` (alle anderen reihum). Nach Änderungen die Level neu bauen.
+- Gegner bekommen ihren Kopf über `EnemyData.faces`. Das Porzellan auf dem Gesicht (`Porcelain`) entsteht in `face.py` aus der Gesichtsform selbst, die Bruchlinien stehen in `BREAKS`.
 - Neue Köpfe: MPFB und MakeHuman System Assets in Blender installieren, Rezept ergänzen, dann `dev.ps1 faces`.
-- Bilder zur Kontrolle: `tests/portraits.tscn` (alle Köpfe) und `tests/capture_people.tscn -- ascent|city|crown` (jeder Bewohner an seinem Platz).
+- Bilder zur Kontrolle: `tests/portraits.tscn` (alle Köpfe, mit `-- enemies` die Gegner) und `tests/capture_people.tscn -- ascent|city|crown` (jeder Bewohner an seinem Platz).
 
 ### Physik-Ebenen
 

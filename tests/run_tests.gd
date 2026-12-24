@@ -679,6 +679,9 @@ func _test_arsenal() -> void:
 	Damage.new(999.0, Damage.Type.PHYSICAL, player).apply_to(dummy)
 	level.alarm.energized = true
 	var weigher := _wake("WeigherA", _ring(120.0, 9.2), 0.0, false)
+	var mask := weigher.find_child("Porcelain", true, false) as MeshInstance3D
+	var living := weigher.find_child("Face", true, false) as MeshInstance3D
+	_check(mask != null and living != null and living.get_blend_shape_count() >= 9, "a hunter has a living face behind the porcelain")
 	await _place(_ring(75.0, 9.2), 0.0)
 	weigher.senses.alert(player.global_position)
 	weigher.change_state(&"chase")

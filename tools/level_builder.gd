@@ -328,7 +328,7 @@ func _bake(source: NavigationMeshSourceGeometryData3D, node_name: String, area: 
 func _model_materials() -> void:
 	DirAccess.make_dir_recursive_absolute("res://assets/materials/model")
 	for entry: Array in [["coat", "wool", Color(0.075, 0.085, 0.115), 4.0], ["cape", "wool", Color(0.13, 0.045, 0.045), 4.0],
-			["trousers", "wool", Color(0.045, 0.045, 0.055), 4.0], ["leather", "leather", Color(0.16, 0.085, 0.05), 5.0],
+			["trousers", "wool", Color(0.045, 0.045, 0.055), 4.0], ["rag", "wool", Color(0.42, 0.38, 0.32), 4.0], ["leather", "leather", Color(0.16, 0.085, 0.05), 5.0],
 			["walnut", "wood", Color(0.75, 0.55, 0.45), 5.0], ["brass", "brass", Color(1, 1, 1), 4.0]]:
 		var m := ORMMaterial3D.new()
 		var base: String = "res://assets/textures/" + entry[1]
@@ -339,7 +339,7 @@ func _model_materials() -> void:
 		m.orm_texture = load(base + "_orm.png")
 		m.uv1_scale = Vector3.ONE * float(entry[3])
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED if entry[0] == "cape" else BaseMaterial3D.CULL_BACK
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED if entry[0] in ["cape", "rag"] else BaseMaterial3D.CULL_BACK
 		_store("model/" + entry[0], m)
 	var steel := _plain("model/steel", Color(0.2, 0.205, 0.22), 0.34, 1.0)
 	steel.normal_enabled = true

@@ -1,12 +1,16 @@
-[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="EnemyData" format=3]
 
 [ext_resource type="Script" path="res://ai/enemy_data.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/models/collector.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/faces/hunter_a.glb" id="10"]
+[ext_resource type="PackedScene" path="res://assets/models/faces/hunter_c.glb" id="11"]
+[ext_resource type="PackedScene" path="res://assets/models/faces/hunter_b.glb" id="12"]
 
 [resource]
 script = ExtResource("1")
 title = "Abholer"
 model = ExtResource("2")
+faces = Array[PackedScene]([ExtResource("10"), ExtResource("11"), ExtResource("12")])
 lines_notice = PackedStringArray("Da bist du ja. Es tut nicht weh.", "Halt still. Du wirst es nicht vermissen.", "So schwer. Du trägst so viel.")
 lines_hear = PackedStringArray("Ist da jemand?", "Ein Schritt. Kein Wind.")
 lines_lost = PackedStringArray("Fort. Schade.", "Es kommt wieder. Sie kommen alle wieder.")
