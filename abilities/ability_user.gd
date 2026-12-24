@@ -39,7 +39,7 @@ func _physics_process(delta: float) -> void:
 		_set_energy(energy + regeneration * delta)
 	if current == null:
 		return
-	if player.controls_locked:
+	if not player.hands_free():
 		current.cancel(player)
 		return
 	current.update(player, _hand_position(), delta)
@@ -49,7 +49,7 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_just_pressed("ability_next") and owned.size() > 1:
 			select(owned[(owned.find(current) + 1) % owned.size()])
 			_gesture = 0.05
-			Sfx.play_ui("switch", -14.0)
+			Sfx.play_ui("ability_switch", -14.0)
 
 
 func learn(ability: Ability) -> void:
@@ -101,7 +101,7 @@ func _process(delta: float) -> void:
 	if current == null:
 		return
 	_gesture += delta
-	var stowed := interactor.carried != null or player.controls_locked
+	var stowed := interactor.carried != null or not player.hands_free()
 	_raise = move_toward(_raise, 0.0 if stowed else 1.0, delta * 3.5)
 	var push := smoothstep(0.0, 0.06, _gesture) * (1.0 - smoothstep(0.18, 0.6, _gesture))
 	var low := 1.0 - smoothstep(0.0, 1.0, _raise)

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Unter der Bank geklebt"
+date = "Kinderschrift"
+body = "Wenn du das liest und du bist ich:
+
+Du hast einen Bruder. Er heißt Jonas. Er mag Pflaumen. Mama sagt, das stimmt nicht, aber Mama war gestern auf der Waage.
+
+Lies das jeden Tag. Jeden."
+signature = ""

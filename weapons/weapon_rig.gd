@@ -37,9 +37,9 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	if current == null:
 		return
-	if not player.controls_locked:
+	if player.hands_free():
 		_read_switching()
-	var available := not player.controls_locked and interactor.carried == null and _raise > 0.85
+	var available := player.hands_free() and interactor.carried == null and _raise > 0.85
 	var pressed := Input.is_action_pressed("fire")
 	if not available or not pressed:
 		_need_release = not available and pressed
@@ -58,7 +58,7 @@ func _process(delta: float) -> void:
 	if _model == null:
 		return
 	var view := player.view
-	var stowed := interactor.carried != null or player.controls_locked
+	var stowed := interactor.carried != null or not player.hands_free()
 	_raise = move_toward(_raise, 0.0 if stowed else 1.0, delta * 3.6)
 
 	var now := Vector2(view.yaw, view.pitch)

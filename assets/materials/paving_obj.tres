@@ -1,0 +1,16 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_albedo.png" id="1_3b201"]
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_normal.png" id="2_k2mmr"]
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_orm.png" id="3_wml5g"]
+
+[resource]
+albedo_color = Color(1, 0.97, 0.92, 1)
+albedo_texture = ExtResource("1_3b201")
+orm_texture = ExtResource("3_wml5g")
+normal_enabled = true
+normal_texture = ExtResource("2_k2mmr")
+uv1_scale = Vector3(0.22727272, 0.22727272, 0.22727272)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 8.0
+texture_filter = 5

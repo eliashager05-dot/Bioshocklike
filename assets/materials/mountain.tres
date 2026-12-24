@@ -15,3 +15,4 @@ shader_parameter/rock_albedo = ExtResource("2_6pesx")
 shader_parameter/rock_normal = ExtResource("3_56yb5")
 shader_parameter/snow_scale = null
 shader_parameter/rock_scale = null
+shader_parameter/local_space = null

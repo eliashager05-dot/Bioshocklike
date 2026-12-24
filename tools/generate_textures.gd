@@ -1,7 +1,7 @@
 extends Node
 ## Bakes the project's own tiling PBR textures (albedo, normal, ORM) into assets/textures.
 ## Everything here is original and can later be replaced file by file with scanned or painted maps.
-## Run: godot --headless --path . res://tools/generate_textures.tscn
+## Run: godot --headless --path . res://tools/generate_textures.tscn [-- name name ...]
 
 const SIZE := 1024
 const DIR := "res://assets/textures/"
@@ -31,6 +31,10 @@ func _ready() -> void:
 	_bake("wallpaper", _wallpaper, 2.0)
 	_bake("wool", _wool, 3.0)
 	_bake("leather", _leather, 2.5)
+	_bake("ashlar", _ashlar, 2.0)
+	_bake("stucco", _stucco, 1.2)
+	_bake("mosaic", _mosaic, 2.0)
+	_bake("patina", _patina, 1.4)
 	get_tree().quit()
 
 
@@ -51,6 +55,8 @@ func _n(key: String, x: int, y: int) -> float:
 
 
 func _bake(texture_name: String, painter: Callable, bump: float) -> void:
+	if not OS.get_cmdline_user_args().is_empty() and texture_name not in OS.get_cmdline_user_args():
+		return
 	var started := Time.get_ticks_msec()
 	_albedo.resize(SIZE * SIZE * 3)
 	_orm.resize(SIZE * SIZE * 3)
@@ -272,3 +278,62 @@ func _leather(x: int, y: int) -> void:
 	var scuff := smoothstep(0.6, 0.85, _n("fine", x, y) * 0.6 + _n("large", x, y) * 0.4)
 	var tone := 0.62 + pebble * 0.18 - crease * 0.25 + scuff * 0.35
 	_put(x, y, Color(tone, tone * 0.98, tone * 0.95), 0.5 + pebble * 0.35 - crease * 0.4, 1.0 - crease * 0.4, 0.64 + scuff * 0.2 + pebble * 0.1)
+
+
+# --- Vesperine: everything up there is polished, pale and suspiciously clean -----------------------
+
+## Cream limestone in thin regular courses.
+func _ashlar(x: int, y: int) -> void:
+	var row := y >> 7
+	var shifted := (x + (row & 1) * 128) & 1023
+	var column := shifted >> 8
+	var lx := shifted & 255
+	var ly := y & 127
+	var joint := smoothstep(0.5, 3.0, minf(minf(lx, 255 - lx), minf(ly, 127 - ly)))
+	var tone := 0.93 + _rand(row, column) * 0.12
+	var vein := smoothstep(0.8, 0.98, _n("ridge", x + column * 173, y + row * 61)) * 0.12
+	var fine := _n("fine", x, y)
+	var color := Color(0.7, 0.655, 0.575) * tone * (0.96 + fine * 0.08) * (0.97 + _n("large", x, y) * 0.07)
+	color = color.lerp(Color(0.62, 0.52, 0.42), vein)
+	color = color.lerp(Color(0.4, 0.35, 0.29), (1.0 - joint) * 0.75)
+	_put(x, y, color, joint * 0.5 + fine * 0.03, 0.7 + joint * 0.3, 0.5 + fine * 0.12 + (1.0 - joint) * 0.3)
+
+
+func _stucco(x: int, y: int) -> void:
+	var fine := _n("fine", x, y)
+	var grain := _n("grain", x, y)
+	var tone := 0.72 * (0.95 + _n("large", x, y) * 0.09) * (0.97 + grain * 0.06)
+	_put(x, y, Color(tone, tone * 0.985, tone * 0.96), fine * 0.3 + grain * 0.2, 1.0, 0.72 + grain * 0.1)
+
+
+## Pale paving with slim dark bands and gilded corners.
+func _mosaic(x: int, y: int) -> void:
+	var lx := x & 255
+	var ly := y & 255
+	var edge := minf(minf(lx, 255 - lx), minf(ly, 255 - ly))
+	var cell := _rand(x >> 8, y >> 8)
+	var fine := _n("fine", x, y)
+	var vein := smoothstep(0.84, 0.98, _n("ridge", x + int(cell * 900.0), y))
+	var color := Color(0.6, 0.555, 0.485) * (0.93 + cell * 0.12) * (0.95 + fine * 0.1)
+	color = color.lerp(Color(0.46, 0.38, 0.32), vein * 0.4)
+	var band := smoothstep(26.0, 24.0, edge) * smoothstep(9.0, 11.0, edge)
+	color = color.lerp(Color(0.13, 0.17, 0.19) * (0.9 + fine * 0.3), band)
+	var corner := minf(lx, 255 - lx) + minf(ly, 255 - ly)
+	var metal := 0.0
+	if corner < 30.0:
+		color = Color(0.72, 0.53, 0.26) * (0.8 + fine * 0.3)
+		metal = 1.0
+	var joint := smoothstep(0.5, 2.5, edge) * smoothstep(0.5, 2.0, absf(edge - 25.5)) * smoothstep(0.5, 2.0, absf(edge - 9.5))
+	color = color.lerp(Color(0.24, 0.21, 0.18), (1.0 - joint) * 0.7)
+	_put(x, y, color, joint * 0.4, 0.7 + joint * 0.3, 0.27 + fine * 0.16 + (1.0 - joint) * 0.3, metal)
+
+
+## Verdigris: blue-green copper skin with bare streaks at the seams.
+func _patina(x: int, y: int) -> void:
+	var fine := _n("fine", x, y)
+	var run := _noises["medium"][((y >> 3) & 1023) * SIZE + x] / 255.0
+	var seam := smoothstep(1.0, 5.0, minf(x & 255, 255 - (x & 255)))
+	var color := Color(0.17, 0.38, 0.335).lerp(Color(0.32, 0.54, 0.46), run * 0.9 + (fine - 0.5) * 0.4)
+	var bare := smoothstep(0.7, 0.86, run * 0.55 + _n("large", x, y) * 0.5) * 0.7 + (1.0 - seam) * 0.35
+	color = color.lerp(Color(0.32, 0.17, 0.09), clampf(bare, 0.0, 1.0) * 0.7)
+	_put(x, y, color, seam * 0.4 + fine * 0.06, 0.6 + seam * 0.4, 0.55 + fine * 0.15 - bare * 0.15, bare * 0.6)

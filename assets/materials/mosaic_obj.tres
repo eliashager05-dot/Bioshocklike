@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_albedo.png" id="1_dgo8e"]
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_normal.png" id="2_6h2uh"]
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_orm.png" id="3_dhmb3"]
+
+[resource]
+albedo_texture = ExtResource("1_dgo8e")
+orm_texture = ExtResource("3_dhmb3")
+normal_enabled = true
+normal_texture = ExtResource("2_6h2uh")
+uv1_scale = Vector3(0.22727272, 0.22727272, 0.22727272)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 8.0
+texture_filter = 5

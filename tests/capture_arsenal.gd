@@ -72,6 +72,8 @@ func _ready() -> void:
 	(level.get_node("Ice") as Node).free()
 	await _stand(Vector3(-13.9, 0.05, -20.0), Vector3(-18.5, 1.1, -19.0))
 	await _shot("52_control_room")
+	await _stand(_ring(256.5, 14.3), Vector3(0, 2.6, -20))
+	await _shot("52b_observation")
 	await _stand(Vector3(-17.6, 0.05, -19.0), Vector3(-16.2, 0.9, -16.4))
 	await _shot("53_hand_vessel")
 	await _stand(_ring(48.0, 9.0), Vector3(5.5, 1.2, -20))

@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 3 abgeschlossen (24.12.2026).
+**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 4 abgeschlossen (24.12.2026).
 
 ## Befehle
 
@@ -12,7 +12,7 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 | `... dev.ps1 test` | Automatischer Durchlauf ohne Fenster (Exitcode = Fehlerzahl) |
 | `... dev.ps1 capture` | Kontrollbilder nach `%APPDATA%\Godot\app_userdata\Vesperine\capture` |
 | `... dev.ps1 models` | Blender-Modelle neu erzeugen (`$env:BLENDER` = Pfad zu blender.exe) |
-| `... dev.ps1 level` | Level neu erzeugen (überschreibt `weather_station.scn`) |
+| `... dev.ps1 level` | Level neu erzeugen (überschreibt `weather_station.scn` und `ascent.scn`) |
 | `... dev.ps1 pack` | Spieldaten als `build/vesperine.pck` |
 | `... dev.ps1 export` | Eigenständige EXE (braucht die Godot-Export-Templates) |
 
@@ -66,11 +66,31 @@ E benutzen, F Lampe.
 - **Speichern:** automatisch an wichtigen Stellen, sobald niemand angreift. Startmenü mit "Fortsetzen", Laden auch im Pausenmenü.
 - **Tasche (Tab):** Waffen, Munition, Fähigkeiten und Werte. Anklicken nimmt etwas in die Hand.
 - **Drei Aufrüstungen:** Leben (Geheimraum), Residuum (Leitstand), Revolverschaden (Pumpenhaus)
-- 108 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zur Raketenluke.
 - Bildzeit in 1920x1080 auf der RTX 2080: 6 bis 13 ms an 20 festen Blickpunkten ohne laufenden Kampf
+
+## Meilenstein 4: fertig
+
+- **Reise ohne Schnitt in der Steuerung:** Die Luke im Schacht führt in die Raketenkabine. Kreisel, Treibstoff und Kuppel prüfen,
+  hinsetzen, zünden. Umsehen geht die ganze Zeit, es gibt keine Filmsequenz.
+- **Start:** Kuppel öffnet sich zur Winternacht, Alarm, Halteklammern, Schub mit Wackeln und Feuerschein, Berge, Schneetreiben,
+  Gewitterwolken mit Blitzen.
+- **Gewicht überschritten:** Mitten im Sturm ist die Rakete zu schwer. Sie steigt erst weiter, wenn die Figur selbst etwas ablegt.
+- **Vesperine:** Durchbruch in den ewigen Abend, 46 Sekunden Anflug mit Kronenturm, sieben Stadtteilen, Brücken, Luftschiffen,
+  Seilbahnen, der Großen Waage und einem Wolkenmeer.
+- **Bezirk Ankunft:** begehbarer Platz mit Arkaden, Denkmal, Abgabestelle, Torwaage, ansprechbaren Bewohnern und zwei Schriftstücken.
+  Kein Kampf, Waffen bleiben eingesteckt.
+- **Station:** zwei Beobachtungsfenster vom Leitstand in den Schacht, Rakete mit sichtbarem Kabinenfenster.
+- **Speichern über Levelgrenzen:** Fortsetzen landet im richtigen Level.
+- 137 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zur Torwaage in Vesperine.
+- Bildzeit in 1920x1080 auf der RTX 2080: 4 bis 11 ms an 30 festen Blickpunkten der Reise
 
 ## Bekannte Punkte
 
+- Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.
+- Während des Flugs wird nicht gespeichert. Wer dort aufhört, beginnt wieder in der Kabine vor dem Start.
+- Aus Vesperine führt kein Weg zurück zur Station. Was dort liegen blieb, ist verloren.
+- Spielstände aus Meilenstein 3 werden nicht übernommen (neue Version des Formats).
+- Die Fassaden am Platz sind nicht begehbar. Bewohner haben starre Gesichter (Porzellanmasken, Teil der Geschichte).
 - Schwierigkeit ist nur mit dem Testskript abgestimmt, das sehr genau zielt. Menschliches Spielgefühl ist ungeprüft.
 - Der Umhang und der Mantel folgen den Knochen, es gibt keine Stoffsimulation. Bei nahen Schlägen ragt der Arm ins Bild.
 - Klänge und Musik sind synthetisch erzeugt und wurden noch nicht von einem Menschen abgehört.
@@ -87,7 +107,7 @@ E benutzen, F Lampe.
 1. **Technisches Fundament**: fertig
 2. **Gameplay-Prototyp**: fertig
 3. **Erweitertes Gameplay**: fertig
-4. **Eröffnung**: Wetterwarte ausbauen, Startanlage, bedienbarer Start in der Rakete, Durchbruch durch die Wolken, Ankunft
-5. **Himmelsstadt**: Ankunftsbezirk ohne Kampf, danach weitere Bezirke, Bewohner, Verkehr
+4. **Eröffnung**: fertig
+5. **Himmelsstadt**: hinter dem Tor weiterspielen, Wiegeamt, Straßen und Innenräume, Bewohner mit Tagesablauf, erste Begegnungen
 6. **Volle Systeme**: weitere Gegner und Fähigkeiten, Aufrüstung, Rätsel, Begegnungen
 7. **Feinschliff**: Animation, Leistung, Klang, Stabilität

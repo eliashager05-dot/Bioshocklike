@@ -13,6 +13,7 @@ signal stepped(height: float)  ## Emitted when the body snaps vertically on a st
 @export var abilities: AbilityUser
 
 var controls_locked := false
+var stowed := false  ## Weapons and abilities are put away (rocket, peaceful districts).
 var is_crouching := false
 var is_sprinting := false
 var was_grounded := true
@@ -25,6 +26,8 @@ var _height := 1.8
 var _shape: CylinderShape3D
 var _respawn := Transform3D.IDENTITY
 var _slump := 0.0  ## Lowers the eyes while dying.
+var _seat: Node3D
+var _stand_at := Vector3.ZERO
 
 @onready var collision: CollisionShape3D = $Collision
 @onready var view: PlayerView = $View
@@ -45,6 +48,13 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _seat:
+		_update_crouch(delta)
+		global_position = _seat.global_position
+		velocity = Vector3.ZERO
+		grounded = true
+		_peak_y = global_position.y
+		return
 	var input := Vector2.ZERO
 	if not controls_locked:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
@@ -102,6 +112,37 @@ func teleport(target: Transform3D) -> void:
 	velocity = Vector3.ZERO
 	_peak_y = target.origin.y
 	reset_physics_interpolation()
+
+
+## Sits down: the view and hands stay free, the body stays put. The marker is where the feet are.
+func sit(place: Node3D) -> void:
+	_stand_at = global_position
+	_seat = place
+	_change_place(place.global_position)
+	view.turn_to(place.global_rotation.y)
+
+
+func stand() -> void:
+	_seat = null
+	_change_place(_stand_at)
+
+
+func _change_place(target: Vector3) -> void:
+	var eye := global_position + Vector3.UP * eye_height()
+	is_crouching = false
+	global_position = target
+	velocity = Vector3.ZERO
+	_peak_y = target.y
+	reset_physics_interpolation()
+	view.slide_from(eye)
+
+
+func is_seated() -> bool:
+	return _seat != null
+
+
+func hands_free() -> bool:
+	return not controls_locked and not stowed
 
 
 func set_checkpoint(target: Transform3D) -> void:

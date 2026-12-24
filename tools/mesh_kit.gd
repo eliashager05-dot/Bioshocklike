@@ -11,6 +11,7 @@ var root: Node3D
 var materials: Dictionary
 var moving := false  ## Moving parts use object-space materials so textures stick to them.
 var chunk := "misc"
+var solid_root: Node3D  ## Where collision goes; defaults to root.
 
 var _tools: Dictionary[String, SurfaceTool] = {}
 var _bodies: Dictionary[String, StaticBody3D] = {}
@@ -37,7 +38,7 @@ func flush() -> void:
 		instance.name = ("%s_%s" % [pair[0], pair[1]]).to_pascal_case()
 		instance.mesh = tool.commit()
 		instance.set_surface_override_material(0, material(pair[1]))
-		if pair[1] == "glass":
+		if pair[1].ends_with("glass"):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(instance, true)
 	_tools.clear()
@@ -211,7 +212,7 @@ func solid_shape(surface: String, xf: Transform3D, shape: Shape3D) -> void:
 		var body := StaticBody3D.new()
 		body.name = "Solid" + surface.to_pascal_case()
 		body.set_meta("surface", surface)
-		root.add_child(body)
+		(solid_root if solid_root else root).add_child(body)
 		_bodies[surface] = body
 	var node := CollisionShape3D.new()
 	node.shape = shape

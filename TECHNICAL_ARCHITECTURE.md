@@ -45,6 +45,7 @@ ai/           Enemy, Senses, EnemyData, CoverFinder, states/
 player/       Player (Körper), PlayerView (Kamera), Interactor (Benutzen/Tragen), Footsteps
 interaction/  Interactable-Komponente und konkrete Objekte (Tür, Hebel, Schleuse, Dokument, Aufnahme ...)
 world/        PowerCircuit und Verbraucher, RoomZone, Levelskript, Einstiegsszene
+npc/          Bewohner der Stadt (Gehen, Zuwenden, Sprechen)
 ui/           HUD, Dokumentenleser, Pausenmenü
 data/         Inhalte und Balancing als .tres (Spielerwerte, Dokumente, Aufnahmen)
 assets/       Texturen, Materialien, Sounds, Shader
@@ -69,8 +70,14 @@ tests/        Automatischer Spieldurchlauf und Bildaufnahmen
 
 ### Level
 
-`tools/build_station.gd` baut mit `MeshKit` die Szene `world/weather_station.scn`. Sie lässt sich normal im Editor
-öffnen. **Achtung:** Ein erneuter Lauf überschreibt Handarbeit darin. Pro Raum und Material entsteht ein Mesh.
+`LevelBuilder` enthält gemeinsame Helfer. `build_station.gd` baut `world/weather_station.scn`, `build_ascent.gd` (mit `CityKit`) baut
+`world/ascent.scn`. Beide Szenen lassen sich normal im Editor öffnen. **Achtung:** Ein erneuter Lauf überschreibt Handarbeit darin. Pro Raum und Material entsteht ein Mesh.
+
+`world/main.gd` hält Spieler und HUD am Leben und tauscht nur das Level. `Events.travel_requested(pfad)` blendet ab, lädt im
+Hintergrund und blendet wieder auf. Ein Level braucht `spawn` und kann `adopt(player)` anbieten.
+
+In `ascent.scn` steht die Kabine immer im Ursprung. Schacht, Berge und Stadt bewegen sich an ihr vorbei. Dadurch bleibt die Physik
+in der Kabine ruhig. Bewegte Teile brauchen Materialien mit der Endung `_obj` (Textur klebt am Objekt statt an der Welt).
 
 ### Physik-Ebenen
 
@@ -101,13 +108,14 @@ keine geworfenen Gegenstände)
   `save_state()` und `load_state()`.
 - Fehlt ein Knoten im Speicherstand, wurde er genommen, zerstört oder besiegt und wird beim Laden entfernt.
 - Geladen wird, bevor das Level in den Baum kommt. `load_state()` setzt nur Variablen, das Aussehen entsteht in `_ready()`.
+- Der Speicherstand merkt sich das Level. Beim Fortsetzen wird genau dieses geladen.
 - Werden Knoten im Level umbenannt, passt ein alter Speicherstand nicht mehr. Dann `SaveGame.VERSION` erhöhen.
 
 ## Risiken
 
 | Risiko | Umgang |
 |---|---|
-| Figuren, Waffen und Animationen sind reine Handarbeit in Blender | Skripte tragen für maskierte Figuren und Waffen. Für Gesichter und Bewohner CC0-Basismodelle oder Handarbeit |
+| Figuren, Waffen und Animationen sind reine Handarbeit in Blender | Skripte tragen für maskierte Figuren und Waffen. Bewohner tragen Porzellangesichter, offene Gesichter brauchen CC0-Basismodelle oder Handarbeit |
 | Skyline der Himmelsstadt | Entfernte Bezirke als wenige große Meshes mit LOD, begehbare Bezirke streamen |
 | Viele Lichter mit Schatten | Reichweiten-Ausblendung ist aktiv, Budget 8 Schattenlichter pro Bild |
 | Sprachaufnahmen fehlen | Untertitel tragen die Geschichte, `AudioLogData.voice` ist vorbereitet |

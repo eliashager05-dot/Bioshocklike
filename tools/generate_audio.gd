@@ -38,6 +38,7 @@ func _ready() -> void:
 	_save("orrery", _orrery(6.0), true)
 	_save("tape", _tape(6.0), true)
 	_save("reveal", _reveal(38.0))
+	_ascent_sounds()
 	_combat_sounds()
 	print("audio done")
 	get_tree().quit()
@@ -478,7 +479,7 @@ func _arsenal_sounds() -> void:
 	_save("fire_cast", _add(_swell(1.1, 90.0, 2400.0, 0.12), _thump(0.6, 120.0, 40.0), 0.9))
 	_save("pull", _add(_swell(0.7, 200.0, 1600.0, 0.75), _tone_rise(0.7, 90.0, 240.0), 0.5))
 	_save("push", _add(_swell(0.6, 120.0, 2600.0, 0.08), _thump(0.6, 170.0, 40.0), 1.6))
-	_save("switch", _metal(0.6, [880.0, 1320.0], 9.0))
+	_save("ability_switch", _metal(0.6, [880.0, 1320.0], 9.0))
 
 
 ## Filtered noise that peaks at `peak` (0..1) of its length.
@@ -497,4 +498,131 @@ func _tone_rise(seconds: float, from: float, to: float) -> PackedFloat32Array:
 		var t := float(i) / out.size()
 		phase += TAU * from * pow(to / from, t) / RATE
 		out[i] = (sin(phase) + 0.4 * sin(phase * 2.01) + 0.2 * sin(phase * 3.03)) * t * smoothstep(1.0, 0.94, t) * 0.6
+	return out
+
+
+# --- ascent and arrival -------------------------------------------------------------------------
+
+func _ascent_sounds() -> void:
+	_save("buckle", _add(_clicks([0.0, 0.11], 1500.0), _burst(0.2, 200.0, 1200.0, 18.0), 0.5))
+	_save("clamp", _add(_add(_thump(2.2, 88.0, 26.0), _metal(2.2, [71.0, 163.0, 341.0, 622.0], 2.4), 0.6), _burst(0.5, 300.0, 6000.0, 12.0), 0.8))
+	_save("engine", _engine_loop(6.0), true)
+	_save("engine_start", _engine_start())
+	_save("engine_cough", _add(_add(_thump(1.8, 60.0, 24.0), _burst(0.9, 50.0, 1600.0, 7.0), 1.4), _rumble(1.8, 40.0, 500.0, 0.8), 1.0))
+	_save("cutoff", _add(_thump(3.0, 70.0, 20.0), _swell(3.0, 300.0, 5000.0, 0.04), 0.5))
+	for i in 2:
+		_save("thunder_%d" % i, _add(_rumble(4.5, 25.0, 260.0 + i * 160.0, 0.7), _burst(4.5, 60.0, 2400.0, 3.5 + i), 0.5))
+	_save("chime", _add(_metal(1.6, [659.3, 1318.5], 3.0), _shifted(_metal(1.4, [523.3, 1046.5], 3.0), 0.22, 1.6), 0.9))
+	for i in 4:
+		_save("citizen_voice_%d" % i, _murmur([[215.0, 240.0, 205.0, 190.0], [240.0, 262.0, 250.0, 215.0, 200.0], [205.0, 228.0, 218.0], [250.0, 225.0, 236.0, 198.0]][i]))
+	_save("city", _city_loop(24.0), true)
+	_save("arrival", _arrival())
+
+
+func _shifted(samples: PackedFloat32Array, by: float, seconds: float) -> PackedFloat32Array:
+	var out := _empty(seconds)
+	var start := int(by * RATE)
+	for i in mini(samples.size(), out.size() - start):
+		out[start + i] = samples[i]
+	return out
+
+
+func _engine_loop(seconds: float) -> PackedFloat32Array:
+	var count := int((seconds + 1.0) * RATE)
+	var low := _band(count, 22.0, 170.0)
+	var roar := _band(count, 150.0, 1500.0)
+	var hiss := _band(count, 1500.0, 7000.0)
+	var flutter := 1.0
+	for i in count:
+		if i % 900 == 0:
+			flutter = lerpf(flutter, _rng.randf_range(0.6, 1.3), 0.6)
+		low[i] = tanh((low[i] * 4.2 + roar[i] * 1.7 * flutter + hiss[i] * 0.35) * 1.5)
+	return _seamless(low, 1.0)
+
+
+func _engine_start() -> PackedFloat32Array:
+	var out := _empty(8.0)
+	var whine := 0.0
+	var gas := _band(out.size(), 500.0, 6000.0)
+	var roar := _band(out.size(), 25.0, 700.0)
+	for i in out.size():
+		var t := float(i) / RATE
+		whine += TAU * (40.0 + 520.0 * pow(smoothstep(0.0, 5.0, t), 2.0)) / RATE
+		out[i] = sin(whine) * 0.16 * smoothstep(0.0, 1.0, t) * (1.0 - smoothstep(5.0, 7.0, t)) \
+				+ gas[i] * 1.2 * smoothstep(0.5, 3.8, t) * (1.0 - smoothstep(4.4, 6.0, t)) \
+				+ tanh(roar[i] * 5.0) * smoothstep(4.2, 4.5, t) * (1.0 - smoothstep(6.5, 8.0, t))
+	var boom := _shifted(_thump(3.0, 85.0, 20.0), 4.3, 8.0)
+	return _add(out, boom, 1.3)
+
+
+## Soft wordless speech: syllables through two vowel resonances.
+func _murmur(pitches: Array) -> PackedFloat32Array:
+	var out := _empty(pitches.size() * 0.21 + 0.15)
+	var phase := 0.0
+	var s := [0.0, 0.0, 0.0, 0.0]
+	for i in out.size():
+		var t := float(i) / RATE
+		var at := minf(t / 0.21, pitches.size() - 1.001)
+		var step := int(at)
+		var f := lerpf(pitches[step], pitches[mini(step + 1, pitches.size() - 1)], smoothstep(0.5, 1.0, at - step))
+		phase = fposmod(phase + f * (1.0 + 0.012 * sin(TAU * 5.2 * t)) / RATE, 1.0)
+		var source := (phase * 2.0 - 1.0) * 0.4 + _rng.randf_range(-0.05, 0.05)
+		var vowel: Vector2 = [Vector2(520, 1150), Vector2(400, 1700), Vector2(620, 1050), Vector2(380, 900)][(step + pitches.size()) % 4]
+		for k in 2:
+			var c := 2.0 * sin(PI * vowel[k] / RATE)
+			s[k * 2] += c * s[k * 2 + 1]
+			s[k * 2 + 1] += c * (source - s[k * 2] - 0.16 * s[k * 2 + 1])
+		var syllable := pow(sin(PI * clampf(fposmod(t / 0.21, 1.0) * 1.1, 0.0, 1.0)), 0.6)
+		out[i] = (s[1] + s[3] * 0.5) * syllable * (1.0 - smoothstep(out.size() / float(RATE) - 0.2, out.size() / float(RATE), t))
+	return out
+
+
+## Wind in awnings, far bells, water, a square full of quiet people.
+func _city_loop(seconds: float) -> PackedFloat32Array:
+	var count := int((seconds + 2.0) * RATE)
+	var out := _band(count, 90.0, 500.0)
+	var water := _band(count, 1200.0, 6000.0)
+	for i in count:
+		var t := float(i) / RATE
+		out[i] = out[i] * (0.9 + 0.4 * sin(TAU * t / seconds * 2.0)) + water[i] * 0.2 * (0.8 + 0.2 * sin(TAU * 0.5 * t))
+	out = _seamless(out, 2.0)
+	for note: Array in [[1.0, 392.0], [2.4, 523.3], [3.8, 440.0], [5.2, 349.2], [12.5, 392.0], [13.9, 440.0], [15.3, 523.3], [18.1, 293.7]]:
+		var bell := _metal(5.0, [note[1], note[1] * 2.01, note[1] * 2.76, note[1] * 5.4], 0.9)
+		var start := int(note[0] * RATE)
+		for i in bell.size():
+			out[(start + i) % out.size()] += bell[i] * 0.07
+	for k in 14:
+		var voice := _murmur([_rng.randf_range(130, 240), _rng.randf_range(130, 240), _rng.randf_range(130, 220)])
+		var start := _rng.randi_range(0, out.size() - 1)
+		for i in voice.size():
+			out[(start + i) % out.size()] += voice[i] * 0.09
+	return out
+
+
+## The first sight of the city: a slow waltz of glass and strings in D that never quite resolves.
+func _arrival() -> PackedFloat32Array:
+	const SPAN := 5.4
+	var chords := [[73.42, 146.83, 220.0, 293.66, 369.99], [69.3, 138.59, 220.0, 277.18, 329.63], [61.74, 123.47, 185.0, 293.66, 369.99], [49.0, 98.0, 196.0, 293.66, 392.0],
+			[92.5, 146.83, 220.0, 293.66, 440.0], [98.0, 146.83, 246.94, 392.0, 493.88], [55.0, 110.0, 220.0, 329.63, 554.37], [73.42, 146.83, 220.0, 369.99, 587.33],
+			[58.27, 116.54, 233.08, 293.66, 349.23], [73.42, 146.83, 220.0, 293.66, 440.0]]
+	var out := _empty(chords.size() * SPAN + 5.0)
+	for c in chords.size():
+		var start := int(c * SPAN * RATE)
+		var strength: float = [0.75, 0.8, 0.9, 1.0, 1.0, 0.95, 0.9, 0.8, 0.55, 0.45][c]
+		for v in 5:
+			var f: float = chords[c][v]
+			var level := strength * 0.5 / (1.0 + v * 0.3)
+			var count := mini(int((SPAN + 3.0) * RATE), out.size() - start)
+			for i in count:
+				var t := float(i) / RATE
+				var env := smoothstep(0.0, 0.5 if c == 0 else 2.2, t) * (1.0 - smoothstep(SPAN - 0.4, SPAN + 3.0, t))
+				var x := TAU * f * t + 0.22 * sin(TAU * 4.7 * t + v * 1.3)
+				out[start + i] += env * level * (sin(x) + 0.42 * sin(x * 2.002) + 0.24 * sin(x * 2.997) + 0.45 * sin(x * 1.004) + 0.1 * sin(x * 4.01))
+		for beat in 9:  # Glass plucks in three.
+			var pick: int = [1, 3, 4, 2, 4, 3, 1, 4, 3][beat]
+			var f: float = chords[c][pick] * (2.0 if beat % 3 else 4.0)
+			var pluck := _metal(2.4, [f, f * 2.0, f * 3.01], 2.6)
+			var at := start + int(beat * SPAN / 9.0 * RATE)
+			for i in mini(pluck.size(), out.size() - at):
+				out[at + i] += pluck[i] * 0.12 * strength
 	return out

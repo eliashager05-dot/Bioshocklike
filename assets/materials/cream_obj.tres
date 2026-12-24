@@ -1,0 +1,16 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/stucco_albedo.png" id="1_48oyj"]
+[ext_resource type="Texture2D" path="res://assets/textures/stucco_normal.png" id="2_betn7"]
+[ext_resource type="Texture2D" path="res://assets/textures/stucco_orm.png" id="3_ercwq"]
+
+[resource]
+albedo_color = Color(1, 0.84, 0.62, 1)
+albedo_texture = ExtResource("1_48oyj")
+orm_texture = ExtResource("3_ercwq")
+normal_enabled = true
+normal_texture = ExtResource("2_betn7")
+uv1_scale = Vector3(0.33333334, 0.33333334, 0.33333334)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 8.0
+texture_filter = 5

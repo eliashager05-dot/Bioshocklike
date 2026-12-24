@@ -22,3 +22,5 @@ signal player_respawned
 signal weapon_changed(title: String)
 signal ability_changed(ability: Ability)
 signal saved
+signal travel_requested(level_path: String)
+signal fade_requested(darkness: float, seconds: float)

@@ -1,10 +1,11 @@
 extends Node
-## Entry point: loads the level (optionally with a save), spawns player and HUD, shows the start menu.
+## Entry point: loads a level (optionally from a save), owns player and HUD, and travels between levels.
+## A level is any scene whose root has `spawn: Marker3D`. If it has adopt(player), that is called too.
 
 const PLAYER := preload("res://player/player.tscn")
-const LEVEL := "res://world/weather_station.scn"
+const FIRST_LEVEL := "res://world/weather_station.scn"
 
-var level: WeatherStation
+var level: Node3D
 var player: Player
 
 
@@ -17,17 +18,48 @@ func _ready() -> void:
 	SaveGame.forget_request()
 	if tree.has_meta("automation"):
 		SaveGame.path = "user://test_save.json"  # Tests and captures never touch the player's own save.
-	level = (load(LEVEL) as PackedScene).instantiate()
-	if not data.is_empty():
-		SaveGame.apply_level(level, data)
-	level.add_to_group("level")
-	add_child(level)
+	_enter(load(data.get("level", tree.get_meta("start_level", FIRST_LEVEL))), data)
 	player = PLAYER.instantiate()
 	player.transform = level.spawn.global_transform
 	add_child(player)
+	_introduce()
 	var hud := Hud.new()
 	add_child(hud)
+	Events.travel_requested.connect(_travel)
 	if not data.is_empty():
 		SaveGame.apply_player(player, data)
 	elif not tree.has_meta("automation"):
 		hud.show_start_menu()
+
+
+func _enter(scene: PackedScene, data := {}) -> void:
+	level = scene.instantiate()
+	if not data.is_empty():
+		SaveGame.apply_level(level, data)
+	level.add_to_group("level")
+	add_child(level)
+	move_child(level, 0)
+
+
+func _introduce() -> void:
+	if level.has_method("adopt"):
+		level.call("adopt", player)
+
+
+## Fades out, swaps the level in the background and fades back in. Player and HUD stay alive.
+func _travel(path: String) -> void:
+	SaveGame.forget_request()
+	player.controls_locked = true
+	Events.fade_requested.emit(1.0, 0.9)
+	ResourceLoader.load_threaded_request(path)
+	await get_tree().create_timer(1.0).timeout
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	var scene := ResourceLoader.load_threaded_get(path) as PackedScene
+	level.free()
+	_enter(scene)
+	player.teleport(level.spawn.global_transform)
+	player.set_checkpoint(level.spawn.global_transform)
+	_introduce()
+	player.controls_locked = false
+	Events.fade_requested.emit(0.0, 1.6)

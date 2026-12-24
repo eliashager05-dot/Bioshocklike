@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/mountain.gdshader" id="1_auot0"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_albedo.png" id="2_bg7n7"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_normal.png" id="3_qijcw"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_albedo.png" id="4_4g07o"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.png" id="5_xvslh"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_auot0")
+shader_parameter/snow_albedo = ExtResource("4_4g07o")
+shader_parameter/snow_normal = ExtResource("5_xvslh")
+shader_parameter/rock_albedo = ExtResource("2_bg7n7")
+shader_parameter/rock_normal = ExtResource("3_qijcw")
+shader_parameter/snow_scale = null
+shader_parameter/rock_scale = null
+shader_parameter/local_space = true

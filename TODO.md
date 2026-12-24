@@ -1,10 +1,11 @@
 # Aufgaben
 
-## Hoch (Meilenstein 4)
+## Hoch (Meilenstein 5)
 - [ ] Rückmeldung zu Schwierigkeit, Trefferstärke, Mausgefühl, Klang und Helligkeit einarbeiten
-- [ ] Raketenkabine von innen, bedienbare Startkonsole
-- [ ] Startsequenz: Kuppel öffnet sich, Schub, Flug durch die Wolken
-- [ ] Erster Blick auf Vesperine und Ankunft
+- [ ] Start, Flug und Anflug mit menschlichem Eindruck abstimmen (Dauer, Wackeln, Lautstärke)
+- [ ] Durch das Tor: Wiegeamt und erste Straße mit Innenräumen
+- [ ] Zweite Hälfte der Geschichte festlegen (Namen und Grundidee von Elias bestätigen lassen)
+- [ ] Bezirke nachladen, statt alles in einer Szene zu halten
 
 ## Mittel
 - [ ] Bildzeit während eines Kampfes messen

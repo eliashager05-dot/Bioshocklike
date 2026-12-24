@@ -8,12 +8,13 @@ switch ($Task) {
     "play"    { & $godot --path . }
     "edit"    { & $godot --path . --editor }
     "test"    { & $godot --headless --path . --fixed-fps 60 res://tests/run_tests.tscn }
-    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn }
-    "level"   { & $godot --headless --path . res://tools/build_station.tscn }
+    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_ascent.tscn }
+    "level"   { & $godot --headless --path . res://tools/build_station.tscn; & $godot --headless --path . res://tools/build_ascent.tscn }
     "models"  {
         $blender = if ($env:BLENDER) { $env:BLENDER } else { "blender" }
-        foreach ($s in "viewmodels", "collector") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }
+        foreach ($s in "viewmodels", "collector", "citizen", "cabin") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }
         & $blender -b --factory-startup -P tools/blender/collector.py -- assets/models --weigher
+        & $blender -b --factory-startup -P tools/blender/citizen.py -- assets/models --man
         & $godot --headless --path . --import
     }
     "pack"    { & $godot --headless --path . --export-pack "Windows Desktop" build/vesperine.pck }

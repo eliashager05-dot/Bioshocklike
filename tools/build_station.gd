@@ -1,4 +1,4 @@
-extends Node
+extends LevelBuilder
 ## Bakes world/weather_station.scn, the Kaltenhorn weather station.
 ## The result is a normal scene you can open in the editor. Re-running this tool overwrites it.
 ## Run: godot --headless --path . res://tools/build_station.tscn
@@ -8,14 +8,12 @@ extends Node
 ##   study west of the hall (secret room behind it), machine room east of the hall.
 ##   pump house south of the machine room: water basin, relay and the first fight.
 
-const X := MeshKit.X
-const Z := MeshKit.Z
 const OUT := "res://world/weather_station.scn"
 const SILO := Vector3(0, 0, -20)
+const VIEW_A := Vector2(252.5, 260.5)  ## Observation windows, degrees around the silo.
+const VIEW_B := Vector2(279.5, 287.5)
 
 var station: WeatherStation
-var kit: MeshKit
-var mats := {}
 var mains: PowerCircuit
 var battery: PowerCircuit
 var pressure: PowerCircuit
@@ -31,6 +29,7 @@ func _ready() -> void:
 	_model_materials()
 	station = WeatherStation.new()
 	station.name = "WeatherStation"
+	level = station
 	mains = _circuit("Mains", false)
 	battery = _circuit("Battery", true)
 	pressure = _circuit("Pressure", false)
@@ -64,150 +63,8 @@ func _ready() -> void:
 	_navigation()
 	kit.flush()
 
-	_own(station)
-	var packed := PackedScene.new()
-	packed.pack(station)
-	var err := ResourceSaver.save(packed, OUT, ResourceSaver.FLAG_COMPRESS)
-	print("station baked: %s, %d nodes" % [error_string(err), station.find_children("*", "", true, false).size()])
-	station.free()
-	get_tree().quit(err)
+	_finish(OUT)
 
-
-func _own(node: Node) -> void:
-	for child in node.get_children():
-		child.owner = station
-		_own(child)
-
-
-# --- materials ----------------------------------------------------------------------------------
-
-func _make_materials() -> void:
-	for entry: Array in [["stone", 2.6], ["plaster", 3.2], ["wood", 1.5], ["floorboards", 1.7],
-			["tiles", 2.4], ["iron", 2.0], ["brass", 1.1], ["snow", 4.5], ["concrete", 3.4], ["wallpaper", 1.5]]:
-		for object_space: bool in [false, true]:
-			var m := ORMMaterial3D.new()
-			var base: String = "res://assets/textures/" + entry[0]
-			m.albedo_texture = load(base + "_albedo.png")
-			m.normal_enabled = true
-			m.normal_texture = load(base + "_normal.png")
-			m.orm_texture = load(base + "_orm.png")
-			m.uv1_triplanar = true
-			m.uv1_world_triplanar = not object_space
-			m.uv1_triplanar_sharpness = 8.0
-			m.uv1_scale = Vector3.ONE / float(entry[1])
-			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			_store(entry[0] + ("_obj" if object_space else ""), m)
-	var mountain := ShaderMaterial.new()
-	mountain.shader = load("res://assets/shaders/mountain.gdshader")
-	for key: String in ["snow", "rock"]:
-		mountain.set_shader_parameter(key + "_albedo", load("res://assets/textures/%s_albedo.png" % key))
-		mountain.set_shader_parameter(key + "_normal", load("res://assets/textures/%s_normal.png" % key))
-	_store("mountain", mountain)
-	_plain("paper", Color(0.72, 0.65, 0.5), 0.9)
-	_plain("black", Color(0.012, 0.013, 0.015), 0.35)
-	_plain("leather", Color(0.11, 0.045, 0.025), 0.5)
-	_plain("cloth_red", Color(0.16, 0.022, 0.025), 0.95)
-	_plain("cloth_gold", Color(0.36, 0.24, 0.09), 0.9)
-	_plain("book_a", Color(0.13, 0.03, 0.03), 0.65)
-	_plain("book_b", Color(0.03, 0.07, 0.06), 0.65)
-	_plain("book_c", Color(0.14, 0.09, 0.035), 0.65)
-	_plain("book_d", Color(0.035, 0.045, 0.09), 0.65)
-	_plain("dial", Color(0.75, 0.7, 0.58), 0.4)
-	_plain("hull", Color(0.33, 0.35, 0.34), 0.34, 0.85)
-	var glass := _plain("glass", Color(0.45, 0.6, 0.72, 0.16), 0.08)
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_store("glass", glass)
-	for lamp: Array in [["bulb_warm", Color(1.0, 0.62, 0.28)], ["bulb_red", Color(1.0, 0.08, 0.03)],
-			["bulb_white", Color(0.75, 0.88, 1.0)], ["glow_amber", Color(1.0, 0.5, 0.15)]]:
-		var m := _plain(lamp[0], lamp[1], 0.4)
-		m.emission_enabled = true
-		m.emission = lamp[1]
-		m.emission_energy_multiplier = 5.0
-		_store(lamp[0], m)
-
-
-func _plain(key: String, color: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.roughness = roughness
-	m.metallic = metallic
-	return _store(key, m)
-
-
-func _store(key: String, m: Material) -> Material:
-	var path := "res://assets/materials/%s.tres" % key
-	ResourceSaver.save(m, path)
-	mats[key] = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)
-	return mats[key]
-
-
-# --- node helpers -------------------------------------------------------------------------------
-
-func _circuit(node_name: String, on: bool) -> PowerCircuit:
-	var c := PowerCircuit.new()
-	c.name = node_name
-	c.energized = on
-	station.add_child(c)
-	return c
-
-
-func _add(node: Node3D, node_name: String, xf := Transform3D.IDENTITY, parent: Node = null) -> Node3D:
-	node.name = node_name
-	node.transform = xf
-	(parent if parent else station).add_child(node, true)
-	return node
-
-
-func _shape(body: Node3D, size: Vector3, offset := Vector3.ZERO) -> void:
-	var node := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	node.shape = shape
-	node.position = offset
-	body.add_child(node, true)
-
-
-func _usable(parent: Node, prompt: String, hold := 0.0) -> Interactable:
-	var i := Interactable.new()
-	i.name = "Interactable"
-	i.prompt = prompt
-	i.hold_time = hold
-	parent.add_child(i)
-	return i
-
-
-func _lamp(pos: Vector3, circuit: PowerCircuit, energy: float, reach: float, color: Color, delay := 0.0,
-		shadows := false, bulb := "bulb_warm", radius := 0.06, unstable := false) -> PoweredLight:
-	var lamp := _add(PoweredLight.new(), "Lamp", MeshKit.at(pos)) as PoweredLight
-	var light := OmniLight3D.new()
-	light.light_color = color
-	light.light_energy = energy
-	light.omni_range = reach
-	light.omni_attenuation = 1.2
-	light.light_size = 0.05
-	light.shadow_enabled = shadows
-	light.shadow_bias = 0.06
-	light.distance_fade_enabled = true
-	light.distance_fade_begin = 45.0
-	light.distance_fade_shadow = 30.0
-	_add(light, "Light", Transform3D.IDENTITY, lamp)
-	var mesh := SphereMesh.new()
-	mesh.radius = radius
-	mesh.height = radius * 2.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
-	var bulb_node := MeshInstance3D.new()
-	bulb_node.mesh = mesh
-	bulb_node.set_surface_override_material(0, mats[bulb])
-	bulb_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_add(bulb_node, "Bulb", Transform3D.IDENTITY, lamp)
-	lamp.circuit = circuit
-	lamp.light = light
-	lamp.bulb = bulb_node
-	lamp.energy = energy
-	lamp.delay = delay
-	lamp.unstable = unstable
-	return lamp
 
 
 ## Brass wall sconce; `out` points away from the wall.
@@ -220,114 +77,6 @@ func _sconce(pos: Vector3, out: Vector3, delay: float, shadows := false, unstabl
 
 
 ## Hanging lamp with an enamel shade.
-func _pendant(pos: Vector3, ceiling: float, circuit: PowerCircuit, energy: float, reach: float, delay := 0.0,
-		color := Color(1.0, 0.74, 0.46), size := 1.0) -> void:
-	kit.tube("black", [Vector3(pos.x, ceiling, pos.z), pos + Vector3.UP * 0.12 * size], 0.012, 6)
-	kit.lathe("iron", MeshKit.at(pos), [Vector2(0.0, 0.16 * size), Vector2(0.06 * size, 0.14 * size),
-			Vector2(0.28 * size, 0.0), Vector2(0.29 * size, -0.02 * size)], 24)
-	kit.lathe("dial", MeshKit.at(pos), [Vector2(0.05 * size, 0.12 * size), Vector2(0.27 * size, -0.01 * size)], 24, true)
-	_lamp(pos + Vector3.DOWN * 0.06, circuit, energy, reach, color, delay, true, "bulb_warm", 0.055 * size)
-
-
-func _door(node_name: String, xf: Transform3D, size: Vector2, mat := "wood") -> HingedDoor:
-	var door := _add(HingedDoor.new(), node_name, xf) as HingedDoor
-	var leaf := _add(AnimatableBody3D.new(), "Leaf", Transform3D.IDENTITY, door) as AnimatableBody3D
-	leaf.set_meta("surface", "wood")
-	_shape(leaf, Vector3(size.x, size.y, 0.07), Vector3(size.x * 0.5, size.y * 0.5, 0))
-	var k := kit.part(leaf)
-	k.box(mat, MeshKit.at(Vector3(size.x * 0.5, size.y * 0.5, 0)), Vector3(size.x - 0.012, size.y - 0.015, 0.05), 0.008)
-	for side: float in [-1.0, 1.0]:
-		for panel: Vector2 in [Vector2(0.24, 0.32), Vector2(0.68, 0.46)]:
-			for edge: Array in [[Vector3(0, 1, 0), 0], [Vector3(0, -1, 0), 0], [Vector3(1, 0, 0), 1], [Vector3(-1, 0, 0), 1]]:
-				var half := Vector2(size.x * 0.34, size.y * panel.y * 0.46)
-				var p: Vector3 = Vector3(size.x * 0.5, size.y * panel.x, side * 0.03) + edge[0] * Vector3(half.x, half.y, 0)
-				k.box(mat, MeshKit.at(p), Vector3(half.x * 2 + 0.05, 0.05, 0.03) if edge[1] == 0
-						else Vector3(0.05, half.y * 2 + 0.05, 0.03), 0.012)
-		k.box("brass", MeshKit.at(Vector3(size.x - 0.1, 1.02, side * 0.03)), Vector3(0.06, 0.24, 0.015), 0.006)
-		k.tube("brass", [Vector3(size.x - 0.1, 1.05, side * 0.03), Vector3(size.x - 0.1, 1.05, side * 0.08),
-				Vector3(size.x - 0.23, 1.05, side * 0.08)], 0.012, 8)
-	k.flush()
-	door.leaf = leaf
-	door.interactable = _usable(leaf, "Tür öffnen")
-	return door
-
-
-func _paper(pos: Vector3, yaw: float, document: String) -> void:
-	var node := _add(DocumentPickup.new(), "Document", MeshKit.at(pos, Vector3(0, yaw, 0))) as DocumentPickup
-	var body := _add(StaticBody3D.new(), "Body", Transform3D.IDENTITY, node) as StaticBody3D
-	body.collision_layer = 8
-	_shape(body, Vector3(0.3, 0.06, 0.36), Vector3(0, 0.02, 0))
-	var k := kit.part(node)
-	k.box("paper", MeshKit.at(Vector3(0, 0.004, 0)), Vector3(0.21, 0.004, 0.297))
-	k.box("paper", MeshKit.at(Vector3(0.015, 0.009, -0.01), Vector3(0, 7, 0)), Vector3(0.21, 0.004, 0.297))
-	for line in 9:
-		k.box("black", MeshKit.at(Vector3(0.012, 0.0115, -0.115 + line * 0.024), Vector3(0, 7, 0)),
-				Vector3(0.16 if line % 4 != 3 else 0.09, 0.0005, 0.004))
-	k.flush()
-	node.interactable = _usable(body, "Lesen")
-	node.document = load("res://data/documents/%s.tres" % document)
-
-
-func _recorder(pos: Vector3, yaw: float, log_name: String) -> void:
-	var node := _add(AudioLogPlayer.new(), "Recorder", MeshKit.at(pos, Vector3(0, yaw, 0))) as AudioLogPlayer
-	var body := _add(StaticBody3D.new(), "Body", Transform3D.IDENTITY, node) as StaticBody3D
-	body.collision_layer = 8
-	_shape(body, Vector3(0.46, 0.28, 0.34), Vector3(0, 0.14, 0))
-	var k := kit.part(node)
-	k.box("wood", MeshKit.at(Vector3(0, 0.08, 0)), Vector3(0.44, 0.16, 0.32), 0.015)
-	k.box("brass", MeshKit.at(Vector3(0, 0.163, 0)), Vector3(0.4, 0.008, 0.28), 0.003)
-	for i in 5:
-		k.box("black", MeshKit.at(Vector3(-0.08 + i * 0.04, 0.08, 0.162)), Vector3(0.018, 0.09, 0.006))
-	k.sphere("glow_amber", Vector3(0.16, 0.1, 0.163), 0.011, 8)
-	k.flush()
-	var reels: Array[Node3D] = []
-	for x: float in [-0.1, 0.1]:
-		var reel := _add(Node3D.new(), "Reel", MeshKit.at(Vector3(x, 0.18, -0.02)), node)
-		var r := kit.part(reel)
-		r.cylinder("black", MeshKit.at(Vector3.ZERO), 0.055, 0.02, 20)
-		r.torus("brass", MeshKit.at(Vector3(0, 0.012, 0)), 0.085, 0.006, 24, 6)
-		for s in 3:
-			r.box("brass", MeshKit.at(Vector3(0, 0.012, 0), Vector3(0, s * 60, 0)), Vector3(0.17, 0.006, 0.012))
-		r.flush()
-		reels.append(reel)
-	var out := AudioStreamPlayer3D.new()
-	out.unit_size = 3.0
-	out.volume_db = -14.0
-	out.bus = &"SFX"
-	out.area_mask = 16
-	_add(out, "Speaker", MeshKit.at(Vector3(0, 0.1, 0)), node)
-	node.reels = reels
-	node.speaker_out = out
-	node.interactable = _usable(body, "Abspielen")
-	node.log_data = load("res://data/audio_logs/%s.tres" % log_name)
-
-
-func _prop(node_name: String, xf: Transform3D, mass: float, surface: String, sound: String, prompt: String) -> Carryable:
-	var body := _add(Carryable.new(), node_name, xf) as Carryable
-	body.collision_layer = 4
-	body.collision_mask = 1 | 2 | 4 | 64
-	body.mass = mass
-	body.impact_sound = sound
-	body.set_meta("surface", surface)
-	body.interactable = _usable(body, prompt)
-	return body
-
-
-func _crate(pos: Vector3, size: float, yaw := 0.0) -> void:
-	var body := _prop("Crate", MeshKit.at(pos + Vector3.UP * size * 0.5, Vector3(0, yaw, 0)), 45.0 * pow(size, 3) + 4.0,
-			"wood", "impact_wood", "Kiste anheben")
-	_shape(body, Vector3.ONE * size)
-	var k := kit.part(body)
-	k.box("floorboards", MeshKit.at(Vector3.ZERO), Vector3.ONE * (size - 0.05), 0.0)
-	var h := size * 0.5 - 0.02
-	for a: float in [-h, h]:
-		for b: float in [-h, h]:
-			k.box("wood", MeshKit.at(Vector3(a, b, 0)), Vector3(0.055, 0.055, size), 0.008)
-			k.box("wood", MeshKit.at(Vector3(a, 0, b)), Vector3(0.055, size, 0.055), 0.008)
-			k.box("wood", MeshKit.at(Vector3(0, a, b)), Vector3(size, 0.055, 0.055), 0.008)
-	k.flush()
-
-
 func _canister(pos: Vector3) -> void:
 	var body := _prop("Canister", MeshKit.at(pos + Vector3.UP * 0.21), 7.0, "metal", "impact_metal", "Kanister anheben")
 	var node := CollisionShape3D.new()
@@ -343,30 +92,6 @@ func _canister(pos: Vector3) -> void:
 	k.cylinder("brass", MeshKit.at(Vector3(0, 0.225, 0)), 0.035, 0.04, 12, 0.005)
 	k.flush()
 
-
-func _zone(node_name: String, center: Vector3, size: Vector3, bus: StringName, amount := 0.5) -> RoomZone:
-	var zone := _add(RoomZone.new(), node_name, MeshKit.at(center)) as RoomZone
-	zone.collision_layer = 16
-	zone.collision_mask = 2
-	zone.reverb_bus_enabled = true
-	zone.reverb_bus_name = bus
-	zone.reverb_bus_amount = amount
-	zone.reverb_bus_uniformity = 0.5
-	_shape(zone, size)
-	return zone
-
-
-func _probe(center: Vector3, size: Vector3, ambient := Color(0.12, 0.16, 0.23)) -> void:
-	var probe := ReflectionProbe.new()
-	probe.size = size
-	probe.interior = true
-	probe.box_projection = true
-	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-	probe.ambient_color = ambient
-	probe.ambient_color_energy = 9.0
-	probe.max_distance = 40.0
-	_add(probe, "Probe", MeshKit.at(center))
-	station.probes.append(probe)
 
 
 # --- exterior -----------------------------------------------------------------------------------
@@ -838,15 +563,6 @@ func _gallery() -> void:
 	_bookcase(MeshKit.at(Vector3(4.6, 4, -3.8)), 2.2, 2.3, 32)
 
 
-func _column(base: Vector3, height: float) -> void:
-	kit.box("stone", MeshKit.at(base + Vector3.UP * 0.12), Vector3(0.46, 0.24, 0.46), 0.03)
-	kit.lathe("wood", MeshKit.at(base), [Vector2(0.2, 0.24), Vector2(0.21, 0.32), Vector2(0.155, 0.4), Vector2(0.135, height - 0.42),
-			Vector2(0.17, height - 0.36), Vector2(0.15, height - 0.3), Vector2(0.24, height - 0.05), Vector2(0.24, height)], 18)
-	for y: float in [0.42, height - 0.44]:
-		kit.torus("brass", MeshKit.at(base + Vector3.UP * y), 0.152, 0.016, 20, 6)
-	kit.solid("wood", MeshKit.at(base + Vector3.UP * height * 0.5), Vector3(0.36, height, 0.36))
-
-
 func _desk(xf: Transform3D) -> void:
 	kit.block("wood", xf * MeshKit.at(Vector3(0, 0.755, 0)), Vector3(1.7, 0.05, 0.8), "wood", 0.015)
 	kit.box("leather", xf * MeshKit.at(Vector3(0, 0.782, 0.05)), Vector3(1.1, 0.006, 0.55), 0.002)
@@ -1003,15 +719,6 @@ func _study() -> void:
 		kit.box("black", MeshKit.at(Vector3(-11.5, 0.002, 2.12 + i * 0.05)), Vector3(1.3 - i * 0.09, 0.003, 0.006))
 	_zone("ZoneStudy", Vector3(-11.75, 1.8, 6), Vector3(6.5, 3.6, 8), &"ReverbRoom", 0.25)
 	_probe(Vector3(-11.75, 1.8, 6), Vector3(6.9, 3.8, 8.4), Color(0.11, 0.115, 0.14))
-
-
-func _chair(xf: Transform3D) -> void:
-	kit.box("leather", xf * MeshKit.at(Vector3(0, 0.46, 0)), Vector3(0.48, 0.08, 0.46), 0.03)
-	kit.box("leather", xf * MeshKit.at(Vector3(0, 0.86, -0.22), Vector3(-9, 0, 0)), Vector3(0.44, 0.5, 0.06), 0.025)
-	for x: float in [-0.21, 0.21]:
-		kit.box("wood", xf * MeshKit.at(Vector3(x, 0.21, 0.19)), Vector3(0.045, 0.42, 0.045), 0.008)
-		kit.box("wood", xf * MeshKit.at(Vector3(x, 0.55, -0.22), Vector3(-7, 0, 0)), Vector3(0.045, 1.12, 0.045), 0.008)
-	kit.solid("wood", xf * MeshKit.at(Vector3(0, 0.45, 0)), Vector3(0.5, 0.9, 0.5))
 
 
 func _secret_room() -> void:
@@ -1205,11 +912,11 @@ func _silo() -> void:
 	const DEPTH := -46.0
 	# Inner and outer wall, open towards the lock (angle 0 = +Z) below 3.6 m.
 	kit.lathe("concrete", c, [Vector2(11, DEPTH), Vector2(11, 0)], 96, true)
-	kit.lathe("concrete", c, [Vector2(11, 0), Vector2(11, 3.6)], 66, true, 11.0, 264.0)
-	kit.lathe("concrete", c, [Vector2(11, 0), Vector2(11, 3.6)], 20, true, 276.0, 349.0)
+	for part: Array in _around_windows(11.0, 264.0, 276.0, 349.0):
+		kit.lathe("concrete", c, [Vector2(11, part[2]), Vector2(11, part[3])], ceili((part[1] - part[0]) / 3.8), true, part[0], part[1])
 	kit.lathe("concrete", c, [Vector2(11, 3.6), Vector2(11, 11)], 96, true)
-	kit.lathe("stone", c, [Vector2(13, -2), Vector2(13, 3.6)], 66, false, 9.5, 264.9)
-	kit.lathe("stone", c, [Vector2(13, -2), Vector2(13, 3.6)], 20, false, 275.1, 350.5)
+	for part: Array in _around_windows(9.5, 264.9, 275.1, 350.5, -2.0):
+		kit.lathe("stone", c, [Vector2(13, part[2]), Vector2(13, part[3])], ceili((part[1] - part[0]) / 3.8), false, part[0], part[1])
 	kit.lathe("stone", c, [Vector2(13, 3.6), Vector2(13, 10.6), Vector2(13.4, 10.7), Vector2(13.4, 11.2), Vector2(12.6, 11.4)], 96)
 	kit.lathe("concrete", c, [Vector2(0, DEPTH + 0.1), Vector2(11, DEPTH + 0.1)], 48, true)
 	# Dome in two leaves, closed for now.
@@ -1296,6 +1003,7 @@ func _silo() -> void:
 		var face := Transform3D(Basis.looking_at(-d, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5), SILO + Vector3(sin(a) * r, -2.3, cos(a) * r))
 		kit.torus("brass", face, 0.36, 0.07, 32, 10)
 		kit.cylinder("glow_amber", face, 0.3, 0.08, 28)
+	_rocket_window()
 	_bridge()
 
 	# Tiers of work lights, switched on one after another from top to bottom.
@@ -1322,6 +1030,54 @@ func _silo() -> void:
 		station.silo_lights.append(tier)
 	station.reveal_zone = _zone("ZoneSilo", SILO + Vector3(0, 5, 0), Vector3(21.6, 12, 21.6), &"ReverbShaft", 0.75)
 	_probe(SILO + Vector3(6.5, -4, 0), Vector3(23, 48, 23), Color(0.05, 0.055, 0.075))
+
+
+## Wall pieces as [from degrees, to degrees, y0, y1]: free for the passages and the two observation windows.
+func _around_windows(first: float, passage_a: float, passage_b: float, last: float, low := 0.0) -> Array:
+	var parts := [[first, VIEW_A.x, low, 3.6], [VIEW_A.y, passage_a, low, 3.6], [passage_b, VIEW_B.x, low, 3.6], [VIEW_B.y, last, low, 3.6]]
+	for view: Vector2 in [VIEW_A, VIEW_B]:
+		parts.append([view.x, view.y, low, 1.0])
+		parts.append([view.x, view.y, 2.9, 3.6])
+	return parts
+
+
+## Deep glazed opening through the double wall, from the control room to the shaft.
+func _observation(view: Vector2) -> void:
+	for deg: float in [view.x, view.y]:
+		var out := Vector3(sin(deg_to_rad(deg)), 0, cos(deg_to_rad(deg)))
+		var turn := Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), SILO + out * 12.1 + Vector3.UP * 1.95)
+		kit.box("iron", turn, Vector3(0.12, 2.0, 2.5), 0.02)
+	var middle := (view.x + view.y) * 0.5
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(middle)), SILO)
+	var width := 2.0 * 12.1 * sin(deg_to_rad((view.y - view.x) * 0.5))
+	for y: float in [0.98, 2.92]:
+		kit.box("iron", xf * MeshKit.at(Vector3(0, y, 12.1)), Vector3(width * 1.08, 0.1, 2.5), 0.02)
+	kit.box("glass", xf * MeshKit.at(Vector3(0, 1.95, 11.15)), Vector3(width, 1.9, 0.02))
+	for i in 4:
+		kit.box("iron", xf * MeshKit.at(Vector3((i / 3.0 - 0.5) * width * 0.9, 1.95, 11.12)), Vector3(0.06, 1.9, 0.08), 0.01)
+	for y: float in [1.03, 2.87]:
+		kit.box("brass", xf * MeshKit.at(Vector3(0, y, 11.04)), Vector3(width * 1.02, 0.1, 0.1), 0.02)
+
+
+## The cabin window seen from outside, matching the one in build_ascent.gd.
+func _rocket_window() -> void:
+	var pane := PackedVector2Array()
+	for i in 10:
+		var y := lerpf(0.8, 4.1, i / 9.0)
+		pane.append(Vector2(3.3 * sqrt(1.0 - pow((y + 7.0) / 13.0, 1.9)) + 0.015, y))
+	kit.lathe("window_dim", MeshKit.at(SILO), pane, 30, false, 117.0, 243.0)
+	for i in 7:
+		var a := deg_to_rad(117.0 + i * 21.0)
+		var bar := PackedVector3Array()
+		for p in pane:
+			bar.append(SILO + Vector3(sin(a) * p.x, p.y, cos(a) * p.x))
+		kit.tube("brass", bar, 0.11 if i in [0, 6] else 0.035, 8)
+	for p: Vector2 in [pane[0], pane[9]]:
+		var sill := PackedVector3Array()
+		for i in 25:
+			var a := deg_to_rad(117.0 + i * 126.0 / 24.0)
+			sill.append(SILO + Vector3(sin(a) * p.x, p.y, cos(a) * p.x))
+		kit.tube("brass", sill, 0.11, 8)
 
 
 func _audio() -> void:
@@ -1581,80 +1337,7 @@ func _navigation() -> void:
 	ice.link = _add(link, "ControlLink") as NavigationLink3D
 
 
-func _bake(source: NavigationMeshSourceGeometryData3D, node_name: String, area: AABB) -> NavigationRegion3D:
-	var mesh := NavigationMesh.new()
-	mesh.cell_size = 0.1
-	mesh.cell_height = 0.1
-	mesh.agent_radius = 0.4
-	mesh.agent_height = 1.9
-	mesh.agent_max_climb = 0.4
-	mesh.agent_max_slope = 45.0
-	mesh.region_min_size = 8.0
-	mesh.filter_baking_aabb = area
-	NavigationServer3D.bake_from_source_geometry_data(mesh, source)
-	print("%s: %d polygons" % [node_name, mesh.get_polygon_count()])
-	var region := NavigationRegion3D.new()
-	region.navigation_mesh = mesh
-	return _add(region, node_name) as NavigationRegion3D
-
-
 ## Materials for Blender models, matched by name in MaterialLibrary. Their UVs are in metres.
-func _model_materials() -> void:
-	DirAccess.make_dir_recursive_absolute("res://assets/materials/model")
-	for entry: Array in [["coat", "wool", Color(0.075, 0.085, 0.115), 4.0], ["cape", "wool", Color(0.13, 0.045, 0.045), 4.0],
-			["trousers", "wool", Color(0.045, 0.045, 0.055), 4.0], ["leather", "leather", Color(0.16, 0.085, 0.05), 5.0],
-			["walnut", "wood", Color(0.75, 0.55, 0.45), 5.0], ["brass", "brass", Color(1, 1, 1), 4.0]]:
-		var m := ORMMaterial3D.new()
-		var base: String = "res://assets/textures/" + entry[1]
-		m.albedo_color = entry[2]
-		m.albedo_texture = load(base + "_albedo.png")
-		m.normal_enabled = true
-		m.normal_texture = load(base + "_normal.png")
-		m.orm_texture = load(base + "_orm.png")
-		m.uv1_scale = Vector3.ONE * float(entry[3])
-		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED if entry[0] == "cape" else BaseMaterial3D.CULL_BACK
-		_store("model/" + entry[0], m)
-	var steel := _plain("model/steel", Color(0.2, 0.205, 0.22), 0.34, 1.0)
-	steel.normal_enabled = true
-	steel.normal_scale = 0.25
-	steel.normal_texture = load("res://assets/textures/leather_normal.png")
-	steel.uv1_scale = Vector3.ONE * 8.0
-	_store("model/steel", steel)
-	var porcelain := _plain("model/porcelain", Color(0.74, 0.69, 0.6), 0.2)
-	porcelain.clearcoat_enabled = true
-	porcelain.clearcoat = 0.6
-	porcelain.normal_enabled = true
-	porcelain.normal_scale = 0.12
-	porcelain.normal_texture = load("res://assets/textures/plaster_normal.png")
-	_store("model/porcelain", porcelain)
-	_plain("model/black", Color(0.01, 0.01, 0.012), 0.6)
-	for lamp: Array in [["model/glow", Color(1.0, 0.5, 0.15), 3.0], ["glow_soft", Color(1.0, 0.5, 0.15), 1.6], ["glow_blue", Color(0.4, 0.65, 1.0), 4.0],
-			["glow_fire", Color(1.0, 0.36, 0.08), 5.0], ["glow_violet", Color(0.62, 0.42, 1.0), 4.0]]:
-		var m := _plain(lamp[0], lamp[1], 0.4)
-		m.emission_enabled = true
-		m.emission = lamp[1]
-		m.emission_energy_multiplier = lamp[2]
-		_store(lamp[0], m)
-	var ice := _plain("ice", Color(0.3, 0.5, 0.62, 0.8), 0.1)
-	ice.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ice.normal_enabled = true
-	ice.normal_scale = 0.7
-	ice.normal_texture = load("res://assets/textures/rock_normal.png")
-	ice.uv1_triplanar = true
-	ice.uv1_scale = Vector3.ONE * 0.6
-	ice.rim_enabled = true
-	ice.rim = 0.6
-	_store("ice", ice)
-	var water := _plain("water", Color(0.012, 0.022, 0.026, 0.86), 0.03)
-	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	water.metallic_specular = 0.8
-	water.normal_enabled = true
-	water.normal_scale = 0.18
-	water.normal_texture = load("res://assets/textures/snow_normal.png")
-	water.uv1_scale = Vector3(1.5, 1.5, 1.5)
-	_store("water", water)
-
 
 # --- milestone 3: silo arena and control room ---------------------------------------------------
 
@@ -1933,11 +1616,6 @@ func _fuel(pos: Vector3) -> void:
 	k.flush()
 
 
-func _add_plain(node: Node, node_name: String, parent: Node) -> void:
-	node.name = node_name
-	parent.add_child(node, true)
-
-
 func _control_room() -> void:
 	kit.chunk = "control"
 	# Passage through the double wall of the silo.
@@ -1948,7 +1626,9 @@ func _control_room() -> void:
 		kit.box("iron", MeshKit.at(Vector3(-10.98, 1.35, z + (0.12 if z < -20.0 else -0.12))), Vector3(0.3, 2.7, 0.3), 0.03)
 	kit.box("iron", MeshKit.at(Vector3(-10.98, 2.72, -20)), Vector3(0.3, 0.3, 2.8), 0.03)
 	# Room x -20..-13.4, z -24..-16.
-	kit.wall(Z, -13.2, -24.5, -15.5, -0.3, 3.9, "wallpaper", "stone", [Rect2(-21.1, -0.3, 2.2, 2.95)])
+	kit.wall(Z, -13.2, -24.5, -15.5, -0.3, 3.9, "wallpaper", "stone", [Rect2(-21.1, -0.3, 2.2, 2.95), Rect2(-24.0, 1.0, 1.95, 1.9), Rect2(-17.95, 1.0, 1.95, 1.9)])
+	_observation(VIEW_A)
+	_observation(VIEW_B)
 	kit.wall(Z, -20.25, -24.5, -15.5, -0.3, 3.9, "stone", "wallpaper")
 	kit.wall(X, -24.25, -20.5, -13.0, -0.3, 3.9, "stone", "wallpaper")
 	kit.wall(X, -15.75, -20.5, -13.0, -0.3, 3.9, "wallpaper", "stone")

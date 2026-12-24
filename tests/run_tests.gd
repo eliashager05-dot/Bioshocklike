@@ -24,6 +24,7 @@ func _ready() -> void:
 	await _test_combat()
 	await _test_arsenal()
 	await _test_playthrough()
+	await _test_journey()
 	print("\n%d checks, %d failed" % [checks, failures])
 	get_tree().quit(failures)
 
@@ -515,7 +516,7 @@ func _restart(load_save := false) -> void:
 	add_child(main)
 	await _ticks(30)
 	player = main.get("player")
-	level = main.get("level")
+	level = main.get("level") as WeatherStation  # Null in the ascent.
 
 
 func _wake(node_name: String, position: Vector3, yaw: float, passive := true) -> Enemy:
@@ -556,6 +557,7 @@ func _test_arsenal() -> void:
 	_check(player.weapons.current == shotgun, "the wheel moves on to the shotgun")
 	await _ticks(50)
 	_aim(dummy.global_position + Vector3.UP * 1.25)
+	seed(7)  # The spread is random, the check should not be.
 	await _tap("fire")
 	var near := dummy.health.maximum - dummy.health.current
 	_check(near > 60.0, "shotgun at 4 m takes %.0f" % near)
@@ -563,6 +565,7 @@ func _test_arsenal() -> void:
 	await _place(Vector3(-3.5, 0.05, 6.8), 0.0)
 	await _ticks(40)
 	_aim(dummy.global_position + Vector3.UP * 1.25)
+	seed(7)
 	await _tap("fire")
 	var far := dummy.health.maximum - dummy.health.current
 	_check(far < near * 0.8, "shotgun at 10 m takes only %.0f" % far)
@@ -801,7 +804,112 @@ func _silo() -> void:
 	a = _angle()
 	await _round(a if a < 270.0 else a - 360.0, 90.0)
 	_check(await _walk_to(Vector3(3.9, 0, -20), 6.0), "walks across the bridge")
-	var title := [false]
-	Events.title_requested.connect(func(_a: String, _b: String) -> void: title[0] = true, CONNECT_ONE_SHOT)
+
+
+## Waits until `condition` holds. Returns false after `seconds`.
+func _until(condition: Callable, seconds: float) -> bool:
+	for i in int(seconds * 60.0):
+		if condition.call():
+			return true
+		await get_tree().physics_frame
+	return false
+
+
+## Milestone 4: through the hatch, launch, storm, glide, and out into the city.
+func _test_journey() -> void:
+	print("-- journey")
+	_busy = true
+	await _place(Vector3(3.9, 0.05, -20), 90.0)
+	var weapons := player.weapons.owned.size()
 	await _use(Vector3(2.66, 1.05, -20), 75)
-	_check(title[0], "reaches the rocket hatch")
+	var deadline := Time.get_ticks_msec() + 30000  # Loading takes real time, the test runs faster than that.
+	while not main.get("level") is Ascent and Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+	_check(main.get("level") is Ascent, "the hatch leads into the rocket")
+	var ascent := main.get("level") as Ascent
+	if ascent == null:
+		return
+	await _ticks(120)
+	_check(player.is_on_floor() and player.stowed and not player.controls_locked, "stands in the cabin, weapon put away")
+	_check(weapons == 3 and player.weapons.owned.size() == weapons, "keeps the weapons on the journey")
+	var rounds: Dictionary = player.weapons.magazines.duplicate()
+	await _tap("fire")
+	await _ticks(20)
+	_check(player.weapons.magazines == rounds, "cannot shoot inside the cabin")
+	await _restart(true)
+	ascent = main.get("level") as Ascent
+	_check(ascent != null and ascent.phase == Ascent.Phase.GROUND and player.stowed, "continuing before the launch returns to the cabin")
+	if ascent == null:
+		return
+	await _use(ascent.seat_use.get_parent().global_position + Vector3(0, 0.8, 0.1))
+	_check(not player.is_seated(), "the seat waits for the checks")
+	for control: RocketControl in [ascent.gyro, ascent.valve]:
+		var spot := control.interactable.get_parent() as Node3D
+		var flat := Vector3(spot.global_position.x, 0, spot.global_position.z)
+		await _walk_to(flat.normalized() * 1.45, 5.0)
+		await _use(spot.global_position)
+		_check(control.done, "uses %s" % control.name)
+	await _walk_to(Vector3(1.35, 0, -0.2), 5.0)
+	await _walk_to(Vector3(0.1, 0, -0.6), 5.0)
+	await _use((ascent.dome_lever.interactable.get_parent() as Node3D).global_position)
+	_check(ascent.dome_lever.done and ascent.seat_use.enabled, "opens the dome; the seat is ready")
+	await _use(ascent.seat_use.get_parent().global_position + Vector3(0, 0.8, 0.0))
+	await _ticks(90)
+	_check(player.is_seated(), "sits down")
+	await _hold("move_forward", 40)
+	_check(player.is_seated(), "walking keys do not pull the player out of the seat")
+	await _use((ascent.ignition.interactable.get_parent() as Node3D).global_position)
+	_check(ascent.phase == Ascent.Phase.COUNTDOWN, "ignition starts the countdown")
+	var yaw := player.view.yaw
+	player.view.yaw = yaw + 0.8
+	await _ticks(10)
+	_check(absf(player.view.yaw - yaw - 0.8) < 0.1, "can look around during the launch")
+	_check(await _until(func() -> bool: return ascent.altitude > 60.0, 60.0), "the rocket leaves the silo")
+	_check(await _until(func() -> bool: return ascent.phase == Ascent.Phase.HEAVY, 60.0), "grows too heavy inside the storm")
+	await _ticks(600)
+	_check(ascent.phase == Ascent.Phase.HEAVY, "waits for the player to let go")
+	await _use((ascent.ballast.interactable.get_parent() as Node3D).global_position)
+	_check(ascent.phase == Ascent.Phase.BREAKTHROUGH, "releases the ballast")
+	_check(await _until(func() -> bool: return ascent.phase == Ascent.Phase.GLIDE, 20.0) and ascent.city.visible, "breaks through the clouds")
+	_check(await _until(func() -> bool: return ascent.phase == Ascent.Phase.DOCKED and not player.is_seated(), 70.0), "docks at Vesperine")
+	await _ticks(60)
+	_check(player.is_on_floor(), "stands up from the seat")
+	await _walk_to(Vector3(1.3, 0, -0.6), 5.0)
+	await _walk_to(Vector3(1.55, 0, 0), 5.0)
+	await _use((ascent.hatch_use.get_parent() as Node3D).global_position + Vector3(0, 0.0, 0))
+	_check(ascent.phase == Ascent.Phase.CITY, "opens the hatch")
+	await _ticks(230)
+	_check(await _walk_to(Vector3(12.0, 0, 0), 15.0), "walks down the gangway into the city")
+	var words := [""]
+	Events.subtitle_requested.connect(func(who: String, text: String, _s: float) -> void: words[0] = who + text)
+	await _use(Vector3(13.4, 1.3, -1.9))
+	_check(words[0].begins_with("EMPFANGSDAME"), "a resident answers")
+	await _use(Vector3(13.4, 1.3, -1.9))
+	SaveGame.request()
+	await _ticks(30)
+	_check(FileAccess.file_exists(SaveGame.path), "saves in the city")
+	var before := player.global_position
+	await _restart(true)
+	ascent = main.get("level") as Ascent
+	_check(ascent != null and ascent.phase == Ascent.Phase.CITY and ascent.city.visible and not ascent.silo.visible, "continuing returns to the city")
+	_check(player.global_position.distance_to(before) < 1.0 and player.is_on_floor() and player.stowed, "stands where the game was saved")
+	if ascent == null:
+		return
+	_check(player.weapons.owned.size() == weapons, "still owns the weapons")
+	var title := [false]
+	Events.title_requested.connect(func(_a: String, _b: String) -> void: title[0] = true)
+	var way := await _walk_to(Vector3(24, 0, 5)) and await _walk_to(Vector3(46, 0, 5), 20.0) and await _walk_to(Vector3(57, 0, 0), 15.0) and await _walk_to(Vector3(60.5, 0, 0), 8.0, 0.8)
+	_check(way, "crosses the square to the gate")
+	_check(await _until(func() -> bool: return title[0], 8.0), "the scale closes the milestone")
+	# Nobody falls off: run against the balustrade all round.
+	var safe := true
+	for deg: float in [120.0, 150.0, 180.0, 210.0, 240.0]:
+		var edge := Vector3(36 + sin(deg_to_rad(deg)) * 24.0, 0.05, cos(deg_to_rad(deg)) * 24.0)
+		await _place(edge)
+		player.view.yaw = deg_to_rad(deg + 180.0)
+		Input.action_press("jump")
+		await _hold("move_forward", 90)
+		Input.action_release("jump")
+		safe = safe and player.global_position.y > -0.5
+	_check(safe, "the balustrade keeps the player on the square")
+	_busy = false

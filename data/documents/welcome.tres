@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Willkommen! Ein Blatt für Ankommende"
+date = "Bezirk Ankunft"
+body = "Sie sind da, und es ist Abend. Das bleibt so.
+
+Erstens: Lassen Sie sich wiegen. Zweitens: Geben Sie ab, was Sie drückt. Schuld, Trauer, einzelne Namen. Unsere Gefäße fassen alles. Drittens: Genießen Sie die Aussicht.
+
+Es gibt in Vesperine keine Friedhöfe. Wir hatten nie Bedarf."
+signature = "Das Waagenamt"

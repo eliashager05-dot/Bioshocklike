@@ -104,6 +104,8 @@ func _connect_events() -> void:
 	Events.subtitle_requested.connect(_show_subtitle)
 	Events.document_opened.connect(_open_reader)
 	Events.title_requested.connect(_show_title)
+	Events.fade_requested.connect(func(darkness: float, seconds: float) -> void:
+		create_tween().tween_property(_fade, "color:a", darkness, seconds))
 	_connect_combat()
 
 

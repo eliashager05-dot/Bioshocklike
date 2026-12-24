@@ -21,6 +21,7 @@ var _kick_velocity := Vector2.ZERO
 var _fov_boost := 0.0
 var _lamp_basis := Basis.IDENTITY
 var _noise := FastNoiseLite.new()
+var _slide := Vector3.ZERO  ## Eases the eyes to a new place when sitting down or standing up.
 
 
 func _ready() -> void:
@@ -50,9 +51,25 @@ func _process(delta: float) -> void:
 	_follow(delta)
 
 
-## Adds camera shake (0..1). Used by machinery and, later, the rocket launch and explosions.
+## Adds camera shake (0..1). Used by machinery and explosions.
 func add_trauma(amount: float) -> void:
 	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+
+
+## Keeps the shake at least this strong; call every frame while something rumbles.
+func hold_trauma(level: float) -> void:
+	_trauma = maxf(_trauma, level)
+
+
+## Moves the eyes smoothly instead of jumping. Call right after the body was moved.
+func slide_from(old_eye: Vector3, seconds := 0.9) -> void:
+	_slide = old_eye - (player.global_position + Vector3.UP * player.eye_height())
+	create_tween().tween_property(self, "_slide", Vector3.ZERO, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func turn_to(angle: float, seconds := 0.9) -> void:
+	var from := yaw
+	create_tween().tween_method(func(t: float) -> void: yaw = lerp_angle(from, angle, t), 0.0, 1.0, seconds).set_trans(Tween.TRANS_SINE)
 
 
 func forward() -> Vector3:
@@ -100,7 +117,7 @@ func _follow(delta: float) -> void:
 	var shake_rotation := Vector3(_noise.get_noise_2d(t, 0.0), _noise.get_noise_2d(t, 50.0),
 			_noise.get_noise_2d(t, 90.0)) * shake * 0.06
 
-	global_position = origin + Vector3.UP * (player.eye_height() + _step_offset + _dip)
+	global_position = origin + Vector3.UP * (player.eye_height() + _step_offset + _dip) + _slide
 	global_rotation = Vector3(0.0, yaw, 0.0)
 	camera.position = offset
 	camera.rotation = Vector3(clampf(pitch + _kick.x, -1.55, 1.55), _kick.y, 0.0) + shake_rotation

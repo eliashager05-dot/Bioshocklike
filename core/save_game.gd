@@ -4,7 +4,7 @@ extends Node
 ## Loading happens before the level enters the tree: nodes only restore variables in load_state()
 ## and build their look from them in _ready().
 
-const VERSION := 1
+const VERSION := 2
 
 var path := "user://save.json"
 
@@ -50,7 +50,7 @@ func write(level: Node, player: Player) -> bool:
 		var state: Variant = node.call("save_state")
 		if state != null:
 			nodes[String(level.get_path_to(node))] = var_to_str(state)
-	var data := {"version": VERSION, "nodes": nodes, "player": var_to_str(player.save_state())}
+	var data := {"version": VERSION, "level": level.scene_file_path, "nodes": nodes, "player": var_to_str(player.save_state())}
 	# Write beside the old file first, so a crash never leaves half a save behind.
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
 	if file == null:

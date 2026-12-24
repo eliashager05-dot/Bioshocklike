@@ -8,12 +8,13 @@ uniform sampler2D rock_albedo : source_color, repeat_enable, filter_linear_mipma
 uniform sampler2D rock_normal : hint_normal, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float snow_scale = 0.22;
 uniform float rock_scale = 0.09;
+uniform bool local_space = false;  // For terrain that moves.
 
 varying vec3 world_position;
 varying vec3 world_normal;
 
 void vertex() {
-	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_position = local_space ? VERTEX : (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 	TANGENT = vec3(1.0, 0.0, 0.0);
 	BINORMAL = vec3(0.0, 0.0, 1.0);
