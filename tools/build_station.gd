@@ -1,4 +1,4 @@
-extends LevelBuilder
+extends StationDressing
 ## Bakes world/weather_station.scn, the Kaltenhorn weather station.
 ## The result is a normal scene you can open in the editor. Re-running this tool overwrites it.
 ## Run: godot --headless --path . res://tools/build_station.tscn
@@ -27,6 +27,7 @@ func _ready() -> void:
 	_noise.frequency = 0.03
 	_make_materials()
 	_model_materials()
+	_dressing_materials()
 	station = WeatherStation.new()
 	station.name = "WeatherStation"
 	level = station
@@ -59,6 +60,12 @@ func _ready() -> void:
 	_silo()
 	_silo_arena()
 	_control_room()
+	_dress_hall()
+	_dress_study()
+	_dress_machine_room()
+	_dress_pump_house()
+	_dress_silo(SILO)
+	_dress_outside(ground, path_x)
 	_audio()
 	_navigation()
 	kit.flush()

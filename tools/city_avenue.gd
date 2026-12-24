@@ -775,7 +775,7 @@ func _gate_pillar(p: Vector3) -> void:
 # --- people -------------------------------------------------------------------------------------
 
 func _avenue_people() -> void:
-	city.mask_maker = _resident("MaskMaker", "woman", Vector3(91.5, 0.05, -15.9), 180.0, Color(0.5, 0.55, 0.66), "FRAU LOBWEIN",
+	city.mask_maker = _resident("MaskMaker", "lady", Vector3(91.5, 0.05, -15.9), 180.0, Color(0.5, 0.55, 0.66), "FRAU LOBWEIN",
 			["Drei Gesichter habe ich für Sie bereit. Das zufriedene, das dankbare, das fraglose. Alle kosten nichts, was Sie bemerken werden.",
 			"Halten Sie still. Man sieht Ihnen an, dass Sie etwas denken.", "Ihre Maße? Die habe ich noch. Vom letzten Mal."], [],
 			["Nicht dran kratzen. Darunter ist es genau wie vorher, nur wärmer."])
@@ -783,7 +783,7 @@ func _avenue_people() -> void:
 	city.guard = _resident("Guard", "man", Vector3(111.4, 0, -19.2), 110.0, Color(0.72, 0.2, 0.2), "BRÜCKENWART",
 			["Mit bloßem Gesicht kommt hier niemand durch. Die Maskenmacherin ist gleich dort drüben, »Gesichter nach Maß«."], [],
 			["Guten Weg. In den Gärten bitte an nichts Bestimmtes denken. Die Pflanzen merken das."])
-	city.weeper = _resident("Weeper", "man", Vector3(97.6, 0.08, -7.4), 180.0, Color(0.35, 0.33, 0.3), "WEINENDER MANN",
+	city.weeper = _resident("Weeper", "worker", Vector3(97.6, 0.08, -7.4), 180.0, Color(0.35, 0.33, 0.3), "WEINENDER MANN",
 			["Kennen Sie mich? Bitte. Irgendjemand hier muss mich doch kennen. Ich habe zwanzig Jahre in Nummer vierzehn gewohnt.",
 			"Meine Frau hat mich heute gesiezt. Sie war gestern auf der Waage.", "Ich gebe es nicht ab. Hören Sie? Es ist meins. Es tut weh, und es ist meins."],
 			["Wie hieß sie. Wie hieß sie. Mit M. Es war mit M.", "Ich war hier. Ich habe hier gewohnt.", "Seht doch her. Seht doch einmal her."])
@@ -796,32 +796,39 @@ func _avenue_people() -> void:
 	k.flush()
 	_sign("Nr. 14: frei", MeshKit.at(Vector3(0, 0.004, 0.42), Vector3(-90, 0, 0)), 0.07, Color(0.2, 0.05, 0.04), shoes)
 	city.weeper_shoes = shoes
-	_resident("PlumSeller", "woman", Vector3(121.0, 0, -5.2), 180.0, Color(0.6, 0.42, 0.66), "PFLAUMENFRAU",
+	_resident("PlumSeller", "lady", Vector3(121.0, 0, -5.2), 180.0, Color(0.6, 0.42, 0.66), "PFLAUMENFRAU",
 			["Nehmen Sie, nehmen Sie. Früher kam ein Junge, jeden Abend, immer mit nassen Händen. Dann hat seine Mutter mich gefragt, welcher Junge.",
 			"Ich verkaufe sie nicht. Ich stelle sie nur hin. Falls er wiederkommt."])
 	_resident("Pram", "woman", Vector3(87.2, 0, 1.8), -70.0, Color(0.92, 0.78, 0.8), "DAME MIT KINDERWAGEN",
 			["Psst. Er schläft.", "Nein, bitte nicht hineinsehen. Ich sehe auch nie hinein."])
 	_pram(MeshKit.at(Vector3(88.3, 0, 1.4), Vector3(0, 20, 0)))
-	_resident("GossipA", "woman", Vector3(128.8, 0, 3.4), -80.0, Color(0.55, 0.75, 0.72), "DAME IN GRÜN",
+	_resident("GossipA", "lady", Vector3(128.8, 0, 3.4), -80.0, Color(0.55, 0.75, 0.72), "DAME IN GRÜN",
 			["Wir unterhalten uns nur. Es geht um nichts. Darin sind wir sehr geübt."],
 			["Haben Sie den in Nummer vierzehn gesehen? Der weint. Auf offener Straße.", "Mein Mann ist jetzt ganz leicht. Er grüßt sogar.", "Heute sind wir wieder ein Stück gesunken. Ich meine: Heute ist ein schöner Abend."])
 	_resident("GossipB", "man", Vector3(130.1, 0, 3.2), 95.0, Color(0.85, 0.72, 0.5), "HERR MIT WESTE",
 			["Sinken? Wer sagt sinken? Wir nähern uns lediglich."], ["Man hört, der Besuch ist wieder da. Der Elfte.", "Nicht hinsehen. Einfach lächeln. Das macht ja schon das Gesicht."])
-	var waiter := _resident("Waiter", "man", Vector3(107, 0.05, 17.4), 0.0, Color(0.95, 0.95, 0.92), "KELLNER",
+	var waiter := _resident("Waiter", "worker", Vector3(107, 0.05, 17.4), 0.0, Color(0.95, 0.95, 0.92), "KELLNER",
 			["Einmal wie immer? Verzeihung. Ich sollte nicht wissen, was Sie immer nehmen.", "Unser Kaffee ist aus Erinnerung. Aus der an Kaffee."])
 	waiter.interactable.prompt = "Bestellen"
 	for seat: Array in [["GuestA", Vector3(102.5, 0.08, 6.9), -90.0, Color(0.62, 0.7, 0.85), "ZEITUNGSLESER", ["Hier steht, alles ist gut. Es steht jeden Tag hier. Das beruhigt mich jeden Tag."], ["Alles ist gut. Seite eins. Alles ist gut."]],
 			["GuestB", Vector3(112.3, 0.08, 6.8), 90.0, Color(0.8, 0.5, 0.42), "HERR AM TISCH", ["Ich sitze hier, bis mir einfällt, auf wen ich warte."], []],
+			["GuestE", Vector3(104.3, 0.08, 6.9), 90.0, Color(0.92, 0.72, 0.7), "DAME MIT KUCHEN", ["Er liest mir jeden Tag dieselbe Seite vor. Ich finde sie jeden Tag sehr gelungen."], ["Lesen Sie noch einmal, bitte. Ich habe es schon wieder vergessen."], "woman_sit"],
+			["GuestF", Vector3(110.5, 0.08, 6.8), -90.0, Color(0.66, 0.78, 0.6), "DAME AM TISCH", ["Er sagt, er wartet auf jemanden. Ich sitze ihm seit dem Frühling gegenüber."], [], "woman_sit"],
 			["GuestC", Vector3(103.0, 0.05, 13.5), 0.0, Color(0.5, 0.52, 0.45), "STAMMGAST", ["Früher haben wir hier gesungen. Dann hat jemand das Lied abgegeben."], ["Mmh, mh, mhh... nein. Weg."]],
 			["GuestD", Vector3(110.8, 0.05, 13.7), 0.0, Color(0.7, 0.66, 0.8), "HERR MIT TASSE", ["Die Tasse ist leer, seit ich hier bin. Ich möchte niemanden stören."], []]]:
-		var guest := _resident(seat[0], "man", seat[1], seat[2], seat[3], seat[4], seat[5], seat[6])
+		var guest := _resident(seat[0], seat[7] if seat.size() > 7 else "man", seat[1], seat[2], seat[3], seat[4], seat[5], seat[6])
 		guest.pose = "sit"
-	_resident("OrganGrinder", "man", Vector3(149.6, 0, -13.0), 200.0, Color(0.5, 0.2, 0.22), "LEIERKASTENMANN",
+	_couple(level, "BenchA", MeshKit.at(Vector3(93.0, 0, 4.2), Vector3(0, 180, 0)), [Color(0.6, 0.72, 0.9), Color(0.72, 0.6, 0.5)],
+			["Wir sitzen hier, weil die Bank frei war. Seit wann er neben mir sitzt, weiß ich nicht."], ["Verzeihung, sind Sie mit der Dame bekannt? Sie trägt meinen Ring."])
+	_couple(level, "BenchB", MeshKit.at(Vector3(137.2, 0, 4.2), Vector3(0, 180, 0)), [Color(0.95, 0.85, 0.62), Color(0.5, 0.62, 0.6)],
+			["Er war einmal sehr eifersüchtig. Jetzt ist er sehr freundlich. Ich vermisse es ein wenig."], ["Ein schöner Hut, nicht wahr? Ich sage es ihr jede Stunde zum ersten Mal."], ["Ein schöner Hut, gnädige Frau.", "Ach. Das hat noch nie jemand gesagt."])
+	_couple(level, "BenchC", MeshKit.at(Vector3(80.6, 0, -4.2)), [Color(0.78, 0.6, 0.78)], ["Der Platz neben mir ist besetzt. Von wem, fällt mir gleich ein."], [])
+	_resident("OrganGrinder", "worker", Vector3(149.6, 0, -13.0), 200.0, Color(0.5, 0.2, 0.22), "LEIERKASTENMANN",
 			["Ein Walzer. Der einzige, den ich noch habe. Die anderen musste ich abgeben, sie waren in Moll."])
 	_resident("CrownGazer", "woman", Vector3(153.4, 0, 9.5), -110.0, Color(0.85, 0.85, 0.95), "FRAU AM GELÄNDER",
 			["Dort oben in der Krone wohnen die ganz Leichten. Man sieht sie nie. Man hört sie auch nie.", "Mein Sohn ist dort. Falls ich einen Sohn habe."])
 	for w: Array in [["WalkA", "man", 0.55, [Vector3(74, 0, 2.6), Vector3(100, 0, 3.4), Vector3(113, 0, 3.4), Vector3(126, 0, 0.4)]], ["WalkB", "woman", 0.02, [Vector3(142, 0, -1.6), Vector3(113, 0, -4.8), Vector3(103, 0, -5.4), Vector3(86, 0, -2.4)]],
-			["WalkC", "woman", 0.3, [Vector3(118, 0, 0.0), Vector3(136, 0, 1.2), Vector3(150, 0, 2.0), Vector3(148, 0, -6.0)]], ["WalkD", "man", 0.12, [Vector3(106, 0, -11), Vector3(102.6, 0, -5), Vector3(98, 0, 0), Vector3(84, 0, -1)]]]:
+			["WalkC", "lady", 0.3, [Vector3(118, 0, 0.0), Vector3(136, 0, 1.2), Vector3(150, 0, 2.0), Vector3(148, 0, -6.0)]], ["WalkD", "man", 0.12, [Vector3(106, 0, -11), Vector3(102.6, 0, -5), Vector3(98, 0, 0), Vector3(84, 0, -1)]]]:
 		var stroller := _resident(w[0], w[1], w[3][0], 0.0, Color.from_hsv(w[2], 0.28, 0.85), "SPAZIERGÄNGER" if w[1] == "man" else "SPAZIERGÄNGERIN",
 				[["Guten Abend. Guten Abend. Das ist alles, was ich noch kann.", "Ein wunderbarer Abend. Der wievielte? Der erste, natürlich.", "Ich gehe nur. Ankommen macht schwer.", "Entschuldigung, wohne ich hier?"][int(w[2] * 100.0) % 4]])
 		stroller.route.assign(w[3])

@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/teeth.jpg" id="1_ka2rx"]
+
+[resource]
+resource_name = "face_teeth"
+albedo_color = Color(0.86, 0.82, 0.74, 1)
+albedo_texture = ExtResource("1_ka2rx")
+roughness = 0.3

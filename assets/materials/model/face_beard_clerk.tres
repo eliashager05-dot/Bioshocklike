@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "face_beard_clerk"
+albedo_color = Color(0.24653517, 0.19477476, 0.16210103, 1)
+roughness = 0.6

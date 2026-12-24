@@ -1,0 +1,6 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "face_beard_man_b"
+albedo_color = Color(0.17923622, 0.15083994, 0.13432896, 1)
+roughness = 0.6

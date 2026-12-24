@@ -6,9 +6,8 @@
 - [ ] Neue Gegner, Endkampf und Rätsel der Krone von einem Menschen spielen lassen
 - [ ] Klänge und Lautstärke der Stadt abhören (Glocke, Leierkasten, Gärten)
 - [ ] Geschichte, Namen und beide Enden von Elias bestätigen lassen
-- [ ] Bildsprache: Rückmeldung von Elias zum ersten Durchgang einarbeiten
-- [ ] Bewohner detaillierter gestalten (Gesichter, Stoffe, mehr Kleidung, sitzende Paare)
-- [ ] Uhrwerk und Rundsaal der Krone sowie die Wetterstation auf dieselbe Dichte bringen
+- [ ] Bildsprache: Rückmeldung von Elias zum ersten und zweiten Durchgang (Umgebung, Figuren) einarbeiten
+- [ ] Gegner auf den Stand der neuen Figuren bringen (Köpfe, Kleidung)
 
 ## Mittel
 - [ ] Vereinfachte Modelle (LOD) für die Fernsicht, bis zu 9 Millionen Dreiecke in einem Bild

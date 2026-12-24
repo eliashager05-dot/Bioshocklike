@@ -1,4 +1,4 @@
-# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|crown|edit|test|balance|profile|soak|capture|level|models|pack|export
+# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|crown|edit|test|balance|profile|soak|capture|level|models|faces|pack|export
 param([string]$Task = "play")
 $root = Split-Path $PSScriptRoot -Parent
 $godot = & "$PSScriptRoot\find_godot.ps1"
@@ -21,8 +21,14 @@ switch ($Task) {
         & $blender -b --factory-startup -P tools/blender/collector.py -- assets/models --weigher
         & $blender -b --factory-startup -P tools/blender/strangers.py -- assets/models
         & $blender -b --factory-startup -P tools/blender/strangers.py -- assets/models --heavy
-        & $blender -b --factory-startup -P tools/blender/citizen.py -- assets/models --man
+        foreach ($k in "lady", "woman_sit", "man", "worker", "boy") { & $blender -b --factory-startup -P tools/blender/citizen.py -- assets/models --kind $k }
         & $godot --headless --path . --import
+    }
+    "faces"   {  # Needs MPFB and the MakeHuman system assets in Blender.
+        $blender = if ($env:BLENDER) { $env:BLENDER } else { "blender" }
+        & $blender -b -P tools/blender/face.py -- assets/models/faces
+        & $godot --headless --path . --import
+        & $godot --headless --path . -s tools/build_faces.gd
     }
     "pack"    { & $godot --headless --path . --export-pack "Windows Desktop" build/vesperine.pck }
     "export"  { & $godot --headless --path . --export-release "Windows Desktop" build/Vesperine.exe }

@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/eyebrow011.png" id="1_6k24j"]
+
+[resource]
+resource_name = "face_brows_weeper"
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.3133042, 0.24269372, 0.19641912, 1)
+albedo_texture = ExtResource("1_6k24j")
+roughness = 0.8

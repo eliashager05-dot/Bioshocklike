@@ -1,10 +1,8 @@
-extends CityNightBuilder
+extends CrownDressing
 ## Bakes world/crown.scn: foyer, clockwork hall with its three locks, and the round hall of the great vessel.
 ## The level runs towards -Z. Run: godot --headless --path . res://tools/build_crown.tscn
 
 const OUT := "res://world/crown.scn"
-const HC := Vector3(0, 0, -61)  ## Middle of the round hall.
-const HR := 21.0
 
 var crown: Crown
 
@@ -152,24 +150,6 @@ func _foyer_dressing() -> void:
 
 # --- clockwork hall -----------------------------------------------------------------------------
 
-func _gear(k: MeshKit, xf: Transform3D, r: float, teeth: int, mat: String) -> void:
-	k.torus(mat, xf, r, r * 0.07, maxi(teeth * 2, 24), 6)
-	k.cylinder(mat, xf, r * 0.16, r * 0.24, 18, 0.01)
-	for i in 6:
-		k.box(mat, xf * MeshKit.at(Vector3.ZERO, Vector3(0, i * 30.0, 0)), Vector3(r * 1.9, r * 0.07, r * 0.08))
-	for i in teeth:
-		k.box(mat, xf * MeshKit.at(Vector3.ZERO, Vector3(0, i * 360.0 / teeth, 0)) * MeshKit.at(Vector3(0, 0, r * 1.08)), Vector3(r * 2.6 / teeth, r * 0.12, r * 0.16))
-
-
-func _wheel(xf: Transform3D, r: float, teeth: int, mat: String, speed: float, circuit: PowerCircuit) -> void:
-	var spin := _add(Spinner.new(), "Gear", xf) as Spinner
-	spin.circuit = circuit
-	spin.speed = speed
-	var k := kit.part(spin)
-	_gear(k, Transform3D.IDENTITY, r, teeth, mat)
-	k.flush()
-
-
 func _works() -> void:
 	kit.chunk = "works"
 	const H := 9.0
@@ -218,6 +198,8 @@ func _works() -> void:
 			_glow(Vector3(x * 1.25, 2.6, z), Color(1.0, 0.66, 0.36), 3.2, 9.0)
 	_glow(Vector3(0, 7.4, -13.0), Color(0.6, 0.62, 1.0), 8.0, 18.0, true)
 	_glow(Vector3(0, 7.4, -26.5), Color(0.6, 0.62, 1.0), 8.0, 18.0, true)
+	_dress_works(crown.supply)
+	kit.chunk = "works"
 	_frozen_lever()
 	_burnt_coil()
 	_weighing()
@@ -502,20 +484,27 @@ func _round_hall() -> void:
 		_bandages(HC + _polar(deg, 19.6, 0.02))
 	crown.hall_zone = _zone("ZoneHall", HC + Vector3.UP * 5.0, Vector3(34, 10, 34), &"ReverbHall", 0.7)
 	_probe(HC + Vector3.UP * 6.0, Vector3(44, 26, 44), Color(0.055, 0.05, 0.09))
+	_dress_round_hall()
 
 
 func _people() -> void:
-	crown.marenholt = _resident("Marenholt", "woman", HC + Vector3(2.3, 0.01, 5.4), 160.0, Color(0.34, 0.36, 0.42), "DR. MARENHOLT",
+	crown.marenholt = _resident("Marenholt", "lady", HC + Vector3(2.3, 0.01, 5.4), 160.0, Color(0.34, 0.36, 0.42), "DR. MARENHOLT",
 			["Ich habe das Glas geputzt, das Ventil geölt und Ihre Briefe geschrieben. Drehen kann es nur, wem es gehört.",
 			"Ich sage Ihnen nicht, was richtig ist. Beim dritten Mal habe ich es gesagt, und Sie haben mir nicht verziehen.",
 			"Wenn Sie öffnen, sinken wir. Langsam. Ich habe es ausgerechnet. Die meisten werden weinen, und niemand wird fallen.",
 			"Wenn Sie ihn abgeben, komme ich Sie in zwei Jahren wieder holen. Ich verspreche es. Ich habe es immer gehalten."])
 	crown.marenholt.bows = false
+	# She carries her own little light: this is the face the whole journey leads to.
+	var candle := _add(OmniLight3D.new(), "Candle", Transform3D(Basis.IDENTITY, Vector3(0.55, 1.95, -0.95)), crown.marenholt) as OmniLight3D
+	candle.light_color = Color(1.0, 0.72, 0.45)
+	candle.light_energy = 0.9
+	candle.omni_range = 2.6
+	candle.light_size = 0.12
 	# Those whose memories were given back wait in the foyer, each with something to give.
 	for friend: Array in [
-			["plum", "woman", Vector3(-4.8, 0, 1.0), 90.0, Color(0.6, 0.42, 0.66), "PFLAUMENFRAU", ["Matteo. Er hieß Matteo. Ich habe heute zum ersten Mal wieder seinen Namen gerufen.", "Nehmen Sie. Die sind für jemanden mit nassen Händen."]],
-			["quint", "man", Vector3(-4.8, 0, 3.2), 90.0, Color(0.42, 0.52, 0.32), "OBERGÄRTNER QUINT", ["Sie hat falsch gesungen. So falsch! Hören Sie, ich kann es noch.", "Das hier habe ich vom Baum zurückgeholt. Er war nicht böse."]],
-			["weeper", "man", Vector3(-4.8, 0, 5.2), 90.0, Color(0.35, 0.33, 0.3), "DER MANN AUS NR. 14", ["Marta. Mit M. Ich wusste es doch. Mit M!", "Man wollte mich hinauswerfen. Aber wer so viel wiegt wie ich jetzt, den hebt keiner mehr an."]]]:
+			["plum", "lady", Vector3(-4.8, 0, 1.0), 90.0, Color(0.6, 0.42, 0.66), "PFLAUMENFRAU", ["Matteo. Er hieß Matteo. Ich habe heute zum ersten Mal wieder seinen Namen gerufen.", "Nehmen Sie. Die sind für jemanden mit nassen Händen."]],
+			["quint", "worker", Vector3(-4.8, 0, 3.2), 90.0, Color(0.42, 0.52, 0.32), "OBERGÄRTNER QUINT", ["Sie hat falsch gesungen. So falsch! Hören Sie, ich kann es noch.", "Das hier habe ich vom Baum zurückgeholt. Er war nicht böse."]],
+			["weeper", "worker", Vector3(-4.8, 0, 5.2), 90.0, Color(0.35, 0.33, 0.3), "DER MANN AUS NR. 14", ["Marta. Mit M. Ich wusste es doch. Mit M!", "Man wollte mich hinauswerfen. Aber wer so viel wiegt wie ich jetzt, den hebt keiner mehr an."]]]:
 		var place := _add(Node3D.new(), "Friend" + (friend[0] as String).capitalize(), MeshKit.at(Vector3.ZERO))
 		var who := _citizen(place, "Person", "citizen_" + friend[1], friend[2], friend[3], friend[4], friend[5], PackedStringArray(friend[6]))
 		who.bows = false

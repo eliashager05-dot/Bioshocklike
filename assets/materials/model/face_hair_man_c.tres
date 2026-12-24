@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/short04.png" id="1_ws4ol"]
+
+[resource]
+resource_name = "face_hair_man_c"
+transparency = 3
+alpha_hash_scale = 1.4
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_color = Color(0.8499696, 0.83148134, 0.80270815, 1.25)
+albedo_texture = ExtResource("1_ws4ol")
+roughness = 0.42
+anisotropy_enabled = true
+anisotropy = 0.55

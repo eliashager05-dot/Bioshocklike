@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/leather_normal.png" id="1_27w0i"]
+
+[resource]
+resource_name = "face_hand_man_b"
+albedo_color = Color(0.40457883, 0.24217625, 0.15127246, 1)
+roughness = 0.55
+normal_enabled = true
+normal_scale = 0.25
+normal_texture = ExtResource("1_27w0i")
+subsurf_scatter_enabled = true
+subsurf_scatter_strength = 0.12
+subsurf_scatter_skin_mode = true
+uv1_scale = Vector3(9, 9, 9)

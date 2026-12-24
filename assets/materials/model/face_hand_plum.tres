@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/leather_normal.png" id="1_buyfh"]
+
+[resource]
+resource_name = "face_hand_plum"
+albedo_color = Color(0.866478, 0.7233747, 0.62531686, 1)
+roughness = 0.55
+normal_enabled = true
+normal_scale = 0.25
+normal_texture = ExtResource("1_buyfh")
+subsurf_scatter_enabled = true
+subsurf_scatter_strength = 0.12
+subsurf_scatter_skin_mode = true
+uv1_scale = Vector3(9, 9, 9)

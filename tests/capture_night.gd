@@ -28,6 +28,9 @@ const CROWN := [
 	["k12_valve", Vector3(1.6, 0.1, -54.6), Vector3(0.2, 1.8, -58)],
 	["k13_round", Vector3(-17.0, 0.1, -66), Vector3(4, 5.5, -58)],
 	["k14_dome", Vector3(9.0, 0.1, -50), Vector3(-2, 16, -64)],
+	["k15_statue", Vector3(6.4, 0.1, -47.6), Vector3(9.65, 2.4, -44.3)],
+	["k16_bench", Vector3(8.6, 0.1, -16.4), Vector3(11.6, 1.2, -17.4)],
+	["k17_passage", Vector3(0.6, 0.1, -40.6), Vector3(-0.8, 2.0, -34)],
 ]
 
 var main: Node

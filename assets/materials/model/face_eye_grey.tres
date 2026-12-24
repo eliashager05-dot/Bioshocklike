@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/eye_grey.jpg" id="1_hbqmt"]
+
+[resource]
+resource_name = "face_eye_grey"
+albedo_color = Color(0.84, 0.83, 0.82, 1)
+albedo_texture = ExtResource("1_hbqmt")
+roughness = 0.18

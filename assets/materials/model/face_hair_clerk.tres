@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/faces/short04.png" id="1_fakhe"]
+
+[resource]
+resource_name = "face_hair_clerk"
+transparency = 3
+alpha_hash_scale = 1.4
+alpha_antialiasing_mode = 0
+cull_mode = 2
+albedo_color = Color(0.32508433, 0.2574802, 0.21480514, 1.25)
+albedo_texture = ExtResource("1_fakhe")
+roughness = 0.42
+anisotropy_enabled = true
+anisotropy = 0.55

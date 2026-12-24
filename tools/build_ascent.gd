@@ -937,10 +937,10 @@ func _people() -> void:
 			"Ein herrlicher Abend. Es ist immer Abend, wissen Sie.",
 			"Ich warte hier auf meine Frau. Seit... nun. Sie kommt sicher gleich.",
 			"Blond, glaube ich. Oder groß. Man soll sich ja nicht festhalten."]))
-	make.call("CafeA", woman, PLAZA + _polar(340.0, 19.0, 0.0), 120.0, Color(0.78, 0.9, 0.82), "DAME MIT SCHAL", PackedStringArray([
+	make.call("CafeA", "citizen_lady", PLAZA + _polar(340.0, 19.0, 0.0), 120.0, Color(0.78, 0.9, 0.82), "DAME MIT FEDERHUT", PackedStringArray([
 			"Wir hatten einmal zwei Kinder. Oder eines? Es war jedenfalls sehr leicht danach.",
 			"Bitte nicht so ernst schauen. Das zieht die ganze Terrasse nach unten."]))
-	make.call("CafeB", man, PLAZA + _polar(337.0, 17.7, 0.0), -65.0, Color(0.92, 0.8, 0.62), "HERR MIT STROHHUT", PackedStringArray([
+	make.call("CafeB", man, PLAZA + _polar(337.0, 17.7, 0.0), -65.0, Color(0.92, 0.8, 0.62), "HERR MIT ZYLINDER", PackedStringArray([
 			"Haben Sie das eben auch gespürt? Als wäre der Platz... nein. Ich habe nichts gespürt.",
 			"Die Waage steht genau in der Mitte. Wer etwas anderes sieht, sollte sich wiegen lassen."]))
 	make.call("Clerk", man, PLAZA + _polar(313.0, 23.2, 0.0), 133.0, Color(0.75, 0.3, 0.28), "BEAMTER DER ABGABE", PackedStringArray([
@@ -950,7 +950,7 @@ func _people() -> void:
 			"Ich habe letzte Woche alles abgegeben. Alles. Fühlen Sie mal, wie der Wind geht.",
 			"Würden Sie die Schnur etwas fester ziehen? Danke. Wer sind Sie?"])) as Citizen
 	light.hover = 0.34
-	(make.call("Widow", woman, PLAZA + _polar(158.0, 24.0, 0.0), -22.0, Color(0.42, 0.42, 0.5), "FRAU IN GRAU", PackedStringArray([
+	(make.call("Widow", "citizen_lady", PLAZA + _polar(158.0, 24.0, 0.0), -22.0, Color(0.42, 0.42, 0.5), "FRAU IN GRAU", PackedStringArray([
 			"Schauen Sie nicht so lange nach unten. Von dort kommt es zurück.",
 			"Nachts zähle ich die Fenster. Es werden weniger."])) as Citizen)
 	var stroll := make.call("StrollerA", man, PLAZA + _polar(60.0, 12.0, 0.0), 0.0, Color(0.55, 0.62, 0.5), "SPAZIERGÄNGER", PackedStringArray([
@@ -959,9 +959,13 @@ func _people() -> void:
 	var stroll_b := make.call("StrollerB", woman, PLAZA + _polar(20.0, 18.5, 0.0), 0.0, Color(0.95, 0.68, 0.62), "SPAZIERGÄNGERIN", PackedStringArray([
 			"Neu hier? Man gewöhnt sich. Woran, weiß ich nicht mehr."])) as Citizen
 	stroll_b.route = [PLAZA + _polar(20.0, 18.5, 0.0), PLAZA + _polar(-22.0, 18.5, 0.0), PLAZA + _polar(-2.0, 18.0, 0.0), PLAZA + _polar(40.0, 18.0, 0.0)] as Array[Vector3]
+	for b: Array in [[158.0, Color(0.7, 0.82, 0.9), Color(0.6, 0.5, 0.42), "Man sieht von hier so schön, wie wenig man sieht.", "Sie sagt, wir seien verheiratet. Ich habe höflich genickt."],
+			[248.0, Color(0.96, 0.8, 0.7), Color(0.46, 0.56, 0.5), "Bitte nicht aufstehen. Wenn einer aufsteht, kippelt die Bank.", "Der Neue? Der war schon einmal neu."]]:
+		var bench := Transform3D(Basis(Vector3.UP, deg_to_rad(float(b[0]) + 180.0)), PLAZA + _polar(b[0], 21.8, 0.0)) * MeshKit.at(Vector3.ZERO, Vector3(0, 180, 0))
+		_couple(folk, "Bench%d" % int(b[0]), bench, [b[1], b[2]], [b[3]], [b[4]])
 	# People behind the grille, for life on the avenue.
 	for i in 5:
-		var walker := make.call("Walker%d" % i, woman if i % 2 else man, Vector3(72 + i * 9.0, 0, -3.0 + (i * 1.7)), 0.0, Color.from_hsv(0.05 + i * 0.13, 0.25, 0.85), "", PackedStringArray()) as Citizen
+		var walker := make.call("Walker%d" % i, ["citizen_man", "citizen_lady", "citizen_worker", "citizen_woman"][i % 4], Vector3(72 + i * 9.0, 0, -3.0 + (i * 1.7)), 0.0, Color.from_hsv(0.05 + i * 0.13, 0.25, 0.85), "", PackedStringArray()) as Citizen
 		walker.route = [Vector3(72 + i * 9.0, 0, -3.0 + i * 1.7), Vector3(100 + i * 7.0, 0, -2.0 + i * 1.4)] as Array[Vector3]
 	# The string that keeps the lightest lady here, tied to a stone.
 	var anchor := PLAZA + _polar(238.0, 18.6, 0.0)

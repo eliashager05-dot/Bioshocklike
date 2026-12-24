@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/wool_normal.png" id="1_exwcd"]
 
 [resource]
+cull_mode = 2
 albedo_color = Color(0.78, 0.72, 0.63, 1)
 roughness = 0.9
 normal_enabled = true

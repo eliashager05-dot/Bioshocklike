@@ -82,7 +82,7 @@ gemeinsam nutzen. Beide Level haben dieselben Koordinaten, deshalb passt der Bli
 (Gefäße, Wolken) liegen in `Scatter`. Ein einfaches MultiMesh verliert beim Backen ohne Fenster seine Positionen.
 
 Nach der Wendung übernimmt `world/city_night.gd`: Es weckt je Bezirk einen `PowerCircuit`, an dem Gegner hängen, und zeigt nur nachts
-vorhandene Dinge. Gebaut wird das in `CityNightBuilder`, von dem auch `build_crown.gd` erbt. `world/crown.gd` führt durch die Krone.
+vorhandene Dinge. Gebaut wird das in `CityNightBuilder`, von dem über `CrownDressing` auch `build_crown.gd` erbt. Die Wetterstation bekommt ihre Einrichtung aus `StationDressing`. `world/crown.gd` führt durch die Krone.
 `CircuitGate` öffnet, sobald alle eingetragenen Stromkreise an sind, `CombatMusic` lässt sich in jedes Level setzen.
 
 `world/main.gd` hält Spieler und HUD am Leben und tauscht nur das Level. `Events.travel_requested(pfad)` blendet ab, lädt im
@@ -90,6 +90,17 @@ Hintergrund und blendet wieder auf. Ein Level braucht `spawn` und kann `adopt(pl
 
 In `ascent.scn` steht die Kabine immer im Ursprung. Schacht, Berge und Stadt bewegen sich an ihr vorbei. Dadurch bleibt die Physik
 in der Kabine ruhig. Bewegte Teile brauchen Materialien mit der Endung `_obj` (Textur klebt am Objekt statt an der Welt).
+
+### Bewohner und Gesichter
+
+- `tools/blender/citizen.py` baut Kleidung und Animationen (`idle`, `walk`, `bow`, `cower`, `sit`). Jede Datei hat drei Meshes: `Citizen` (Kleidung), `Mask`
+  (alles, was ein echtes Gesicht ersetzt) und `Hat`.
+- `tools/blender/face.py` baut die Köpfe aus den Rezepten in `face_recipes.py`: Mesh `Face` mit Blendshapes, `Hair`, `Glasses`, zwei drehbare Augen. Bilder landen einmal in
+  `assets/textures/faces`, Materialangaben in `faces.json`. `tools/build_faces.gd` macht daraus Materialien in `assets/materials/model`.
+- `npc/face.gd` setzt den Kopf zur Laufzeit auf das Skelett des Kleidermodells und nimmt Maske und wahlweise Hut ab. Ab 16 m steht die Mimik still.
+- Wer welches Gesicht trägt, steht in `SkylineBuilder.FACES` (Sprecher) und `CROWD` (alle anderen reihum). Nach Änderungen die Level neu bauen.
+- Neue Köpfe: MPFB und MakeHuman System Assets in Blender installieren, Rezept ergänzen, dann `dev.ps1 faces`.
+- Bilder zur Kontrolle: `tests/portraits.tscn` (alle Köpfe) und `tests/capture_people.tscn -- ascent|city|crown` (jeder Bewohner an seinem Platz).
 
 ### Physik-Ebenen
 

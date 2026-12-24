@@ -965,6 +965,27 @@ func _spot_of(use: Interactable) -> Vector3:
 	return (use.get_parent() as Node3D).global_position
 
 
+## Real faces: they blink, move their lips to what is said, and people duck when it bangs.
+func _faces(city: City) -> void:
+	var people := city.find_children("*", "Citizen", true, false)
+	var bare: Array = people.filter(func(c: Citizen) -> bool: return c.face != null)
+	_check(bare.size() > people.size() / 2 and bare.size() < people.size(), "most residents show a face, some wear a mask (%d of %d)" % [bare.size(), people.size()])
+	var who: Citizen = bare.filter(func(c: Citizen) -> bool: return c.pose != "sit" and c.route.is_empty() and not c.lines.is_empty())[0]
+	var skin := who.find_child("Face", true, false) as MeshInstance3D
+	_check(skin and skin.get_blend_shape_count() >= 9 and who.find_child("Mask", true, false) == null, "a face has expressions and replaces the mask")
+	await _place(who.global_position - who.global_basis.z * 1.5)
+	who.interactable.interact(player)
+	var moved := func() -> bool:
+		return ["open", "wide", "round"].any(func(s: String) -> bool: return skin.get_blend_shape_value(skin.find_blend_shape_by_name(s)) > 0.3)
+	_check(await _until(moved, 2.0), "lips move to the words")
+	var blinked := func() -> bool: return skin.get_blend_shape_value(skin.find_blend_shape_by_name("blink")) > 0.6
+	_check(await _until(blinked, 8.0), "eyes blink")
+	Events.noise_made.emit(who.global_position + Vector3.FORWARD * 4.0, 40.0, player)
+	await _ticks(50)
+	_check(who.is_frightened() and skin.get_blend_shape_value(skin.find_blend_shape_by_name("alarm")) > 0.5, "a shot frightens people")
+	_check(await _until(func() -> bool: return not who.is_frightened(), 8.0), "they calm down again")
+
+
 func _load_city() -> City:
 	var deadline := Time.get_ticks_msec() + 30000
 	while not main.get("level") is City and Time.get_ticks_msec() < deadline:
@@ -982,6 +1003,7 @@ func _city(weapons: int) -> void:
 	await _ticks(90)
 	_check(player.is_on_floor() and player.stowed and player.weapons.owned.size() == weapons, "arrives on the avenue, weapons put away but kept")
 	_check(city.stage == City.Stage.ARRIVED and not Citizen.player_masked, "arrives without an evening face")
+	await _faces(city)
 	# The barrier is shut without a face.
 	await _place(Vector3(107, 0.05, -14))
 	await _walk_to(Vector3(107, 0, -30), 4.0)

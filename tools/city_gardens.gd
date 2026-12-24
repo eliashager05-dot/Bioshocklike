@@ -332,7 +332,7 @@ func _pond() -> void:
 	# A stone child reading a letter, moss up to the knees.
 	kit.lathe("stone", MeshKit.at(p), [Vector2(0.8, 0), Vector2(0.7, 0.5), Vector2(0.55, 0.75), Vector2(0, 0.75)], 20)
 	var child := _add(Statue.new(), "StoneChild", MeshKit.at(p + Vector3.UP * 0.75, Vector3(0, 100, 0))) as Statue
-	child.model = load("res://assets/models/citizen_man.glb")
+	child.model = load("res://assets/models/citizen_boy.glb")
 	child.material = mats["bronze"]
 	child.scale = Vector3.ONE * 0.72
 	_sign("DEM KIND, DAS NIEMANDEM FEHLT", MeshKit.at(p + Vector3(-6.65, 0.24, 0), Vector3(0, -90, 0)), 0.14, Color(0.16, 0.1, 0.05))
@@ -740,21 +740,23 @@ func _hall_roof(s: Vector3) -> void:
 
 
 func _garden_people() -> void:
-	_resident("Quint", "man", G + Vector3(-3.0, 0, 5.4), 200.0, Color(0.42, 0.52, 0.32), "OBERGÄRTNER QUINT",
+	_resident("Quint", "worker", G + Vector3(-3.0, 0, 5.4), 200.0, Color(0.42, 0.52, 0.32), "OBERGÄRTNER QUINT",
 			["Nicht zu nah an den Baum, bitte. ... Doch. Gehen Sie ruhig. Er hat sich so gefreut, das letzte Mal.",
 			"Was unter den Blumen ist? Hinter dem Geräteschuppen, im Osten, ist eine Treppe. Ich habe Ihnen das nicht gesagt.",
 			"Meine Mutter hieß Anna. Da. Hören Sie die Bretter?"], ["Ein Schluck Heimweh für dich. Und einer für dich."])
-	_resident("GroveWoman", "woman", G + Vector3(-26.2, 0, -10.6), 100.0, Color(0.4, 0.42, 0.55), "FRAU UNTER DEM BAUM",
+	_resident("GroveWoman", "lady", G + Vector3(-26.2, 0, -10.6), 100.0, Color(0.4, 0.42, 0.55), "FRAU UNTER DEM BAUM",
 			["Ich komme jeden Tag zu diesem Gefäß. Ich weiß nicht, was darin ist. Aber es ist warm, wenn ich komme.", "Auf dem Schild steht Lisbeth. Kennen Sie eine Lisbeth? Ich heiße so."])
 	var sitter := _resident("GroveSitter", "man", G + Vector3(-24.5, 0, 8.05), -80.0, Color(0.6, 0.6, 0.5), "HERR AUF DER BANK",
 			["Hören Sie, wie sie klingen, wenn der Wind geht? Das da hinten ist meine Hochzeit."], ["Kling. Kling. Das war der Tanz."])
 	sitter.pose = "sit"
+	_couple(level, "PondBench", MeshKit.at(G + Vector3(20, 0, 21.5), Vector3(0, 10, 0)), [Color(0.9, 0.66, 0.7), Color(0.55, 0.6, 0.72)],
+			["Hier haben wir uns verlobt. Steht auf dem Kärtchen in meiner Tasche."], ["Ich soll sie jeden Sonntag hierher begleiten. Es ist immer sehr nett, sie kennenzulernen."])
 	_resident("PondWoman", "woman", G + Vector3(14.8, 0, 9.0), -100.0, Color(0.95, 0.8, 0.62), "DAME AM TEICH",
 			["Ein hübsches Denkmal. Wer das Kind wohl war? Nun, niemandem fehlt eines, also ist alles in Ordnung."])
-	_resident("StationMaster", "man", STATION + Vector3(2.7, 0, 1.6), 150.0, Color(0.72, 0.2, 0.2), "SEILBAHNWART",
+	_resident("StationMaster", "worker", STATION + Vector3(2.7, 0, 1.6), 150.0, Color(0.72, 0.2, 0.2), "SEILBAHNWART",
 			["Ihr Übergewicht muss auf die Schale, dann hebt die Kabine ab. Fünfundzwanzig, steht auf Ihrem Schein.",
 			"Nehmen Sie, was Sie wollen. Die meisten nehmen den Streit und das Kind. Dann ist man schnell fertig.", "Oder drei kleine Dinge. Das dauert länger und tut weniger weh."])
-	var keeper := _resident("BallastKeeper", "man", Vector3(G.x + 42.6, 2.0 - 34 * 0.21 - 0.1, G.z + 1.2 + 34 * 0.36 + 6.6), 60.0, Color(0.3, 0.3, 0.33), "BALLASTWÄRTER",
+	var keeper := _resident("BallastKeeper", "worker", Vector3(G.x + 42.6, 2.0 - 34 * 0.21 - 0.1, G.z + 1.2 + 34 * 0.36 + 6.6), 60.0, Color(0.3, 0.3, 0.33), "BALLASTWÄRTER",
 			["Sie sollten nicht hier sein. Andererseits: Wer soll das schon.", "Die Schuhe? Man ist leichter ohne. Drei Handbreit am Tag sinkt sie. Irgendetwas muss hinaus.",
 			"Einer hat gewinkt. Schreiben Sie das auf, wenn Sie schreiben können. Ich darf es nicht."])
 	keeper.bows = false

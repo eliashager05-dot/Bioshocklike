@@ -38,18 +38,58 @@ func _skyline(offset := Vector3.ZERO) -> void:
 	_add((load(SKYLINE) as PackedScene).instantiate() as Node3D, "Skyline", MeshKit.at(offset), city_root)
 
 
+## Speaker -> face, mood, hat. Everybody else still wears the evening face.
+const FACES := {
+	"DR. MARENHOLT": ["marenholt", &"sad", false], "FRAU LOBWEIN": ["lobwein", &"smile", false], "PFLAUMENFRAU": ["plum", &"smile", true],
+	"OBERGÄRTNER QUINT": ["quint", &"stern", true], "WEINENDER MANN": ["weeper", &"sad", false], "DER MANN AUS NR. 14": ["weeper", &"smile", false],
+	"EMPFANGSDAME": ["greeter", &"smile", false], "BEAMTER DER ABGABE": ["clerk", &"stern", false], "ARCHIVAR": ["man_e", &"", false],
+	"HERR AM GELÄNDER": ["man_a", &"smile", true], "DAME MIT FEDERHUT": ["woman_a", &"smile", true], "HERR MIT ZYLINDER": ["man_d", &"smile", true],
+	"FRAU IN GRAU": ["woman_c", &"sad", true], 
+	"KELLNER": ["man_a", &"smile", false], "LEIERKASTENMANN": ["man_c", &"smile", true], "FRAU UNTER DEM BAUM": ["woman_a", &"sad", true],
+	"DAME AM TEICH": ["woman_b", &"", true], "SEILBAHNWART": ["man_d", &"", true], "BALLASTWÄRTER": ["man_b", &"stern", true]}
+
+## People without a name of their own take turns. Empty: this one kept the evening face on.
+const CROWD := {
+	"man": ["man_b", "man_d", "", "man_c", "man_e", "man_a", "", "clerk"], "woman": ["woman_b", "woman_d", "", "woman_a", "woman_c", "", "greeter"],
+	"lady": ["woman_c", "", "woman_a", "woman_d", "woman_b"], "woman_sit": ["woman_d", "woman_a", "", "woman_c", "woman_b"]}
+var _crowd: Dictionary[String, int] = {}
+
+
 func _citizen(parent: Node3D, node_name: String, model: String, p: Vector3, yaw: float, tint: Color, speaker: String, lines: PackedStringArray) -> Citizen:
 	var node := _add(Citizen.new(), node_name, MeshKit.at(p, Vector3(0, yaw, 0)), parent) as Citizen
 	node.model = load("res://assets/models/%s.glb" % model)
 	node.tint = tint
 	node.speaker = speaker
 	node.lines = lines
+	var look: Array = FACES.get(speaker, [])
+	var kind := model.trim_prefix("citizen_")
+	if look.is_empty() and CROWD.has(kind) and speaker != "BRÜCKENWART":
+		_crowd[kind] = _crowd.get(kind, -1) + 1
+		var turn: String = CROWD[kind][_crowd[kind] % CROWD[kind].size()]
+		if turn:
+			look = [turn, [&"smile", &"", &"sad"][_crowd[kind] % 3], true]
+	if not look.is_empty():
+		node.face = load("res://assets/models/faces/%s.glb" % look[0])
+		node.mood = look[1]
+		node.hat = look[2]
 	var body := _add(AnimatableBody3D.new(), "Body", Transform3D.IDENTITY, node) as AnimatableBody3D
 	body.sync_to_physics = false
 	body.collision_layer = 1 | 8
 	_shape(body, Vector3(0.5, 1.8, 0.5), Vector3(0, 0.9, 0))
 	node.interactable = _usable(body, "Ansprechen")
 	return node
+
+
+## Two people on a bench who have run out of things to remember about each other.
+func _couple(parent: Node3D, node_name: String, bench: Transform3D, tints: Array, hers: Array, his: Array, chatter: Array = []) -> void:
+	var yaw := rad_to_deg(bench.basis.get_euler().y) + 180.0
+	var lady := _citizen(parent, node_name + "Her", "citizen_woman_sit", bench * Vector3(0.44, 0.01, 0.02), yaw + 8.0, tints[0], "DAME AUF DER BANK", PackedStringArray(hers))
+	lady.pose = "sit"
+	lady.chatter = PackedStringArray(chatter)
+	if his.is_empty():
+		return
+	var man := _citizen(parent, node_name + "Him", "citizen_man", bench * Vector3(-0.46, 0.01, 0.02), yaw - 8.0, tints[1], "HERR AUF DER BANK", PackedStringArray(his))
+	man.pose = "sit"
 
 
 func _city_materials() -> void:

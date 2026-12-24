@@ -17,6 +17,7 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 | `... dev.ps1 soak` | Dauertest: sechs Runden durch alle Level mit Kämpfen |
 | `... dev.ps1 capture` | Kontrollbilder nach `%APPDATA%\Godot\app_userdata\Vesperine\capture` |
 | `... dev.ps1 models` | Blender-Modelle neu erzeugen (`$env:BLENDER` = Pfad zu blender.exe) |
+| `... dev.ps1 faces` | Gesichter neu erzeugen (braucht MPFB und MakeHuman System Assets in Blender) |
 | `... dev.ps1 level` | Level neu erzeugen (überschreibt `skyline.scn`, `weather_station.scn`, `ascent.scn`, `city.scn` und `crown.scn`) |
 | `... dev.ps1 pack` | Spieldaten als `build/vesperine.pck` |
 | `... dev.ps1 export` | Eigenständige EXE (braucht die Godot-Export-Templates) |
@@ -163,6 +164,22 @@ Vorgabe: sonnige, dicht geschmückte Himmelsstadt mit warmen Innenräumen, aber 
 - **Gärten:** Rosenbögen, Formschnitt, Blumenuhr, Musikpavillon, "Die Schlafende", bepflanzte Brücke. **Archiv:** Fahnen und Kronleuchter.
 - **Leistung** (1920x1080, Hoch, RTX 2080): Stadt 5,3 bis 10,5 ms je Bild, vorher 5,5 bis 10,2 ms. Kleinteile verschwinden ab 75 m und werfen keinen Schatten.
 
+## Figuren und zweiter Durchgang: fertig (0.9.0)
+
+Vorgabe von Elias: Referenzbilder für Figuren als Maßstab für Qualität und Stil, wichtige Figuren zuerst. Vesperine behält eigene Gesichter und Kleidung.
+
+- **Gesichter:** 16 eigene Köpfe, sieben davon für wichtige Figuren (Marenholt, Lobwein, Pflaumenfrau, Quint, der Weinende, Empfangsdame, Beamter).
+  Sie blinzeln, sehen den Spieler an, bewegen die Lippen passend zum Untertitel und zeigen eine Stimmung.
+- **Kleidung:** sechs Modelle (Dame, Kostüm, sitzende Dame, Frack, Arbeiter, Junge), gebundene Schleifen, Falten, vier Stoffmuster, Farben je Person fest.
+- **Masken:** einige Bewohner und der Brückenwart tragen weiter das Abendgesicht. Das ist Teil der Geschichte.
+- **Reaktion:** Bewohner ducken sich bei Schüssen und Explosionen in ihrer Nähe.
+- **Umgebung:** Uhrwerk und Rundsaal der Krone sowie die Wetterstation sind dichter eingerichtet, in der Stadt sitzen Paare auf Bänken und im Café.
+- **Leistung** (1920x1080, Hoch, RTX 2080): Stadt 5,5 bis 11,5 ms, Ankunft 5,4 bis 10,4 ms, Krone 6,0 bis 8,4 ms, Station 5,6 bis 13,4 ms je Bild.
+- **Offen:** Gegner haben noch ihre alten Köpfe. Lippen folgen den Buchstaben, nicht einer Stimme, denn Stimmen gibt es noch nicht.
+
+Quelle der Kopfgeometrie, Haut-, Haar- und Augenbilder: MakeHuman System Assets (CC0), verarbeitet mit MPFB 2.0.18 in Blender.
+Im Repo liegen nur die fertigen Ergebnisse, nicht das Add-on.
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.
@@ -172,7 +189,7 @@ Vorgabe: sonnige, dicht geschmückte Himmelsstadt mit warmen Innenräumen, aber 
 - Spielstände aus früheren Meilensteinen werden nicht übernommen (neue Version des Formats).
 - Bewohner sind nachts nur ausgeblendet, ihre Häuser öffnen sich nicht. Von der Krone führt kein Weg zurück in die Stadt.
 - Nach einem Ende geht es ins Startmenü. "Fortsetzen" führt dann in die Krone vor die Entscheidung.
-- Begehbar sind Maskenladen, Café, Haus Nummer 9, Palmenhaus, Schuppen und Archiv. Alle anderen Fassaden sind geschlossen. Bewohner haben starre Gesichter (Porzellanmasken, Teil der Geschichte).
+- Begehbar sind Maskenladen, Café, Haus Nummer 9, Palmenhaus, Schuppen und Archiv. Alle anderen Fassaden sind geschlossen.
 - Schwierigkeit ist nur mit dem Testskript abgestimmt, das sehr genau zielt. Menschliches Spielgefühl ist ungeprüft.
 - Der Umhang und der Mantel folgen den Knochen, es gibt keine Stoffsimulation. Bei nahen Schlägen ragt der Arm ins Bild.
 - Klänge und Musik sind synthetisch erzeugt und wurden noch nicht von einem Menschen abgehört.

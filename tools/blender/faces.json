@@ -1,0 +1,682 @@
+{
+ "face_beard_clerk": {
+  "image": "",
+  "tint": [
+   0.0495,
+   0.03150000000000001,
+   0.022500000000000003
+  ]
+ },
+ "face_beard_man_b": {
+  "image": "",
+  "tint": [
+   0.027,
+   0.019799999999999998,
+   0.0162
+  ]
+ },
+ "face_beard_man_c": {
+  "image": "",
+  "tint": [
+   0.378,
+   0.36000000000000004,
+   0.333
+  ]
+ },
+ "face_beard_man_d": {
+  "image": "",
+  "tint": [
+   0.234,
+   0.099,
+   0.0405
+  ]
+ },
+ "face_beard_man_e": {
+  "image": "",
+  "tint": [
+   0.045000000000000005,
+   0.0405,
+   0.0405
+  ]
+ },
+ "face_beard_quint": {
+  "image": "",
+  "tint": [
+   0.30600000000000005,
+   0.279,
+   0.25200000000000006
+  ]
+ },
+ "face_beard_weeper": {
+  "image": "",
+  "tint": [
+   0.09000000000000001,
+   0.054,
+   0.036000000000000004
+  ]
+ },
+ "face_brows_clerk": {
+  "image": "eyebrow012.png",
+  "tint": [
+   0.044000000000000004,
+   0.028000000000000004,
+   0.020000000000000004
+  ]
+ },
+ "face_brows_greeter": {
+  "image": "eyebrow002.png",
+  "tint": [
+   0.4,
+   0.24,
+   0.096
+  ]
+ },
+ "face_brows_lobwein": {
+  "image": "eyebrow003.png",
+  "tint": [
+   0.24,
+   0.084,
+   0.032
+  ]
+ },
+ "face_brows_man_a": {
+  "image": "eyebrow009.png",
+  "tint": [
+   0.12,
+   0.06,
+   0.028000000000000004
+  ]
+ },
+ "face_brows_man_b": {
+  "image": "eyebrow009.png",
+  "tint": [
+   0.024,
+   0.0176,
+   0.0144
+  ]
+ },
+ "face_brows_man_c": {
+  "image": "eyebrow011.png",
+  "tint": [
+   0.336,
+   0.32000000000000006,
+   0.296
+  ]
+ },
+ "face_brows_man_d": {
+  "image": "eyebrow012.png",
+  "tint": [
+   0.20800000000000002,
+   0.08800000000000001,
+   0.036
+  ]
+ },
+ "face_brows_man_e": {
+  "image": "eyebrow009.png",
+  "tint": [
+   0.04000000000000001,
+   0.036,
+   0.036
+  ]
+ },
+ "face_brows_marenholt": {
+  "image": "eyebrow006.png",
+  "tint": [
+   0.136,
+   0.10400000000000001,
+   0.09200000000000001
+  ]
+ },
+ "face_brows_plum": {
+  "image": "eyebrow010.png",
+  "tint": [
+   0.496,
+   0.48,
+   0.45599999999999996
+  ]
+ },
+ "face_brows_quint": {
+  "image": "eyebrow009.png",
+  "tint": [
+   0.192,
+   0.16000000000000003,
+   0.136
+  ]
+ },
+ "face_brows_weeper": {
+  "image": "eyebrow011.png",
+  "tint": [
+   0.08000000000000002,
+   0.048,
+   0.032
+  ]
+ },
+ "face_brows_woman_a": {
+  "image": "eyebrow003.png",
+  "tint": [
+   0.028000000000000004,
+   0.0176,
+   0.013600000000000001
+  ]
+ },
+ "face_brows_woman_b": {
+  "image": "eyebrow002.png",
+  "tint": [
+   0.024,
+   0.0176,
+   0.016
+  ]
+ },
+ "face_brows_woman_c": {
+  "image": "eyebrow006.png",
+  "tint": [
+   0.16000000000000003,
+   0.072,
+   0.032
+  ]
+ },
+ "face_brows_woman_d": {
+  "image": "eyebrow003.png",
+  "tint": [
+   0.136,
+   0.04000000000000001,
+   0.020000000000000004
+  ]
+ },
+ "face_cornea": {
+  "image": "",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_blue": {
+  "image": "eye_blue.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_bluegreen": {
+  "image": "eye_bluegreen.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_brown": {
+  "image": "eye_brown.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_brownlight": {
+  "image": "eye_brownlight.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_deepblue": {
+  "image": "eye_deepblue.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_green": {
+  "image": "eye_green.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_grey": {
+  "image": "eye_grey.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_ice": {
+  "image": "eye_ice.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_eye_lightblue": {
+  "image": "eye_lightblue.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_hair_clerk": {
+  "image": "short04.png",
+  "tint": [
+   0.055,
+   0.035,
+   0.025
+  ]
+ },
+ "face_hair_greeter": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.5,
+   0.3,
+   0.12
+  ]
+ },
+ "face_hair_lobwein": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.3,
+   0.105,
+   0.04
+  ]
+ },
+ "face_hair_man_a": {
+  "image": "short04.png",
+  "tint": [
+   0.15,
+   0.075,
+   0.035
+  ]
+ },
+ "face_hair_man_b": {
+  "image": "short01.png",
+  "tint": [
+   0.03,
+   0.022,
+   0.018
+  ]
+ },
+ "face_hair_man_c": {
+  "image": "short04.png",
+  "tint": [
+   0.42,
+   0.4,
+   0.37
+  ]
+ },
+ "face_hair_man_d": {
+  "image": "short04.png",
+  "tint": [
+   0.26,
+   0.11,
+   0.045
+  ]
+ },
+ "face_hair_man_e": {
+  "image": "short04.png",
+  "tint": [
+   0.05,
+   0.045,
+   0.045
+  ]
+ },
+ "face_hair_marenholt": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.17,
+   0.13,
+   0.115
+  ]
+ },
+ "face_hair_plum": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.62,
+   0.6,
+   0.57
+  ]
+ },
+ "face_hair_quint": {
+  "image": "short02.png",
+  "tint": [
+   0.24,
+   0.2,
+   0.17
+  ]
+ },
+ "face_hair_weeper": {
+  "image": "short02.png",
+  "tint": [
+   0.1,
+   0.06,
+   0.04
+  ]
+ },
+ "face_hair_woman_a": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.035,
+   0.022,
+   0.017
+  ]
+ },
+ "face_hair_woman_b": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.03,
+   0.022,
+   0.02
+  ]
+ },
+ "face_hair_woman_c": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.2,
+   0.09,
+   0.04
+  ]
+ },
+ "face_hair_woman_d": {
+  "image": "ponytail01.png",
+  "tint": [
+   0.17,
+   0.05,
+   0.025
+  ]
+ },
+ "face_hand_clerk": {
+  "image": "",
+  "tint": [
+   0.68,
+   0.4205,
+   0.2758
+  ]
+ },
+ "face_hand_greeter": {
+  "image": "",
+  "tint": [
+   0.6121,
+   0.3297,
+   0.212
+  ]
+ },
+ "face_hand_lobwein": {
+  "image": "",
+  "tint": [
+   0.6524,
+   0.3941,
+   0.259
+  ]
+ },
+ "face_hand_man_a": {
+  "image": "",
+  "tint": [
+   0.7742,
+   0.4313,
+   0.2716
+  ]
+ },
+ "face_hand_man_b": {
+  "image": "",
+  "tint": [
+   0.1361,
+   0.0478,
+   0.0199
+  ]
+ },
+ "face_hand_man_c": {
+  "image": "",
+  "tint": [
+   0.8277,
+   0.5114,
+   0.3204
+  ]
+ },
+ "face_hand_man_d": {
+  "image": "",
+  "tint": [
+   0.68,
+   0.4205,
+   0.2758
+  ]
+ },
+ "face_hand_man_e": {
+  "image": "",
+  "tint": [
+   0.7012,
+   0.4313,
+   0.2845
+  ]
+ },
+ "face_hand_marenholt": {
+  "image": "",
+  "tint": [
+   0.6524,
+   0.3941,
+   0.259
+  ]
+ },
+ "face_hand_plum": {
+  "image": "",
+  "tint": [
+   0.7227,
+   0.482,
+   0.3489
+  ]
+ },
+ "face_hand_quint": {
+  "image": "",
+  "tint": [
+   0.68,
+   0.4205,
+   0.2758
+  ]
+ },
+ "face_hand_weeper": {
+  "image": "",
+  "tint": [
+   0.68,
+   0.4205,
+   0.2758
+  ]
+ },
+ "face_hand_woman_a": {
+  "image": "",
+  "tint": [
+   0.139,
+   0.0399,
+   0.0189
+  ]
+ },
+ "face_hand_woman_b": {
+  "image": "",
+  "tint": [
+   0.6253,
+   0.3537,
+   0.2084
+  ]
+ },
+ "face_hand_woman_c": {
+  "image": "",
+  "tint": [
+   0.6524,
+   0.3941,
+   0.259
+  ]
+ },
+ "face_hand_woman_d": {
+  "image": "",
+  "tint": [
+   0.6253,
+   0.3587,
+   0.231
+  ]
+ },
+ "face_lashes_eyelashes01": {
+  "image": "eyelashes01.png",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_lashes_eyelashes02": {
+  "image": "eyelashes02.png",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_clerk": {
+  "image": "clerk_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_greeter": {
+  "image": "greeter_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_lobwein": {
+  "image": "lobwein_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_man_a": {
+  "image": "man_a_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_man_b": {
+  "image": "man_b_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_man_c": {
+  "image": "man_c_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_man_d": {
+  "image": "man_d_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_man_e": {
+  "image": "man_e_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_marenholt": {
+  "image": "marenholt_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_plum": {
+  "image": "plum_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_quint": {
+  "image": "quint_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_weeper": {
+  "image": "weeper_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_woman_a": {
+  "image": "woman_a_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_woman_b": {
+  "image": "woman_b_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_woman_c": {
+  "image": "woman_c_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_skin_woman_d": {
+  "image": "woman_d_skin.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_teeth": {
+  "image": "teeth.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ },
+ "face_tongue": {
+  "image": "tongue.jpg",
+  "tint": [
+   1,
+   1,
+   1
+  ]
+ }
+}

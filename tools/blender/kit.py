@@ -17,8 +17,13 @@ MATERIALS = {
     "walnut": ((0.13, 0.06, 0.03), 0.42, 0.0, 0),
     "glow": ((1.0, 0.5, 0.15), 0.4, 0.0, 6),
     "linen": ((0.62, 0.56, 0.47), 0.85, 0.0, 0),
+    "shirt": ((0.80, 0.76, 0.68), 0.8, 0.0, 0),
+    "silk": ((0.62, 0.5, 0.36), 0.45, 0.0, 0),
+    "straw": ((0.72, 0.56, 0.32), 0.8, 0.0, 0),
     "hair": ((0.05, 0.028, 0.016), 0.55, 0.0, 0),
     "paint": ((0.2, 0.03, 0.03), 0.35, 0.0, 0),
+    "ribbon": ((0.2, 0.03, 0.03), 0.7, 0.0, 0),
+    "hand": ((0.62, 0.42, 0.33), 0.55, 0.0, 0),
     "black": ((0.008, 0.008, 0.01), 0.6, 0.0, 0),
 }
 
@@ -152,7 +157,7 @@ def join(name, objects):
     return objects[0]
 
 
-def fuse(name, objects, voxel, mat, smooth=6):
+def fuse(name, objects, voxel, mat, smooth=6, keep=0.35):
     """Melts overlapping blobs into one organic surface (used for gloves)."""
     o = join(name, objects)
     remesh = o.modifiers.new("remesh", "REMESH")
@@ -163,7 +168,7 @@ def fuse(name, objects, voxel, mat, smooth=6):
     relax.factor = 0.5
     relax.iterations = smooth
     reduce = o.modifiers.new("reduce", "DECIMATE")
-    reduce.ratio = 0.35
+    reduce.ratio = keep
     for m in list(o.modifiers):
         bpy.ops.object.modifier_apply(modifier=m.name)
     bpy.ops.object.mode_set(mode="EDIT")
