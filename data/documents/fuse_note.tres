@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "An den Nachfolger im Leitstand"
+date = "11. November 1931, nachts"
+body = "Die Hauptsicherung der Brücke habe ich in den Wartungskorb über dem Schacht gelegt. Kein Mensch reicht dort hin.
+
+Das ist Absicht. Wer ohne fremde Hilfe hinüberwill, soll es nicht können. Wer das Gefäß auf diesem Tisch öffnet, hat Hilfe, und weiß danach, was sie kostet.
+
+Der Halter sitzt links neben der Brücke. Sobald der Strom fließt, hört man es im ganzen Haus."
+signature = "I. Marenholt"

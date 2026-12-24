@@ -9,6 +9,7 @@ var _live_until := 0
 
 
 func _ready() -> void:
+	add_to_group("water")
 	reactive.triggered.connect(_on_shocked)
 
 

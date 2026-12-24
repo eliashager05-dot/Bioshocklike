@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ProjectileData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/projectile_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+damage = 45.0
+burn = 5.0
+light = 5.0

@@ -10,6 +10,10 @@ extends Node3D
 
 func _ready() -> void:
 	interactable.interacted.connect(_on_interacted)
+	if circuit.energized:
+		interactable.enabled = false
+		interactable.prompt = "Hauptschalter: EIN"
+		handle.rotation.x += deg_to_rad(thrown_angle)
 
 
 func _on_interacted(actor: Node3D) -> void:

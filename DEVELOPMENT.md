@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 2 abgeschlossen (24.12.2026).
+**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 3 abgeschlossen (24.12.2026).
 
 ## Befehle
 
@@ -36,8 +36,6 @@ genau einem Sitz bestellt, passend für die Spielfigur. Übernatürliche Fähigk
 
 ## Meilenstein 2: fertig
 
-Steuerung: Linksklick schießen, R nachladen, Rechtsklick oder Q Fähigkeit, E benutzen, F Lampe.
-
 - **Kampf:** `Damage`, `Health`, Trefferzonen (Kopf und Rückengefäß sind Schwachpunkte), Zusammenzucken, Tod, Aufwachen am Kontrollpunkt
 - **Revolver:** Hitscan, Streuung je nach Bewegung, Rückstoß, Trommel mit Nachladeanimation, Mündungsfeuer, Einschläge je Material
 - **Elektrizität ("Gewitter über Triest, 1911"):** betäubt, springt auf weitere Gegner über, leitet durch Wasser, schließt Relais.
@@ -51,25 +49,44 @@ Steuerung: Linksklick schießen, R nachladen, Rechtsklick oder Q Fähigkeit, E b
 - 69 automatische Prüfungen, darunter der ganze Weg mit vier Gegnern, gespielt von einem Testskript
 - Bildzeit in 1920x1080 auf der RTX 2080: 6 bis 13 ms an 20 festen Blickpunkten ohne laufenden Kampf
 
+## Meilenstein 3: fertig
+
+Steuerung: Linksklick schießen, R nachladen, 1 bis 3 oder Mausrad Waffe, Rechtsklick Fähigkeit, Q nächste Fähigkeit, Tab Tasche,
+E benutzen, F Lampe.
+
+- **Gekürzte Jagdflinte:** neun Kugeln je Schuss, zwei Läufe, stark aus der Nähe, schwach auf Distanz. Liegt in der Schleuse.
+- **Leuchtpistole:** Projektilwaffe mit sichtbarer Flugbahn, setzt Ziele und Treibstoff in Brand. Liegt im Leitstand.
+- **Feuer ("Der Brand in der Färbergasse, 1904"):** entzündet Gegner, schmilzt Eis, zündet Treibstoff. Wasser löscht.
+- **Telekinese ("Die Hand, die losließ, 1919"):** erster Einsatz zieht lose Dinge heran, zweiter schleudert sie auf das Fadenkreuz.
+- **Treibstoffkanister** explodieren bei Beschuss, Feuer, Strom oder hartem Aufprall, auch in Ketten. Wände schützen.
+- **Der Wäger:** Fernkämpfer. Kündigt jeden Schuss durch Glühen und Ton an, das Geschoss ist langsam genug zum Ausweichen.
+  Geht nach zwei Schüssen in Deckung und sucht sich danach eine neue Schussposition.
+- **Raketenschacht als Kampfplatz:** Deckung ringsum, zwei Angriffswellen, vereister Durchgang zum neuen Leitstand,
+  Hauptsicherung über dem Schacht (Telekinese), absenkbare Brücke bis zur Raketenluke.
+- **Speichern:** automatisch an wichtigen Stellen, sobald niemand angreift. Startmenü mit "Fortsetzen", Laden auch im Pausenmenü.
+- **Tasche (Tab):** Waffen, Munition, Fähigkeiten und Werte. Anklicken nimmt etwas in die Hand.
+- **Drei Aufrüstungen:** Leben (Geheimraum), Residuum (Leitstand), Revolverschaden (Pumpenhaus)
+- 108 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zur Raketenluke.
+- Bildzeit in 1920x1080 auf der RTX 2080: 6 bis 13 ms an 20 festen Blickpunkten ohne laufenden Kampf
+
 ## Bekannte Punkte
 
 - Schwierigkeit ist nur mit dem Testskript abgestimmt, das sehr genau zielt. Menschliches Spielgefühl ist ungeprüft.
-- Nur eine Waffe, daher ist Waffenwechsel vorbereitet (`WeaponRig.equip`), aber noch nicht belegt. Projektilwaffen fehlen.
 - Der Umhang und der Mantel folgen den Knochen, es gibt keine Stoffsimulation. Bei nahen Schlägen ragt der Arm ins Bild.
-- Ein Testlauf vor der letzten Korrektur blieb hängen, weil das Testskript im Kampf durch eine Tür zurückwich. Danach zehn Läufe ohne Fehler.
-
 - Klänge und Musik sind synthetisch erzeugt und wurden noch nicht von einem Menschen abgehört.
 - Aufnahmen haben Untertitel, aber keine Stimmen.
 - Jolt meldete in einem Testlauf einmal "exceeded the maximum number of jobs", danach nicht mehr. Beobachten.
 - Godot meldet beim Beenden einzelne nicht freigegebene Texturen. Ohne Wirkung im Spiel.
-- Kein Speichersystem (Meilenstein 3).
+- Es gibt genau einen Speicherstand. Nicht geplünderte Leichen und ihre Munition fehlen nach dem Laden.
+- Die zweite Welle ist knapp: Das Testskript beendet sie mit 4 bis 100 Leben, stirbt manchmal und wacht am Kontrollpunkt auf.
+- Bildzeiten während großer Kämpfe mit vielen Partikeln sind nicht gemessen.
 - Gamepad ist belegt, aber nicht mit echtem Gerät getestet.
 
 ## Roadmap
 
 1. **Technisches Fundament**: fertig
 2. **Gameplay-Prototyp**: fertig
-3. **Erweitertes Gameplay**: Telekinese und Feuer, Schrotflinte und Werfer, Waffenwechsel, Fernkämpfer, Deckung, Inventar, Speichern
+3. **Erweitertes Gameplay**: fertig
 4. **Eröffnung**: Wetterwarte ausbauen, Startanlage, bedienbarer Start in der Rakete, Durchbruch durch die Wolken, Ankunft
 5. **Himmelsstadt**: Ankunftsbezirk ohne Kampf, danach weitere Bezirke, Bewohner, Verkehr
 6. **Volle Systeme**: weitere Gegner und Fähigkeiten, Aufrüstung, Rätsel, Begegnungen

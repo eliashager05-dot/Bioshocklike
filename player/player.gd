@@ -220,3 +220,32 @@ func _on_died(_damage: Damage) -> void:
 	weapons.ensure_minimum_ammo()
 	controls_locked = false
 	Events.player_respawned.emit()
+
+
+func apply_upgrade(stat: String, amount: float) -> void:
+	match stat:
+		"health":
+			health.maximum += amount
+			health.heal(amount)
+		"residuum":
+			abilities.maximum += amount
+			abilities.refill()
+		_:
+			var weapon: WeaponData = load(stat)
+			weapons.power[weapon] = weapons.power.get(weapon, 1.0) + amount
+
+
+func save_state() -> Dictionary:
+	return {"position": global_position, "yaw": view.yaw, "lamp": view.lamp.visible, "health": health.current, "health_max": health.maximum,
+			"weapons": weapons.save_state(), "abilities": abilities.save_state()}
+
+
+func load_state(state: Dictionary) -> void:
+	teleport(Transform3D(Basis(Vector3.UP, state.yaw), state.position + Vector3.UP * 0.03))
+	set_checkpoint(Transform3D(Basis(Vector3.UP, state.yaw), state.position))
+	view.lamp.visible = state.lamp
+	health.maximum = state.health_max
+	health.current = state.health
+	Events.health_changed.emit(health.current, health.maximum)
+	weapons.load_state(state.weapons)
+	abilities.load_state(state.abilities)

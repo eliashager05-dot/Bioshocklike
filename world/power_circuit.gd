@@ -11,3 +11,11 @@ func energize() -> void:
 	if not energized:
 		energized = true
 		energized_changed.emit(true)
+
+
+func save_state() -> Variant:
+	return energized
+
+
+func load_state(state: Variant) -> void:
+	energized = state

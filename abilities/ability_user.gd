@@ -37,36 +37,59 @@ func _physics_process(delta: float) -> void:
 	_rest += delta
 	if _rest > regeneration_delay and energy < maximum and current:
 		_set_energy(energy + regeneration * delta)
-	if current and not player.controls_locked and interactor.carried == null and Input.is_action_just_pressed("cast"):
-		cast()
+	if current == null:
+		return
+	if player.controls_locked:
+		current.cancel(player)
+		return
+	current.update(player, _hand_position(), delta)
+	if interactor.carried == null:
+		if Input.is_action_just_pressed("cast"):
+			cast()
+		elif Input.is_action_just_pressed("ability_next") and owned.size() > 1:
+			select(owned[(owned.find(current) + 1) % owned.size()])
+			_gesture = 0.05
+			Sfx.play_ui("switch", -14.0)
 
 
 func learn(ability: Ability) -> void:
 	if ability not in owned:
 		owned.append(ability)
-	current = ability
 	_hand.visible = true
-	_glow.light_color = ability.color
-	Events.ability_learned.emit(ability)
+	select(ability)
 	_set_energy(maximum)
 	_gesture = 0.0
+
+
+func select(ability: Ability) -> void:
+	if current and current != ability:
+		current.cancel(player)
+	current = ability
+	_glow.light_color = ability.color
+	Events.ability_changed.emit(ability)
 
 
 func cast() -> void:
 	if _cooldown > 0.0:
 		return
-	if energy < current.cost:
+	if energy < current.current_cost():
 		Sfx.play_ui("cast_empty", -8.0)
 		Events.notice_requested.emit("Zu wenig Residuum.")
 		_cooldown = 0.4
 		return
-	if current.execute(player, global_transform * Vector3(0.0, 0.05, -0.12)):
+	var price := current.current_cost()
+	if current.execute(player, _hand_position()):
 		_cooldown = current.cooldown
-		_rest = 0.0
+		if price > 0.0:
+			_rest = 0.0
 		_gesture = 0.0
-		_set_energy(energy - current.cost)
+		_set_energy(energy - price)
 		player.view.kick(0.8, 0.4)
 		Events.noise_made.emit(player.global_position, current.loudness, player)
+
+
+func _hand_position() -> Vector3:
+	return global_transform * Vector3(0.0, 0.05, -0.12)
 
 
 func _set_energy(value: float) -> void:
@@ -89,3 +112,21 @@ func _process(delta: float) -> void:
 	_glow.light_energy = 0.12 + push * 2.0 + maxf(0.0, sin(Time.get_ticks_msec() * 0.013)) * 0.06
 	if push < 0.05 and energy >= current.cost and randf() < delta * 1.2:
 		_glow.light_energy = 0.7
+
+
+func refill() -> void:
+	_set_energy(maximum)
+
+
+func save_state() -> Dictionary:
+	return {"energy": energy, "maximum": maximum, "current": current.resource_path if current else "",
+			"owned": owned.map(func(a: Ability) -> String: return a.resource_path)}
+
+
+func load_state(state: Dictionary) -> void:
+	maximum = state.maximum
+	for entry: String in state.owned:
+		learn(load(entry))
+	if not (state.current as String).is_empty():
+		select(load(state.current))
+	_set_energy(state.energy)

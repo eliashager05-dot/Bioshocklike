@@ -9,6 +9,7 @@ from kit import *  # noqa: E402,F403
 from kit import bmesh, bpy, Matrix, Vector  # noqa: E402
 
 out = sys.argv[sys.argv.index("--") + 1]
+WEIGHER = "--weigher" in sys.argv  # The ranged variant: lamp eye, tall hat, no cape, light gun.
 reset()
 parts = []
 
@@ -82,10 +83,11 @@ def cape(co):
     return {"chest": 1 - side, "upperarm.R" if co.x > 0 else "upperarm.L": side}
 
 
-skin(loft("Cape", [((0, -0.018, 1.17), 0.330, 0.232), ((0, -0.014, 1.27), 0.318, 0.218), ((0, -0.010, 1.38), 0.292, 0.196),
+if not WEIGHER:
+    skin(loft("Cape", [((0, -0.018, 1.17), 0.330, 0.232), ((0, -0.014, 1.27), 0.318, 0.218), ((0, -0.010, 1.38), 0.292, 0.196),
                    ((0, -0.004, 1.47), 0.245, 0.164), ((0, 0, 1.535), 0.165, 0.124), ((0, 0.003, 1.585), 0.092, 0.090)],
           "cape", 48, cape_folds, False), cape)
-skin(loft("CapeLining", [((0, -0.018, 1.172), 0.322, 0.225), ((0, -0.010, 1.38), 0.282, 0.187), ((0, 0, 1.53), 0.155, 0.115)],
+    skin(loft("CapeLining", [((0, -0.018, 1.172), 0.322, 0.225), ((0, -0.010, 1.38), 0.282, 0.187), ((0, 0, 1.53), 0.155, 0.115)],
           "black", 48, None, False), cape)
 skin(loft("Collar", [((0, 0.002, 1.56), 0.092, 0.092), ((0, -0.004, 1.62), 0.100, 0.104), ((0, -0.014, 1.685), 0.118, 0.124),
                      ((0, -0.014, 1.688), 0.108, 0.114), ((0, 0, 1.58), 0.080, 0.080)], "coat", 32,
@@ -134,11 +136,15 @@ bm.normal_update()
 bm.to_mesh(mask.data)
 bm.free()
 skin(mask, head)
-for eye in (-0.034, 0.034):
+if WEIGHER:
+    skin(lathe("Lens", (0, 0.088, 1.782), (0, 1, 0), [(0.045, 0), (0.046, 0.030), (0.040, 0.036), (0.034, 0.036), (0.032, 0.026)], "brass", 32), head)
+    skin(lathe("LensGlow", (0, 0.108, 1.782), (0, 1, 0), [(0.033, 0), (0.033, 0.006)], "glow", 28), head)
+for eye in (() if WEIGHER else (-0.034, 0.034)):
     skin(ball("Eye", (eye, 0.0905, 1.776), (0.0135, 0.0045, 0.0042), "glow", 14, 8), head)
 crack = [(0.012, 0.079, 1.868), (0.020, 0.090, 1.846), (0.016, 0.100, 1.826), (0.029, 0.1025, 1.806), (0.036, 0.103, 1.795)]
 skin(tube("Seam", crack, [0.0012, 0.0022, 0.0018, 0.0022, 0.0012], "brass", 6), head)
-skin(lathe("Hat", (0, -0.006, 1.842), (0, 0, 1), [(0.09, -0.004), (0.212, -0.010), (0.216, -0.004), (0.205, 0.002), (0.108, 0.010), (0.101, 0.022),
+HAT = [(0.09, -0.004), (0.150, -0.008), (0.154, -0.003), (0.146, 0.002), (0.106, 0.008), (0.100, 0.020), (0.104, 0.200), (0.100, 0.212), (0.0, 0.214)]
+skin(lathe("Hat", (0, -0.006, 1.842), (0, 0, 1), HAT if WEIGHER else [(0.09, -0.004), (0.212, -0.010), (0.216, -0.004), (0.205, 0.002), (0.108, 0.010), (0.101, 0.022),
                                                  (0.097, 0.095), (0.088, 0.110), (0.0, 0.113)], "coat", 40), head)
 skin(lathe("Band", (0, -0.006, 1.856), (0, 0, 1), [(0.100, 0), (0.1055, 0.001), (0.1035, 0.022), (0.098, 0.023)], "cape", 40), head)
 skin(plate("Badge", [(0.092, 1.862), (0.103, 1.862), (0.101, 1.892), (0.090, 1.892)], 0.026, "brass", 0.002), head)
@@ -164,6 +170,16 @@ for i in range(11):
     a = math.radians(-90 + i * 24)
     hook.append(grip + Vector((0, 0.70 + math.cos(a) * 0.085, 0.085 + math.sin(a) * 0.085)))
 staff.append(tube("Hook", hook, [0.014, 0.0135, 0.013, 0.0125, 0.012, 0.0115, 0.011, 0.010, 0.0085, 0.0065, 0.004, 0.0015], "steel", 12))
+if WEIGHER:
+    for o in staff:
+        bpy.data.objects.remove(o)
+    staff = [lathe("Tube", grip + Vector((0, 0.02, 0.055)), (0, 1, 0), [(0.030, -0.16), (0.036, -0.15), (0.036, 0.05), (0.024, 0.09), (0.022, 0.44), (0.034, 0.50), (0.046, 0.53), (0.040, 0.531), (0.02, 0.48)], "steel", 28),
+             lathe("Charge", grip + Vector((0, -0.10, 0.055)), (0, 1, 0), [(0.037, 0), (0.0385, 0.02), (0.0385, 0.09), (0.037, 0.11)], "glow", 24),
+             lathe("Mouth", grip + Vector((0, 0.525, 0.055)), (0, 1, 0), [(0.034, 0), (0.034, 0.004)], "glow", 24),
+             tube("Handle", [grip + Vector((0, 0, 0.03)), grip + Vector((0, -0.01, -0.05))], 0.016, "walnut", 12),
+             tube("Stock", [grip + Vector((0, -0.12, 0.05)), grip + Vector((0, -0.24, 0.02)), grip + Vector((0, -0.34, -0.01))], [0.028, 0.022, 0.034], "walnut", 14)]
+    for y in (-0.14, 0.05, 0.10, 0.44):
+        staff.append(lathe("Ring", grip + Vector((0, y, 0.055)), (0, 1, 0), [(0.03, 0), (0.041, 0.002), (0.041, 0.014), (0.03, 0.016)], "brass", 24))
 skin(join("Staff", staff), rigid("hand.R"))
 
 body = join("Collector", parts)
@@ -266,6 +282,11 @@ action("attack", {
     21: pose(hips=(0, 0, 18), spine=(-18, 0, 15), chest=(-22, 0, 26), head=(24, 0, -28), upperarm_R=(40, 16, 0), forearm_R=(12, 0, 0), hand_R=(-20, 0, 0),
              upperarm_L=(-20, 14, 0), forearm_L=(24, 0, 0), thigh_R=(-22, 0, 0), shin_R=(-12, 0, 0), thigh_L=(38, 0, 0), shin_L=(-44, 0, 0), root=(0, 0.16, -0.10)),
     34: pose()})
+AIM = dict(hips=(0, 0, -10), chest=(-3, 0, -6), head=(0, 0, 14), upperarm_R=(66, -4, 0), forearm_R=(26, 0, 0), hand_R=(-88, 0, 0), upperarm_L=(58, -34, 0), forearm_L=(34, 0, 0),
+           thigh_R=(-10, -3, 0), shin_R=(-6, 0, 0), thigh_L=(14, 3, 0), shin_L=(-16, 0, 0), root=(0, 0, -0.02))
+if WEIGHER:
+    action("aim", {0: pose(), 9: pose(**AIM), 30: pose(**{**AIM, "chest": (-4, 0, -6)}), 40: pose(**AIM)})
+    action("shoot", {0: pose(**AIM), 3: pose(**{**AIM, "chest": (6, 0, -12), "upperarm_R": (82, -4, 0), "hand_R": (-78, 0, 0), "root": (0, -0.05, -0.03)}), 12: pose(**AIM), 24: pose()})
 action("hit", {0: pose(), 3: pose(spine=(12, 0, -8), chest=(15, 0, -14), head=(-14, 0, 8), upperarm_R=(30, -20, 0), forearm_R=(60, 0, 0), upperarm_L=(34, 24, 0),
                                   forearm_L=(48, 0, 0), thigh_R=(-14, 0, 0), thigh_L=(10, 0, 0), shin_L=(-14, 0, 0), root=(0, -0.06, -0.02)), 15: pose()})
 shake = {}
@@ -290,7 +311,7 @@ action("death", {
              upperarm_L=(18, 26, 0), forearm_L=(26, 0, 0), root=(0, 0.30, -0.80), **flat),
     45: pose(hips=(-84, 0, 0), spine=(-3, 0, 0), chest=(4, 0, 0), neck=(8, 0, 0), head=(18, 0, 36), upperarm_R=(74, -30, 0), forearm_R=(20, 0, 0), hand_R=(-8, 0, 0),
              upperarm_L=(18, 26, 0), forearm_L=(26, 0, 0), root=(0, 0.30, -0.83), **flat)})
-export(os.path.join(out, "collector.glb"), True)
+export(os.path.join(out, "weigher.glb" if WEIGHER else "collector.glb"), True)
 
 # Contact sheet of key poses for quick review.
 if "--preview" in sys.argv:
@@ -308,7 +329,7 @@ if "--preview" in sys.argv:
     where = Vector((2.4, 3.0, 1.4))
     cam.location = where
     cam.rotation_euler = (Vector((0, 0, 0.95)) - where).to_track_quat("-Z", "Y").to_euler()
-    for name, frame in (("idle", 0), ("walk", 0), ("walk", 8), ("run", 5), ("attack", 12), ("attack", 16), ("shock", 6), ("death", 20), ("death", 45)):
+    for name, frame in (("idle", 0), ("walk", 0), ("walk", 8), ("run", 5), ("attack", 12), ("attack", 16), ("shock", 6), ("death", 20), ("death", 45)) + ((("aim", 20), ("shoot", 3)) if WEIGHER else ()):
         rig.animation_data.action = bpy.data.actions[name]
         if hasattr(rig.animation_data, "action_slot") and bpy.data.actions[name].slots:
             rig.animation_data.action_slot = bpy.data.actions[name].slots[0]

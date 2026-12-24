@@ -11,6 +11,8 @@ extends Node3D
 @export var notice := ""
 @export var hint := ""  ## Control hint shown shortly afterwards.
 @export var checkpoint := false
+@export var upgrade := ""  ## "health", "residuum" or a weapon resource path.
+@export var upgrade_amount := 0.0
 
 
 func _ready() -> void:
@@ -26,6 +28,9 @@ func _on_taken(actor: Node3D) -> void:
 		return
 	if checkpoint:
 		player.set_checkpoint(Transform3D(Basis(Vector3.UP, player.view.yaw), player.global_position))
+		SaveGame.request()
+	if not upgrade.is_empty():
+		player.apply_upgrade(upgrade, upgrade_amount)
 	if weapon:
 		player.weapons.give(weapon, rounds)
 	elif rounds > 0:
@@ -36,9 +41,17 @@ func _on_taken(actor: Node3D) -> void:
 		player.abilities.learn(ability)
 		player.view.add_trauma(0.5)
 		Fx.vapour(global_position, Vector3.UP, 50)
-	Sfx.play_ui("vessel_open" if ability else "pickup", -4.0)
+	Sfx.play_ui("vessel_open" if ability or not upgrade.is_empty() else "pickup", -4.0)
 	if not notice.is_empty():
 		Events.notice_requested.emit(notice)
 	if not hint.is_empty():
 		get_tree().create_timer(3.2, false).timeout.connect(func() -> void: Events.notice_requested.emit(hint))
 	queue_free()
+
+
+func save_state() -> Variant:
+	return true
+
+
+func load_state(_state: Variant) -> void:
+	pass

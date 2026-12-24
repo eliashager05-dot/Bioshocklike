@@ -353,6 +353,7 @@ func _combat_sounds() -> void:
 	_save("door_burst", _add(_add(_thump(1.0, 105.0, 36.0), _burst(0.5, 200.0, 4200.0, 11.0), 1.0), _metal(1.0, [204.0, 511.0, 938.0], 6.0), 0.6))
 	_save("pump", _pump(4.0), true)
 	_save("combat", _combat_loop(), true)
+	_arsenal_sounds()
 
 
 func _gunshot() -> PackedFloat32Array:
@@ -453,4 +454,47 @@ func _combat_loop() -> PackedFloat32Array:
 			var t := float(i) / RATE
 			var env := smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.75, 1.0, t))
 			out[start + i] += env * 0.32 * (sin(TAU * f * t) + 0.5 * sin(TAU * f * 2.01 * t) + 0.35 * sin(TAU * f * 3.0 * t + sin(TAU * 5.0 * t)))
+	return out
+
+
+func _arsenal_sounds() -> void:
+	for i in 3:
+		var shot := _add(_add(_burst(1.3, 45.0, 7000.0, 30.0), _burst(1.3, 45.0, 900.0, 6.0), 1.1), _thump(0.8, 150.0, 32.0), 2.0)
+		for s in shot.size():
+			shot[s] = tanh(shot[s] * 2.0)
+		_save("shotgun_fire_%d" % i, shot)
+	_save("break_open", _add(_clicks([0.0, 0.14], 900.0), _burst(0.2, 200.0, 1800.0, 20.0), 0.3))
+	_save("break_close", _add(_clicks([0.0], 800.0), _thump(0.16, 180.0, 90.0), 1.0))
+	_save("flare_fire", _add(_add(_thump(0.4, 260.0, 70.0), _burst(0.9, 400.0, 5000.0, 9.0), 0.8), _burst(0.9, 2500.0, 11000.0, 4.0), 0.35))
+	_save("flare_hit", _add(_burst(1.2, 700.0, 9000.0, 4.0), _thump(0.3, 160.0, 60.0), 0.8))
+	_save("bolt_charge", _tone_rise(0.85, 180.0, 760.0))
+	_save("bolt_fire", _add(_electric(0.4, 0.8), _thump(0.35, 420.0, 90.0), 1.2))
+	_save("bolt_hit", _add(_electric(0.35, 0.5), _metal(0.5, [660.0, 1190.0], 12.0), 0.5))
+	var blast := _add(_add(_thump(2.6, 95.0, 22.0), _burst(2.6, 40.0, 3800.0, 5.5), 1.2), _rumble(2.6, 30.0, 300.0, 0.6), 0.6)
+	for s in blast.size():
+		blast[s] = tanh(blast[s] * 2.2) * exp(-1.1 * s / RATE)
+	_save("explosion", blast)
+	_save("steam", _swell(2.4, 1800.0, 11000.0, 0.1))
+	_save("fire_cast", _add(_swell(1.1, 90.0, 2400.0, 0.12), _thump(0.6, 120.0, 40.0), 0.9))
+	_save("pull", _add(_swell(0.7, 200.0, 1600.0, 0.75), _tone_rise(0.7, 90.0, 240.0), 0.5))
+	_save("push", _add(_swell(0.6, 120.0, 2600.0, 0.08), _thump(0.6, 170.0, 40.0), 1.6))
+	_save("switch", _metal(0.6, [880.0, 1320.0], 9.0))
+
+
+## Filtered noise that peaks at `peak` (0..1) of its length.
+func _swell(seconds: float, low: float, high: float, peak: float) -> PackedFloat32Array:
+	var out := _band(int(seconds * RATE), low, high)
+	for i in out.size():
+		var t := float(i) / out.size()
+		out[i] *= 4.0 * (smoothstep(0.0, peak, t) * pow(1.0 - maxf(t - peak, 0.0) / (1.0 - peak), 2.0))
+	return out
+
+
+func _tone_rise(seconds: float, from: float, to: float) -> PackedFloat32Array:
+	var out := _empty(seconds)
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / out.size()
+		phase += TAU * from * pow(to / from, t) / RATE
+		out[i] = (sin(phase) + 0.4 * sin(phase * 2.01) + 0.2 * sin(phase * 3.03)) * t * smoothstep(1.0, 0.94, t) * 0.6
 	return out

@@ -4,6 +4,8 @@ extends Node3D
 
 @export var circuit: PowerCircuit
 @export var pressure: PowerCircuit
+@export var alarm: PowerCircuit  ## Wakes the first silo wave.
+@export var launch: PowerCircuit  ## Fuse inserted: bridge lowers, second wave.
 @export var blast_door: BlastDoor
 @export var spawn: Marker3D
 @export var silo_lights: Array[Light3D] = []
@@ -30,8 +32,13 @@ func _ready() -> void:
 	reveal_zone.player_entered.connect(_reveal)
 	circuit.energized_changed.connect(_on_power)
 	pressure.energized_changed.connect(_on_pressure)
+	launch.energized_changed.connect(_on_launch)
+	for wire: PowerCircuit in [circuit, pressure, launch]:
+		wire.energized_changed.connect(func(_on: bool) -> void: SaveGame.request())
 	for light in silo_lights:
-		light.visible = false
+		light.visible = _revealed
+	if _revealed:
+		alarm.energize.call_deferred()  # A save made during the reveal must not lose the first wave.
 	wind.play()
 	interior_drone.play()
 
@@ -83,12 +90,27 @@ func _reveal() -> void:
 			light.visible = true
 			Sfx.play_at("breaker", light.global_position, 6.0, 0.03))
 		tween.tween_interval(0.75)
+	tween.tween_callback(alarm.energize)
 	tween.tween_interval(3.0)
 	tween.tween_callback(func() -> void:
-		Events.title_requested.emit("VESPERINE", "Ende von Meilenstein 2. Der Aufstieg folgt."))
+		Events.title_requested.emit("VESPERINE", "Kaltenhorn, 1931"))
 
 
 func _on_pressure(_on: bool) -> void:
 	Events.notice_requested.emit("Die Pumpe läuft. Die Schleuse hat wieder Druck.")
 	await get_tree().create_timer(5.0, false).timeout
 	Events.subtitle_requested.emit("STIMME VOR DEM TOR", "Wir haben die Pumpe gehört. Mach bitte auf. Wir nehmen dir nur das Schwere ab.", 6.0)
+
+
+func _on_launch(_on: bool) -> void:
+	Events.notice_requested.emit("Die Brücke senkt sich.")
+	await get_tree().create_timer(3.0, false).timeout
+	Events.subtitle_requested.emit("STIMME AUS DER HALLE", "Nicht einsteigen. Du bist noch nicht gewogen worden.", 5.0)
+
+
+func save_state() -> Variant:
+	return _revealed
+
+
+func load_state(state: Variant) -> void:
+	_revealed = state

@@ -1,7 +1,9 @@
 class_name WeaponRig
 extends Node3D
 ## Holds the player's weapons: input, ammunition, hitscan and all procedural viewmodel motion.
-## Child of the camera. The model needs nodes named Cylinder, Hammer and Trigger (all optional).
+## Child of the camera. The model needs nodes named Cylinder, Hammer, Trigger and Barrels (all optional).
+
+const AMMO_NAMES := {"revolver": "Revolverpatronen", "shells": "Schrotpatronen", "flares": "Leuchtpatronen"}
 
 @export var player: Player
 @export var interactor: Interactor
@@ -11,10 +13,12 @@ var current: WeaponData
 var magazines: Dictionary[WeaponData, int] = {}
 var reserve: Dictionary[String, int] = {}
 var reloading := false
+var power: Dictionary[WeaponData, float] = {}  ## Damage factor from upgrades.
 
 var _model: Node3D
 var _cylinder: Node3D
 var _hammer: Node3D
+var _barrels: Node3D
 var _trigger: Node3D
 var _cylinder_home := Vector3.ZERO
 var _cooldown := 0.0
@@ -33,6 +37,8 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	if current == null:
 		return
+	if not player.controls_locked:
+		_read_switching()
 	var available := not player.controls_locked and interactor.carried == null and _raise > 0.85
 	var pressed := Input.is_action_pressed("fire")
 	if not available or not pressed:
@@ -105,11 +111,23 @@ func equip(weapon: WeaponData) -> void:
 	MaterialLibrary.dress(_model, true)
 	_cylinder = _model.find_child("Cylinder", true, false)
 	_hammer = _model.find_child("Hammer", true, false)
+	_barrels = _model.find_child("Barrels", true, false)
 	_trigger = _model.find_child("Trigger", true, false)
 	if _cylinder:
 		_cylinder_home = _cylinder.position
 	Sfx.play_ui("weapon_raise", -8.0)
+	Events.weapon_changed.emit(weapon.title)
 	_report()
+
+
+func _read_switching() -> void:
+	for i in owned.size():
+		if Input.is_action_just_pressed("weapon_%d" % (i + 1)):
+			equip(owned[i])
+	if owned.size() > 1:
+		var step := int(Input.is_action_just_pressed("weapon_next")) - int(Input.is_action_just_pressed("weapon_previous"))
+		if step != 0:
+			equip(owned[posmod(owned.find(current) + step, owned.size())])
 
 
 func start_reload() -> void:
@@ -118,7 +136,7 @@ func start_reload() -> void:
 	reloading = true
 	_reload_time = 0.0
 	_rounds_clicked = 0
-	Sfx.play_ui("cylinder_open", -6.0)
+	Sfx.play_ui(current.open_sound, -6.0)
 
 
 func muzzle_position() -> Vector3:
@@ -135,17 +153,45 @@ func _pull_trigger() -> void:
 	magazines[current] -= 1
 	_cooldown = current.fire_interval
 	_cylinder_turn += TAU / 6.0
-	_kick_velocity += 13.0
+	_kick_velocity += current.kick
 	player.view.kick(current.recoil.x, randf_range(-current.recoil.y, current.recoil.y))
 	Sfx.play_ui(current.fire_sound, 0.0)
 	Fx.muzzle(muzzle_position(), player.view.forward())
 	Events.noise_made.emit(player.global_position, current.loudness, player)
-	for i in current.pellets:
-		_shoot_ray()
+	if current.projectile:
+		_launch()
+	else:
+		_shoot_rays()
 	_report()
 
 
-func _shoot_ray() -> void:
+func _launch() -> void:
+	var from := muzzle_position()
+	var camera := player.view.camera
+	var aim := camera.global_position + player.view.forward() * 25.0
+	# Start inside the body if the muzzle already pokes through a wall.
+	var query := PhysicsRayQueryParameters3D.create(camera.global_position, from, 1)
+	if not player.get_world_3d().direct_space_state.intersect_ray(query).is_empty():
+		from = camera.global_position
+	Projectile.launch(current.projectile, from, aim - from, player, 1 | 4 | Hitbox.LAYER)
+
+
+func _shoot_rays() -> void:
+	var hits := 0
+	var critical := false
+	var killed := false
+	for i in current.pellets:
+		var result: Variant = _shoot_ray()
+		if result != null:
+			hits += 1
+			critical = critical or result.critical
+			killed = killed or result.killed
+	if hits > 0:
+		Events.hit_confirmed.emit(critical, killed)
+
+
+## Returns {critical, killed} if something living was hit, otherwise null.
+func _shoot_ray() -> Variant:
 	var camera := player.view.camera
 	var moving := clampf(player.ground_speed() / player.config.walk_speed, 0.0, 1.0)
 	if not player.grounded:
@@ -157,18 +203,18 @@ func _shoot_ray() -> void:
 	query.collide_with_areas = true
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty():
-		return
-	var damage := Damage.new(current.damage, current.damage_type, player)
+		return null
+	var damage := Damage.new(current.damage * power.get(current, 1.0), current.damage_type, player)
 	damage.amount *= 1.0 - 0.5 * clampf(inverse_lerp(current.falloff_start, current.range_m, from.distance_to(hit.position)), 0.0, 1.0)
 	damage.position = hit.position
 	damage.direction = direction
 	damage.impulse = current.impulse
 	if damage.apply_to(hit.collider):
 		Fx.vapour(hit.position, -direction, 26 if damage.critical else 14)
-		var killed := Health.of(hit.collider).is_dead()
-		Events.hit_confirmed.emit(damage.critical, killed)
+		return {"critical": damage.critical, "killed": Health.of(hit.collider).is_dead()}
 	elif not hit.collider is Hitbox:
 		Fx.impact(hit.position, hit.normal, (hit.collider as Node).get_meta("surface", "stone"), hit.collider)
+	return null
 
 
 func _advance_reload() -> void:
@@ -180,7 +226,7 @@ func _advance_reload() -> void:
 		Sfx.play_ui("round_insert", -8.0)
 	if t >= 0.8 and not get_meta("closed", false):
 		set_meta("closed", true)
-		Sfx.play_ui("cylinder_close", -4.0)
+		Sfx.play_ui(current.close_sound, -4.0)
 	if t >= 1.0:
 		set_meta("closed", false)
 		reserve[current.ammo_type] -= wanted
@@ -206,6 +252,8 @@ func _pose_parts() -> void:
 		_cylinder.position = crane + (_cylinder_home - crane).rotated(Vector3.BACK, open * 1.45)
 		_cylinder.rotation.z = lerp_angle(_cylinder.rotation.z, _cylinder_turn, 0.35)
 	var recovering := clampf(_cooldown / current.fire_interval, 0.0, 1.0)
+	if _barrels:
+		_barrels.rotation.x = -open * 0.75
 	if _hammer:
 		_hammer.rotation.x = 0.75 * sin(PI * clampf(recovering * 1.3, 0.0, 1.0)) if recovering < 0.77 else 0.0
 	if _trigger:
@@ -223,3 +271,19 @@ func ensure_minimum_ammo() -> void:
 		reserve[current.ammo_type] = current.magazine - magazines[current]
 	reloading = false
 	_report()
+
+
+func save_state() -> Dictionary:
+	return {"reserve": reserve, "current": current.resource_path if current else "", "owned": owned.map(func(w: WeaponData) -> Dictionary:
+		return {"path": w.resource_path, "loaded": magazines[w], "power": power.get(w, 1.0)})}
+
+
+func load_state(state: Dictionary) -> void:
+	reserve.assign(state.reserve)
+	for entry: Dictionary in state.owned:
+		var weapon: WeaponData = load(entry.path)
+		owned.append(weapon)
+		magazines[weapon] = entry.loaded
+		power[weapon] = entry.power
+	if not (state.current as String).is_empty():
+		equip(load(state.current))

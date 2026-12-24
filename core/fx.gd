@@ -6,6 +6,7 @@ const MAX_DECALS := 48
 var _decals: Array[Decal] = []
 var _hole: Texture2D
 var _dot: Texture2D
+var _last_impact := 0
 var _arc_material: StandardMaterial3D
 
 
@@ -33,7 +34,9 @@ func impact(position: Vector3, normal: Vector3, surface: String, parent: Node3D 
 			_burst(position, normal, 22, Color(0.85, 0.92, 1.0), 0.03, 2.2, 0.9, 0.0)
 		_:
 			_burst(position, normal, 16, Color(0.45, 0.42, 0.38), 0.026, 2.6, 0.7, 0.0)
-	Sfx.play_at("impact_bullet_metal" if surface == "metal" else "impact_bullet", position, -5.0, 0.12)
+	if Time.get_ticks_msec() - _last_impact > 35:
+		_last_impact = Time.get_ticks_msec()
+		Sfx.play_at("impact_bullet_metal" if surface == "metal" else "impact_bullet", position, -5.0, 0.12)
 	if parent == null or parent is StaticBody3D or parent is AnimatableBody3D:
 		_decal(position, normal, parent)
 
@@ -67,43 +70,22 @@ func arc(from: Vector3, to: Vector3, seconds := 0.22) -> void:
 
 
 func _burst(position: Vector3, direction: Vector3, amount: int, color: Color, size: float, speed: float, seconds: float,
-		glow: float, gravity := 6.0) -> void:
+		glow: float, gravity := 6.0, spread := 38.0) -> void:
 	var p := GPUParticles3D.new()
 	p.amount = amount
 	p.lifetime = seconds
 	p.one_shot = true
 	p.explosiveness = 0.95
-	var process := ParticleProcessMaterial.new()
+	var process := _process_material()
 	process.direction = direction
-	process.spread = 38.0
+	process.spread = spread
 	process.initial_velocity_min = speed * 0.3
 	process.initial_velocity_max = speed
 	process.gravity = Vector3.DOWN * gravity
 	process.damping_min = 1.0
 	process.damping_max = 3.0
-	process.scale_min = 0.5
-	process.scale_max = 1.5
-	var fade := GradientTexture1D.new()
-	fade.gradient = Gradient.new()
-	fade.gradient.set_color(0, Color.WHITE)
-	fade.gradient.set_color(1, Color(1, 1, 1, 0))
-	process.color_ramp = fade
 	p.process_material = process
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE * size
-	var m := StandardMaterial3D.new()
-	m.albedo_color = color
-	m.albedo_texture = _dot
-	m.vertex_color_use_as_albedo = true
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.billboard_keep_scale = true
-	if glow > 0.0:
-		m.emission_enabled = true
-		m.emission = color
-		m.emission_energy_multiplier = glow
-	quad.material = m
-	p.draw_pass_1 = quad
+	p.draw_pass_1 = _particle_quad(color, size, glow)
 	_add(p, position)
 	p.emitting = true
 	_free_later(p, seconds + 0.3)
@@ -154,3 +136,114 @@ static func _radial(stops: Array) -> GradientTexture2D:
 	t.fill_from = Vector2(0.5, 0.5)
 	t.fill_to = Vector2(1.0, 0.5)
 	return t
+
+
+func sparks(position: Vector3, normal: Vector3, color: Color) -> void:
+	_burst(position, normal, 26, color, 0.022, 5.0, 0.6, 7.0)
+	_flash(position + normal * 0.1, color, 5.0, 7.0, 0.25)
+
+
+func explosion(position: Vector3, radius: float) -> void:
+	_burst(position, Vector3.UP, 90, Color(1.0, 0.38, 0.08, 0.6), 0.75, radius * 3.0, 0.55, 2.6, -1.5, 180.0)
+	_burst(position, Vector3.UP, 30, Color(1.0, 0.7, 0.35, 0.8), 0.5, radius * 1.4, 0.3, 4.0, 0.0, 180.0)
+	_burst(position, Vector3.UP, 60, Color(1.0, 0.75, 0.35), 0.03, radius * 4.0, 1.1, 9.0, 8.0, 180.0)
+	_burst(position, Vector3.UP, 34, Color(0.09, 0.085, 0.08, 0.6), 0.7, radius * 1.4, 2.4, 0.0, -0.8, 180.0)
+	_flash(position + Vector3.UP * 0.3, Color(1.0, 0.6, 0.28), 14.0, radius * 4.5, 0.45)
+
+
+## Looping flames; add the result to the burning node.
+func flames(height := 1.0) -> GPUParticles3D:
+	var p := _emitter(34, 0.75, Color(1.0, 0.42, 0.1), 0.2, 5.0)
+	var process := p.process_material as ParticleProcessMaterial
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(0.2, height * 0.6, 0.2)
+	process.direction = Vector3.UP
+	process.spread = 14.0
+	process.initial_velocity_min = 0.5
+	process.initial_velocity_max = 1.6
+	process.gravity = Vector3.UP * 1.2
+	p.position.y = height * 0.9
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.5, 0.18)
+	light.light_energy = 2.5
+	light.omni_range = 5.5
+	p.add_child(light)
+	return p
+
+
+func trail(color: Color, size: float) -> GPUParticles3D:
+	var p := _emitter(40, 0.45, color, size * 1.6, 5.0)
+	var process := p.process_material as ParticleProcessMaterial
+	process.spread = 180.0
+	process.initial_velocity_max = 0.4
+	process.gravity = Vector3.ZERO
+	return p
+
+
+## Dust pulled towards a held object (telekinesis).
+func halo() -> GPUParticles3D:
+	var p := _emitter(26, 0.7, Color(0.7, 0.55, 1.0), 0.03, 5.0)
+	var process := p.process_material as ParticleProcessMaterial
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	process.emission_sphere_radius = 0.45
+	process.gravity = Vector3.ZERO
+	process.radial_accel_min = -2.0
+	process.radial_accel_max = -1.0
+	return p
+
+
+func _emitter(amount: int, seconds: float, color: Color, size: float, glow: float) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = seconds
+	p.local_coords = false
+	p.process_material = _process_material()
+	p.draw_pass_1 = _particle_quad(color, size, glow)
+	return p
+
+
+func _flash(position: Vector3, color: Color, energy: float, reach: float, seconds: float) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	_add(light, position)
+	create_tween().tween_property(light, "light_energy", 0.0, seconds)
+	_free_later(light, seconds + 0.05)
+
+
+static func _process_material() -> ParticleProcessMaterial:
+	var process := ParticleProcessMaterial.new()
+	process.scale_min = 0.5
+	process.scale_max = 1.5
+	var fade := GradientTexture1D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.set_color(0, Color.WHITE)
+	fade.gradient.set_color(1, Color(1, 1, 1, 0))
+	process.color_ramp = fade
+	return process
+
+
+func _particle_quad(color: Color, size: float, glow: float) -> QuadMesh:
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE * size
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.albedo_texture = _dot
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	if glow > 0.0:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(color.r * glow * 0.4, color.g * glow * 0.4, color.b * glow * 0.4, color.a)
+	quad.material = m
+	return quad
+
+
+func fire_jet(from: Vector3, direction: Vector3, reach: float) -> void:
+	from += direction * 0.45
+	_burst(from, direction, 70, Color(1.0, 0.36, 0.07, 0.5), 0.2, reach * 2.8, 0.55, 2.2, -1.5, 11.0)
+	_burst(from, direction, 26, Color(1.0, 0.7, 0.3), 0.025, reach * 3.0, 0.7, 9.0, 1.0, 18.0)
+	_flash(from + direction * 1.6, Color(1.0, 0.55, 0.2), 5.0, 11.0, 0.5)

@@ -20,3 +20,13 @@ func _on_pulled(_actor: Node3D) -> void:
 	tween.tween_callback(func() -> void: Sfx.play_at("stone_slide", global_position, 0.0, 0.0))
 	tween.tween_property(body, "position", body.position + slide, 2.6) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func save_state() -> Variant:
+	return not trigger.enabled
+
+
+func load_state(state: Variant) -> void:
+	if state:
+		trigger.enabled = false
+		body.position += slide

@@ -37,6 +37,8 @@ func _physics_process(delta: float) -> void:
 
 
 func pick_up(body: RigidBody3D) -> void:
+	if player.abilities.current:
+		player.abilities.current.cancel(player)
 	_set_focus(null)
 	carried = body
 	body.add_collision_exception_with(player)

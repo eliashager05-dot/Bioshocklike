@@ -1,14 +1,15 @@
 # Aufgaben
 
-## Hoch (Meilenstein 3)
-- [ ] Rückmeldung zu Schwierigkeit, Trefferstärke, Mausgefühl und Helligkeit einarbeiten
-- [ ] Waffenwechsel, Schrotflinte, Projektilwaffe mit eigenem Schussmodul
-- [ ] Telekinese und Feuer, je mit Umgebungsreaktionen
-- [ ] Fernkämpfer als zweiter Gegnertyp, Deckung nutzen
-- [ ] Speichern und Laden
+## Hoch (Meilenstein 4)
+- [ ] Rückmeldung zu Schwierigkeit, Trefferstärke, Mausgefühl, Klang und Helligkeit einarbeiten
+- [ ] Raketenkabine von innen, bedienbare Startkonsole
+- [ ] Startsequenz: Kuppel öffnet sich, Schub, Flug durch die Wolken
+- [ ] Erster Blick auf Vesperine und Ankunft
 
 ## Mittel
-- [ ] Aufrüstungen für Waffen und Fähigkeiten
+- [ ] Bildzeit während eines Kampfes messen
+- [ ] Mehrere Speicherstände, Leichen und Beute mitspeichern
+- [ ] Weitere Aufrüstungen, auch für Fähigkeiten
 - [ ] Texte über Übersetzungsdateien führen (Deutsch, Englisch)
 - [ ] Grafikstufen im Menü
 - [ ] Echte Aufnahmen für Schritte, Wind, Waffen und Stimmen

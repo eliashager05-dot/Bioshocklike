@@ -11,6 +11,8 @@ var position := Vector3.ZERO
 var direction := Vector3.ZERO
 var impulse := 0.0  ## Push on physics props, in Ns.
 var stun := 0.0  ## Seconds of loss of control, if the target can be stunned.
+var burn := 0.0  ## Seconds the target keeps burning afterwards.
+var over_time := false  ## Damage ticks do not make the target flinch.
 var critical := false  ## Set by weak-point hitboxes.
 
 
@@ -38,4 +40,6 @@ func apply_to(target: Object) -> bool:
 		amount *= (target as Hitbox).multiplier
 		critical = (target as Hitbox).weak_point
 	health.take(self)
+	if burn > 0.0 and not health.is_dead():
+		Burning.ignite(health.get_parent(), burn, source)
 	return true

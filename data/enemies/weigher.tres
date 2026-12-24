@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://ai/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/weigher.glb" id="2"]
+[ext_resource type="Resource" path="res://data/projectiles/light_bolt.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+title = "Wäger"
+model = ExtResource("2")
+health = 80.0
+run_speed = 3.6
+sight_range = 26.0
+sight_angle = 70.0
+time_to_notice = 0.9
+attack_pause = 0.8
+projectile = ExtResource("3")
+speaker = "WÄGER"
+lines_notice = PackedStringArray("Zu schwer. Viel zu schwer.", "Einhundertzwei Pfund Schuld. Bitte stillhalten.", "Wir messen nur nach.")
+lines_hear = PackedStringArray("Das Gewicht hat sich verschoben.", "Etwas atmet hier.")
+lines_lost = PackedStringArray("Die Waage steht wieder still.", "Kein Ausschlag.")

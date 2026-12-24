@@ -61,3 +61,16 @@ func _on_panel_used(_actor: Node3D) -> void:
 		warning_light.visible = false
 		set_physics_process(false)
 		opened.emit())
+
+
+func save_state() -> Variant:
+	return is_open or _moving
+
+
+func load_state(state: Variant) -> void:
+	is_open = state
+	if is_open:
+		left.position.x -= travel
+		right.position.x += travel
+		panel.enabled = false
+		panel.prompt = "Schleuse entriegelt"

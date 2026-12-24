@@ -7,6 +7,7 @@ extends CharacterBody3D
 @export var route: Array[Vector3] = []
 @export var wake_circuit: PowerCircuit  ## If set, the enemy only appears when this circuit is energized.
 @export var wake_alerted := true  ## Woken enemies head for the player instead of patrolling.
+@export var loot_type := "revolver"
 @export var loot_rounds := 4
 
 var target: Player
@@ -16,6 +17,7 @@ var state_name := &""
 var dormant := false
 var stun_left := 0.0
 var stun_electric := false
+var shots_left := 0
 
 var _states: Dictionary[StringName, EnemyState] = {}
 var _state: EnemyState
@@ -23,7 +25,10 @@ var _agent: NavigationAgent3D
 var _anim: AnimationPlayer
 var _glow: StandardMaterial3D
 var _mood := 0.0
+var _saved_health := -1.0
 var _mood_target := 0.0
+var _charge := 0.0
+var _last_cry := 0
 var _next_attack := 0.0
 var _next_flinch := 0.0
 var _clock := 0.0
@@ -37,7 +42,7 @@ static var _next_line := 0
 func _ready() -> void:
 	add_to_group("enemies")
 	collision_layer = 64
-	collision_mask = 1 | 2 | 4 | 64
+	collision_mask = 1 | 2 | 4 | 64 | 128
 	floor_snap_length = 0.4
 	health = Health.new()
 	senses = Senses.new()
@@ -45,6 +50,8 @@ func _ready() -> void:
 	health.name = "Health"
 	health.maximum = data.health
 	add_child(health)
+	if _saved_health > 0.0:
+		health.current = _saved_health
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	_build_body()
@@ -60,7 +67,12 @@ func _ready() -> void:
 	for entry: Array in [[&"patrol", PatrolState.new()], [&"investigate", InvestigateState.new()], [&"chase", ChaseState.new()],
 			[&"attack", AttackState.new()], [&"stunned", StunnedState.new()]]:
 		_states[entry[0]] = entry[1]
-		entry[1].enemy = self
+	if data.projectile:
+		_states[&"chase"] = SkirmishState.new()
+		_states[&"attack"] = ShootState.new()
+		shots_left = data.shots_per_cover
+	for state: EnemyState in _states.values():
+		state.enemy = self
 	change_state(&"patrol")
 	Events.player_died.connect(_on_player_died)
 	if wake_circuit and not wake_circuit.energized:
@@ -90,7 +102,7 @@ func _physics_process(delta: float) -> void:
 	_footsteps(delta)
 	_mood = move_toward(_mood, maxf(_mood_target, senses.awareness * 0.6), delta * 2.0)
 	_glow.emission = Color(1.0, 0.5, 0.15).lerp(Color(1.0, 0.12, 0.04), _mood)
-	_glow.emission_energy_multiplier = 2.2 + 6.0 * _mood
+	_glow.emission_energy_multiplier = 2.2 + 6.0 * _mood + 22.0 * _charge
 
 
 # --- used by states -----------------------------------------------------------------------------
@@ -110,6 +122,11 @@ func is_hunting() -> bool:
 
 func set_mood(value: float) -> void:
 	_mood_target = value
+
+
+## 0..1: how far a shot is charged; shown by everything that glows on the body.
+func set_charge(value: float) -> void:
+	_charge = clampf(value, 0.0, 1.0)
 
 
 ## Moves along the navigation mesh. Returns true on arrival. `look` overrides the facing point.
@@ -206,11 +223,13 @@ func _on_heard(position: Vector3) -> void:
 func _on_damaged(damage: Damage) -> void:
 	if stun_electric and damage.type != Damage.Type.SHOCK and not health.is_dead():
 		health.current = maxf(health.current - damage.amount * 0.5, 0.0)  # Shocked bodies take 50 % more.
-	if health.is_dead():
+	if health.is_dead() or damage.over_time:
 		return
 	if damage.source is Player:
 		senses.alert(damage.source.global_position)
-	Sfx.play_at("collector_hurt", global_position + Vector3.UP * 1.6, -3.0, 0.12)
+	if Time.get_ticks_msec() - _last_cry > 120:
+		_last_cry = Time.get_ticks_msec()
+		Sfx.play_at("collector_hurt", global_position + Vector3.UP * 1.6, -3.0, 0.12)
 	if damage.stun > 0.0:
 		stun_electric = damage.type == Damage.Type.SHOCK
 		stun_left = maxf(stun_left, damage.stun)
@@ -280,8 +299,8 @@ func _leave_loot() -> void:
 	use.interacted.connect(func(actor: Node3D) -> void:
 		var player := actor as Player
 		if player:
-			player.weapons.add_ammo("revolver", loot_rounds)
-			Events.notice_requested.emit("%d Revolverpatronen" % loot_rounds)
+			player.weapons.add_ammo(loot_type, loot_rounds)
+			Events.notice_requested.emit("%d %s" % [loot_rounds, WeaponRig.AMMO_NAMES[loot_type]])
 			Sfx.play_ui("pickup", -6.0)
 			body.queue_free())
 
@@ -357,3 +376,13 @@ func _handle_obstacles(actual: float, wanted: float, delta: float) -> void:
 	if _stuck > 0.8:
 		_stuck = 0.0
 		velocity += global_basis.x * (1.6 if randf() < 0.5 else -1.6)
+
+
+## The dead are simply missing from a save.
+func save_state() -> Variant:
+	return null if health.is_dead() else {"transform": transform, "health": health.current}
+
+
+func load_state(state: Variant) -> void:
+	transform = state.transform
+	_saved_health = state.health

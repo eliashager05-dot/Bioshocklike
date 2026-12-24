@@ -13,6 +13,9 @@ var _speed := 0.0
 
 func _ready() -> void:
 	set_physics_process(circuit.energized)
+	if circuit.energized and loop:
+		loop.autoplay = true
+		loop.ready.connect(loop.play)
 	circuit.energized_changed.connect(func(_on: bool) -> void:
 		set_physics_process(true)
 		if loop:

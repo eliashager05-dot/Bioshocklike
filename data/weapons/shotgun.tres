@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/shotgun.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+title = "Gekürzte Jagdflinte"
+model = ExtResource("2")
+damage = 11.0
+pellets = 9
+range_m = 24.0
+falloff_start = 5.0
+impulse = 4.0
+fire_interval = 0.5
+spread_still = 3.4
+spread_moving = 4.4
+recoil = Vector2(6.5, 1.4)
+loudness = 45.0
+kick = 21.0
+ammo_type = "shells"
+magazine = 2
+reload_seconds = 1.9
+hold_position = Vector3(0.125, -0.135, -0.3)
+muzzle_offset = Vector3(0, 0.036, -0.45)
+fire_sound = "shotgun_fire"
+open_sound = "break_open"
+close_sound = "break_close"

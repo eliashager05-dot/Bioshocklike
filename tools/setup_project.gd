@@ -6,13 +6,15 @@ const KEYS := {
 	"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 	"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 	"sprint": [KEY_SHIFT], "crouch": [KEY_CTRL, KEY_C], "jump": [KEY_SPACE],
-	"interact": [KEY_E], "lamp": [KEY_F], "pause": [KEY_ESCAPE],
-	"throw": [], "debug_overlay": [KEY_F3], "reload": [KEY_R], "fire": [], "cast": [KEY_Q],
+	"interact": [KEY_E], "lamp": [KEY_F], "pause": [KEY_ESCAPE], "inventory": [KEY_TAB],
+	"throw": [], "debug_overlay": [KEY_F3], "reload": [KEY_R], "fire": [], "cast": [], "ability_next": [KEY_Q], "weapon_next": [], "weapon_previous": [],
+	"weapon_1": [KEY_1], "weapon_2": [KEY_2], "weapon_3": [KEY_3],
 }
 const PAD_BUTTONS := {
 	"jump": JOY_BUTTON_A, "interact": JOY_BUTTON_X, "crouch": JOY_BUTTON_B,
 	"sprint": JOY_BUTTON_LEFT_STICK, "lamp": JOY_BUTTON_DPAD_UP, "pause": JOY_BUTTON_START,
 	"throw": JOY_BUTTON_RIGHT_SHOULDER, "reload": JOY_BUTTON_Y,
+	"weapon_next": JOY_BUTTON_DPAD_RIGHT, "weapon_previous": JOY_BUTTON_DPAD_LEFT, "ability_next": JOY_BUTTON_LEFT_SHOULDER, "inventory": JOY_BUTTON_BACK,
 }
 const PAD_AXES := {
 	"move_left": [JOY_AXIS_LEFT_X, -1.0], "move_right": [JOY_AXIS_LEFT_X, 1.0],
@@ -26,7 +28,7 @@ const PAD_AXES := {
 func _init() -> void:
 	var s := {
 		"application/config/name": "Vesperine",
-		"application/config/version": "0.2.0",
+		"application/config/version": "0.3.0",
 		"application/run/main_scene": "res://world/main.tscn",
 		"display/window/size/viewport_width": 1920,
 		"display/window/size/viewport_height": 1080,
@@ -42,6 +44,7 @@ func _init() -> void:
 		"layer_names/3d_physics/layer_5": "zones",
 		"layer_names/3d_physics/layer_6": "hitbox",
 		"layer_names/3d_physics/layer_7": "enemies",
+		"layer_names/3d_physics/layer_8": "barrier",
 		"navigation/3d/default_cell_size": 0.1,
 		"navigation/3d/default_cell_height": 0.1,
 		"rendering/renderer/rendering_method": "forward_plus",
@@ -58,6 +61,7 @@ func _init() -> void:
 		"autoload/Settings": "*res://core/settings.gd",
 		"autoload/Sfx": "*res://core/sfx.gd",
 		"autoload/Fx": "*res://core/fx.gd",
+		"autoload/SaveGame": "*res://core/save_game.gd",
 	}
 	for key: String in s:
 		ProjectSettings.set_setting(key, s[key])
@@ -70,7 +74,8 @@ func _init() -> void:
 			ev.physical_keycode = code
 			ev.device = -1
 			actions[action].append(ev)
-	for entry: Array in [["throw", MOUSE_BUTTON_LEFT], ["fire", MOUSE_BUTTON_LEFT], ["cast", MOUSE_BUTTON_RIGHT]]:
+	for entry: Array in [["throw", MOUSE_BUTTON_LEFT], ["fire", MOUSE_BUTTON_LEFT], ["cast", MOUSE_BUTTON_RIGHT],
+			["weapon_next", MOUSE_BUTTON_WHEEL_DOWN], ["weapon_previous", MOUSE_BUTTON_WHEEL_UP]]:
 		var click := InputEventMouseButton.new()
 		click.button_index = entry[1]
 		click.device = -1

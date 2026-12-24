@@ -8,10 +8,12 @@ var player: Player
 var level: WeatherStation
 var failures := 0
 var checks := 0
+var _busy := false  ## The arsenal tests stage their enemies themselves.
 
 
 func _ready() -> void:
 	get_tree().set_meta("automation", true)
+	SaveGame.path = "user://test_save.json"  # Never touch the player's own save.
 	main = (load("res://world/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	get_tree().current_scene = self
@@ -21,6 +23,7 @@ func _ready() -> void:
 	await _test_movement()
 	await _test_menu()
 	await _test_combat()
+	await _test_arsenal()
 	await _test_playthrough()
 	print("\n%d checks, %d failed" % [checks, failures])
 	get_tree().quit(failures)
@@ -59,7 +62,7 @@ func _walk_to(target: Vector3, seconds := 12.0, radius := 0.25) -> bool:
 		if offset.length() < radius:
 			reached = true
 			break
-		var hunter := _visible_hunter()
+		var hunter := _visible_hunter() if not _busy else null
 		if hunter:
 			Input.action_release("move_forward")
 			await _fight([String(hunter.name)], 20.0)
@@ -70,6 +73,7 @@ func _walk_to(target: Vector3, seconds := 12.0, radius := 0.25) -> bool:
 	await _ticks(12)
 	if not reached:
 		print("      stuck at %v on the way to %v" % [player.global_position, target])
+		print("      touching: ", range(player.get_slide_collision_count()).map(func(i: int) -> String: return str(player.get_slide_collision(i).get_collider())))
 	return reached
 
 
@@ -243,15 +247,14 @@ func _test_playthrough() -> void:
 	await _ticks(520)
 	_check(level.blast_door.is_open, "north lock opens with power")
 	await _walk_to(Vector3(0, 0, -2.4))
+	await _walk_to(Vector3(0.6, 0, -6.4))
+	await _use(Vector3(1.42, 0.88, -6.9))
+	_check(player.weapons.owned.size() == 2 and player.weapons.current.pellets > 1, "takes the shotgun from the lock")
 	ok = await _walk_to(Vector3(0, 0, -10.4))
 	_check(ok and absf(player.global_position.y) < 0.1, "steps onto the silo walkway")
 	await _ticks(330)
 	_check(level.silo_lights.all(func(l: Light3D) -> bool: return l.visible), "silo lights reveal the rocket")
-	ok = true
-	for i in range(1, 17):
-		var a := TAU * i / 16.0
-		ok = ok and await _walk_to(Vector3(sin(a) * 9.6, 0, -20 + cos(a) * 9.6), 8.0, 0.5)
-	_check(ok and absf(player.global_position.y) < 0.1, "can circle the rocket on the walkway")
+	await _silo()
 
 	print("-- study and secret")
 	await _place(Vector3(-7.0, 0.05, 6.0), 90.0)
@@ -410,12 +413,7 @@ func _test_combat() -> void:
 	_check(not player.is_dead() and not player.controls_locked and player.global_position.distance_to(Vector3(12.5, 0, 1.5)) < 0.3,
 			"wakes up at the last checkpoint")
 
-	main.free()
-	main = (load("res://world/main.tscn") as PackedScene).instantiate()
-	add_child(main)
-	await _ticks(30)
-	player = main.get("player")
-	level = main.get("level")
+	await _restart()
 
 
 func _visible_hunter() -> Enemy:
@@ -428,7 +426,7 @@ func _visible_hunter() -> Enemy:
 
 
 ## Fights like a moderately careful human: aims at the chest, fires, backs off, reloads.
-func _fight(names: Array, seconds: float) -> bool:
+func _fight(names: Array, seconds: float, quiet := false) -> bool:
 	var enemies: Array = names.map(func(n: String) -> Enemy: return _enemy(n))
 	var reaction := 0
 	for i in int(seconds * 60.0):
@@ -459,6 +457,8 @@ func _fight(names: Array, seconds: float) -> bool:
 		await get_tree().physics_frame
 	Input.action_release("fire")
 	Input.action_release("move_back")
+	if quiet:
+		return false
 	for e: Enemy in enemies:
 		print("      %s %s at %v, health %.0f" % [e.name, e.state_name, e.global_position, e.health.current])
 	return false
@@ -504,3 +504,305 @@ func _pump_house() -> void:
 	if player.global_position.x > 7.5:  # The fight may have pushed us back through the doorway.
 		await _walk_to(Vector3(9.6, 0, 3.0))
 		await _walk_to(Vector3(6.8, 0, 3.0))
+
+
+# --- milestone 3 --------------------------------------------------------------------------------
+
+func _restart(load_save := false) -> void:
+	main.free()
+	if load_save:
+		get_tree().set_meta("load_save", true)
+	main = (load("res://world/main.tscn") as PackedScene).instantiate()
+	add_child(main)
+	await _ticks(30)
+	player = main.get("player")
+	level = main.get("level")
+
+
+func _wake(node_name: String, position: Vector3, yaw: float, passive := true) -> Enemy:
+	var enemy := _enemy(node_name)
+	enemy.call("_set_dormant", false)
+	_put(enemy, position, yaw, passive)
+	return enemy
+
+
+func _ring(degrees: float, radius: float) -> Vector3:
+	var a := deg_to_rad(degrees)
+	return Vector3(sin(a) * radius, 0.02, -20 + cos(a) * radius)
+
+
+func _tap(action: String) -> void:
+	await _hold(action, 3)
+	await _ticks(3)
+
+
+func _test_arsenal() -> void:
+	print("-- arsenal")
+	_busy = true
+	var pump := _enemy("CollectorPump")
+	_put(pump, Vector3(16.4, 0.02, 18.6), 180.0)
+	var dummy := _wake("CollectorHall", Vector3(-3.5, 0.02, 2.0), 180.0)
+	dummy.health.maximum = 400.0
+	dummy.health.current = 400.0
+	await _place(Vector3(-3.5, 0.05, 6.0), 0.0)
+	var revolver: WeaponData = load("res://data/weapons/revolver.tres")
+	var shotgun: WeaponData = load("res://data/weapons/shotgun.tres")
+	var flare: WeaponData = load("res://data/weapons/flare_gun.tres")
+	player.weapons.give(revolver, 12)
+	player.weapons.give(shotgun, 8)
+	player.weapons.give(flare, 4)
+	await _tap("weapon_1")
+	_check(player.weapons.current == revolver, "key 1 selects the revolver")
+	await _tap("weapon_next")
+	_check(player.weapons.current == shotgun, "the wheel moves on to the shotgun")
+	await _ticks(50)
+	_aim(dummy.global_position + Vector3.UP * 1.25)
+	await _tap("fire")
+	var near := dummy.health.maximum - dummy.health.current
+	_check(near > 60.0, "shotgun at 4 m takes %.0f" % near)
+	_put(dummy, Vector3(-3.5, 0.02, -3.0), 180.0)
+	await _place(Vector3(-3.5, 0.05, 6.8), 0.0)
+	await _ticks(40)
+	_aim(dummy.global_position + Vector3.UP * 1.25)
+	await _tap("fire")
+	var far := dummy.health.maximum - dummy.health.current
+	_check(far < near * 0.8, "shotgun at 10 m takes only %.0f" % far)
+	await _tap("reload")
+	await _ticks(150)
+	_check(player.weapons.magazines[shotgun] == 2, "shotgun reloads both barrels")
+	_put(dummy, Vector3(-3.5, 0.02, 2.0), 180.0)
+	await _tap("weapon_3")
+	await _ticks(50)
+	_aim(dummy.global_position + Vector3.UP * 1.3)
+	await _tap("fire")
+	await _ticks(25)
+	var hit := dummy.health.maximum - dummy.health.current
+	_check(hit > 40.0 and dummy.has_node("Burning"), "a flare hits for %.0f and sets the target on fire" % hit)
+	await _ticks(90)
+	_check(dummy.health.maximum - dummy.health.current > hit + 8.0, "fire keeps hurting")
+	_put(dummy, Vector3(10.6, -0.12, 12.0), 180.0)
+	Burning.ignite(dummy, 5.0, player)
+	await _ticks(8)
+	_check(not dummy.has_node("Burning"), "water puts the fire out")
+
+	print("-- fire and telekinesis")
+	player.abilities.learn(load("res://data/abilities/fire.tres"))
+	player.abilities.learn(load("res://data/abilities/telekinesis.tres"))
+	_check(player.abilities.current is TelekinesisAbility, "a new ability goes straight to the hand")
+	await _tap("ability_next")
+	_check(player.abilities.current is FireAbility, "Q switches the ability")
+	_put(dummy, Vector3(-3.5, 0.02, 2.0), 180.0)
+	await _place(Vector3(-3.5, 0.05, 6.5), 0.0)
+	_aim(dummy.global_position + Vector3.UP * 1.3)
+	await _ticks(30)
+	await _tap("cast")
+	_check(dummy.has_node("Burning") and player.abilities.energy < 75.0, "the fire ability ignites an enemy")
+	_put(dummy, Vector3(-3.5, 0.02, -1.0), 180.0)
+	dummy.get_node("Burning").free()
+	await _tap("ability_next")
+	var crate := level.get_node("Crate") as Carryable
+	crate.linear_velocity = Vector3.ZERO
+	crate.global_position = Vector3(-2.2, 0.4, 3.6)
+	await _ticks(50)
+	_aim(crate.global_position)
+	await _ticks(3)
+	await _tap("cast")
+	await _ticks(60)
+	player.view.pitch = 0.0
+	await _ticks(60)
+	var hold := player.view.camera.global_position + player.view.forward() * 2.4
+	_check(crate.global_position.distance_to(hold) < 0.6, "telekinesis pulls a crate in front of the player")
+	_put(dummy, Vector3(-3.5, 0.02, -1.0), 180.0)
+	await _ticks(4)
+	_aim(dummy.global_position + Vector3.UP * 1.3)
+	await _tap("cast")
+	await _ticks(45)
+	_check(dummy.health.current < dummy.health.maximum - 20.0, "a hurled crate takes %.0f" % (dummy.health.maximum - dummy.health.current))
+	var fuel := level.get_node("Fuel") as Carryable
+	crate.global_position = Vector3(3.0, 0.4, 8.0)
+	fuel.global_position = Vector3(-2.8, 0.32, -0.8)
+	fuel.linear_velocity = Vector3.ZERO
+	_put(dummy, Vector3(-3.5, 0.02, -1.0), 180.0)
+	await _place(Vector3(-3.5, 0.05, 6.8), 0.0)
+	await _tap("weapon_1")
+	await _ticks(50)
+	var unhurt := player.health.current
+	_aim(fuel.global_position)
+	await _ticks(3)
+	await _tap("fire")
+	await _ticks(40)
+	_check(not is_instance_valid(fuel) and dummy.health.current < dummy.health.maximum - 60.0 and player.health.current == unhurt,
+			"a shot fuel canister explodes and takes %.0f" % (dummy.health.maximum - dummy.health.current))
+
+	print("-- ranged enemy")
+	Damage.new(999.0, Damage.Type.PHYSICAL, player).apply_to(dummy)
+	level.alarm.energized = true
+	var weigher := _wake("WeigherA", _ring(120.0, 9.2), 0.0, false)
+	await _place(_ring(75.0, 9.2), 0.0)
+	weigher.senses.alert(player.global_position)
+	weigher.change_state(&"chase")
+	var before := player.health.current
+	var bolts := 0
+	var hidden := false
+	var ticks := 0
+	while ticks < 1500 and (bolts < 2 or not hidden or player.health.current == before):
+		ticks += 1
+		await get_tree().physics_frame
+		if player.health.current < 60.0:
+			player.health.heal(100.0)
+			before = 0.0
+		bolts = maxi(bolts, weigher.data.shots_per_cover - weigher.shots_left)
+		hidden = hidden or (weigher.shots_left <= 0 and not weigher.senses.sees_target)
+	_check(player.health.current != before, "the weigher shoots and hits a player who stands still")
+	_check(hidden, "the weigher hides after its shots (%.1f s)" % (ticks / 60.0))
+	_put(weigher, _ring(120.0, 9.2), 0.0)
+
+	print("-- save and load")
+	player.health.heal(200.0)
+	Damage.new(15.0, Damage.Type.PHYSICAL, null).apply_to(player)
+	player.apply_upgrade("health", 25.0)
+	player.apply_upgrade("res://data/weapons/revolver.tres", 0.25)
+	level.circuit.energize()
+	level.pressure.energize()
+	var door := level.get_node("PumpDoor") as HingedDoor
+	door.force_open(player)
+	for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+		e.senses.process_mode = Node.PROCESS_MODE_DISABLED
+		e.stun_left = 0.0
+		e.change_state(&"patrol")
+	await _place(Vector3(3.0, 0.05, 6.0), 40.0)
+	await _ticks(90)
+	(level.get_node("RevolverPickup") as Node).free()
+	crate.global_position = Vector3(5.0, 0.4, 8.0)
+	await _ticks(40)
+	var life := player.health.current
+	var stood := player.global_position
+	var rounds: int = player.weapons.reserve["revolver"]
+	SaveGame.forget_request()
+	_check(SaveGame.is_safe(player) and SaveGame.write(level, player) and SaveGame.write(level, player), "writes a save, twice over the same file")
+	await _restart(true)
+	_check(player.global_position.distance_to(stood) < 0.2, "loading puts the player back")
+	_check(absf(player.health.current - life) < 0.1 and player.health.maximum == 125.0, "health and its upgrade survive")
+	_check(player.weapons.owned.size() == 3 and player.weapons.current == revolver and player.weapons.reserve["revolver"] == rounds
+			and player.weapons.power[revolver] == 1.25, "weapons, ammunition and upgrade survive")
+	_check(player.abilities.owned.size() == 2, "abilities survive")
+	_check(level.circuit.energized and level.pressure.energized and (level.get_node("PumpDoor") as HingedDoor).is_open, "circuits and doors survive")
+	_check(not level.has_node("RevolverPickup") and not level.has_node("CollectorHall") and level.has_node("CollectorPump"), "taken items and dead enemies stay gone")
+	_check(level.get_node("Crate").global_position.distance_to(Vector3(5.0, 0.3, 8.0)) < 0.4, "moved props stay where they were")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
+
+	print("-- satchel")
+	var press := InputEventAction.new()
+	press.action = "inventory"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(get_tree().paused, "tab opens the satchel")
+	Input.parse_input_event(press.duplicate())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(not get_tree().paused, "tab closes it again")
+	await _restart()
+	_busy = false
+
+
+## Walks the ring the short way round, following its curve.
+func _round(from: float, to: float, radius := 8.95) -> bool:
+	var ok := true
+	var steps := maxi(ceili(absf(to - from) / 15.0), 1)
+	for i in steps + 1:
+		ok = ok and await _walk_to(_ring(lerpf(from, to, float(i) / steps), radius), 8.0, 0.45)
+	return ok
+
+
+func _angle() -> float:
+	return fposmod(rad_to_deg(atan2(player.global_position.x, player.global_position.z + 20.0)), 360.0)
+
+
+## Hunts down the named enemies: walks towards the nearest one and shoots whatever comes into view.
+func _clear_ring(names: Array, seconds: float) -> bool:
+	var deadline := int(seconds * 60.0)
+	var spent := 0
+	while spent < deadline:
+		var alive := names.map(_enemy).filter(func(e: Enemy) -> bool: return not e.health.is_dead())
+		if alive.is_empty():
+			return true
+		if player.is_dead():
+			await _ticks(260)
+			spent += 260
+			continue
+		if player.weapons.magazines[player.weapons.current] + player.weapons.reserve.get(player.weapons.current.ammo_type, 0) == 0:
+			for w in player.weapons.owned:
+				if player.weapons.magazines[w] + player.weapons.reserve.get(w.ammo_type, 0) > 0:
+					player.weapons.equip(w)
+			await _ticks(40)
+		var start := Engine.get_physics_frames()
+		if not await _fight(alive.map(func(e: Enemy) -> String: return String(e.name)), 4.0, true):
+			var goal: Vector3 = alive[0].global_position
+			if player.global_position.z > -10.0:
+				await _walk_to(Vector3(0, 0, -7.6), 3.0)
+				await _walk_to(Vector3(0, 0, -10.8), 3.0)
+			if goal.z < -9.0:
+				var there := fposmod(rad_to_deg(atan2(goal.x, goal.z + 20.0)), 360.0)
+				var turn := wrapf(there - _angle(), -180.0, 180.0)
+				await _walk_to(_ring(_angle() + clampf(turn, -18.0, 18.0), 8.95), 2.0, 0.45)
+		spent += Engine.get_physics_frames() - start
+	return false
+
+
+func _silo() -> void:
+	print("-- silo")
+	await _ticks(60)
+	_check(level.alarm.energized, "the lights wake the first wave")
+	_check(await _clear_ring(["WeigherA", "WeigherB", "CollectorSilo"], 200.0), "beats the first silo wave (health left: %.0f)" % player.health.current)
+	if player.global_position.z > -10.0:
+		await _walk_to(Vector3(0, 0, player.global_position.z), 3.0)
+		await _walk_to(Vector3(0, 0, -10.8), 3.0)
+	var a := _angle()
+	_check(await _round(a, 180.0) and absf(player.global_position.y) < 0.1, "walks round the rocket")
+	await _use(_ring(180.0, 10.5) + Vector3.UP * 1.1, 75)
+	_check(player.abilities.current is FireAbility, "opens the fire vessel")
+	await _round(180.0, 270.0)
+	await _ticks(60)
+	_aim(Vector3(-11.5, 1.2, -20))
+	await _ticks(4)
+	await _tap("cast")
+	await _ticks(160)
+	_check(not level.has_node("Ice"), "fire melts the ice")
+	var ok := await _walk_to(Vector3(-12.2, 0, -20)) and await _walk_to(Vector3(-15.2, 0, -20.0)) and await _walk_to(Vector3(-15.9, 0, -17.6))
+	_check(ok, "enters the control room")
+	await _use(Vector3(-16.0, 1.0, -16.45), 75)
+	_check(player.abilities.current is TelekinesisAbility, "opens the vessel in the control room")
+	await _walk_to(Vector3(-15.0, 0, -22.4))
+	await _use(Vector3(-14.1, 1.04, -23.3))
+	_check(player.weapons.owned.size() == 3, "takes the flare gun")
+	await _walk_to(Vector3(-15.0, 0, -20.0))
+	await _walk_to(Vector3(-12.2, 0, -20))
+	await _round(270.0, 235.0)
+	var fuse := level.get_node("Fuse") as Carryable
+	_aim(fuse.global_position)
+	await _ticks(4)
+	await _tap("cast")
+	await _ticks(80)
+	_check(fuse.global_position.distance_to(player.global_position) < 3.4, "telekinesis brings the fuse across the shaft")
+	for step in range(235, 65, -10):
+		await _walk_to(_ring(step, 8.95), 5.0, 0.45)
+		if is_instance_valid(fuse) and player.abilities.current.get("held") != fuse:
+			print("      lost the fuse at %d: %v" % [step, fuse.global_position])
+			break
+	_aim(_ring(74.0, 10.3) + Vector3.UP * 1.25)
+	await _ticks(60)
+	if is_instance_valid(fuse) and not level.launch.energized:
+		await _tap("cast")
+		await _ticks(30)
+	_check(level.launch.energized, "the fuse closes the bridge circuit")
+	_check(await _clear_ring(["LaunchA", "LaunchB", "LaunchC"], 200.0), "beats the second wave (health left: %.0f)" % player.health.current)
+	await _ticks(300)
+	a = _angle()
+	await _round(a if a < 270.0 else a - 360.0, 90.0)
+	_check(await _walk_to(Vector3(3.9, 0, -20), 6.0), "walks across the bridge")
+	var title := [false]
+	Events.title_requested.connect(func(_a: String, _b: String) -> void: title[0] = true, CONNECT_ONE_SHOT)
+	await _use(Vector3(2.66, 1.05, -20), 75)
+	_check(title[0], "reaches the rocket hatch")

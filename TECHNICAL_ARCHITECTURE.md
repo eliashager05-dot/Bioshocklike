@@ -37,11 +37,11 @@ berechnet und in `Skeleton3D` schreibt. Prüfpunkt: Meilenstein 5.
 ## Aufbau
 
 ```
-core/         Autoloads: Events, Settings, Sfx, Fx (Effekte). Dazu Stairs, MaterialLibrary, LightningArc
-combat/       Damage, Health, Hitbox, Reactive, ConductiveWater
+core/         Autoloads: Events, Settings, Sfx, Fx (Effekte), SaveGame. Dazu Stairs, MaterialLibrary, LightningArc
+combat/       Damage, Health, Hitbox, Reactive, ConductiveWater, Projectile, Explosion, Burning, Volatile
 weapons/      WeaponData (Werte) und WeaponRig (Schuss, Nachladen, Bewegung in der Hand)
-abilities/    Ability (Basis), ShockAbility, AbilityUser (linke Hand, Residuum)
-ai/           Enemy, Senses, EnemyData, states/
+abilities/    Ability (Basis), ShockAbility, FireAbility, TelekinesisAbility, AbilityUser (linke Hand, Residuum)
+ai/           Enemy, Senses, EnemyData, CoverFinder, states/
 player/       Player (Körper), PlayerView (Kamera), Interactor (Benutzen/Tragen), Footsteps
 interaction/  Interactable-Komponente und konkrete Objekte (Tür, Hebel, Schleuse, Dokument, Aufnahme ...)
 world/        PowerCircuit und Verbraucher, RoomZone, Levelskript, Einstiegsszene
@@ -74,13 +74,14 @@ tests/        Automatischer Spieldurchlauf und Bildaufnahmen
 
 ### Physik-Ebenen
 
-1 Welt, 2 Spieler, 3 bewegliche Objekte, 4 nur Interaktion, 5 Zonen, 6 Trefferzonen und Wasser, 7 Gegner
+1 Welt, 2 Spieler, 3 bewegliche Objekte, 4 nur Interaktion, 5 Zonen, 6 Trefferzonen und Wasser, 7 Gegner, 8 Geländer (hält Körper auf, aber keine Geschosse und
+keine geworfenen Gegenstände)
 
 ## Kampf
 
 - **Ein Weg für allen Schaden:** `Damage.apply_to(ziel)` erreicht Trefferzonen, `Health`, `Reactive` und Physikobjekte.
 - **`Reactive`** macht Weltobjekte empfindlich für Schadensarten. Relais und Wasser kennen die Fähigkeit nicht.
-- **Neue Waffe:** `WeaponData` in `data/weapons` anlegen und Modell zuweisen. Projektile brauchen noch ein eigenes Schussmodul.
+- **Neue Waffe:** `WeaponData` in `data/weapons` anlegen und Modell zuweisen. Ist `projectile` gesetzt, fliegt ein Geschoss, sonst zählt der Strahl.
 - **Neue Fähigkeit:** von `Ability` ableiten, `execute()` schreiben, `.tres` anlegen. `AbilityUser` und HUD bleiben unverändert.
 - **Gegner:** `Enemy` ist Körper und Zustandsautomat. Jeder Zustand ist eine Klasse in `ai/states`, `tick()` liefert den nächsten
   Zustand. `Senses` ist getrennt: Sicht baut Aufmerksamkeit auf (Ducken bremst, Lampe beschleunigt), Geräusche kommen
@@ -90,10 +91,17 @@ tests/        Automatischer Spieldurchlauf und Bildaufnahmen
 - **Waffen in der Hand** nutzen ein eigenes Sichtfeld und eine gestauchte Tiefe, damit sie nicht in Wände ragen.
 - **Modelle:** Blender-Materialien sind nur Namen. `MaterialLibrary` ersetzt sie durch `assets/materials/model/<name>.tres`.
 
-## Geplant (Meilenstein 3)
+- **Fernkampf:** Hat `EnemyData` ein `projectile`, ersetzen `SkirmishState` und `ShootState` das Verfolgen und Schlagen.
+  `CoverFinder` prüft Punkte auf dem Navigationsnetz darauf, ob der Spieler sie sieht.
+- **Explosionen** fragen lebende Ziele und Welt getrennt ab, weil die vielen Wandformen sonst das Trefferlimit füllen.
 
-- Schussmodule für Projektile, Waffenwechsel mit Waffenrad, Aufrüstungen als Ressourcen
-- Speichern: Zustand der Stromkreise, Gegner, Aufsammelobjekte und des Spielers
+## Speichern
+
+- `SaveGame` sichert jeden Levelknoten mit `save_state()` unter seinem Pfad, dazu den Spieler. Neue Objekte brauchen nur
+  `save_state()` und `load_state()`.
+- Fehlt ein Knoten im Speicherstand, wurde er genommen, zerstört oder besiegt und wird beim Laden entfernt.
+- Geladen wird, bevor das Level in den Baum kommt. `load_state()` setzt nur Variablen, das Aussehen entsteht in `_ready()`.
+- Werden Knoten im Level umbenannt, passt ein alter Speicherstand nicht mehr. Dann `SaveGame.VERSION` erhöhen.
 
 ## Risiken
 

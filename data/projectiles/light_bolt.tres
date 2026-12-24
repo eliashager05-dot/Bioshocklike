@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ProjectileData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://combat/projectile_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+speed = 17.0
+gravity = 0.0
+color = Color(1, 0.72, 0.3, 1)
+size = 0.075
+damage = 16.0
+damage_type = 0
+impact_sound = "bolt_hit"

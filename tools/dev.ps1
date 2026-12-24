@@ -13,6 +13,7 @@ switch ($Task) {
     "models"  {
         $blender = if ($env:BLENDER) { $env:BLENDER } else { "blender" }
         foreach ($s in "viewmodels", "collector") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }
+        & $blender -b --factory-startup -P tools/blender/collector.py -- assets/models --weigher
         & $godot --headless --path . --import
     }
     "pack"    { & $godot --headless --path . --export-pack "Windows Desktop" build/vesperine.pck }

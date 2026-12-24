@@ -15,11 +15,7 @@ func execute(caster: Player, hand: Vector3) -> bool:
 	var camera := caster.view.camera
 	var from := camera.global_position
 	var direction := caster.view.forward()
-	var hit := _ray(caster, from, from + direction * range_m)
-	if hit.is_empty() or Health.of(hit.collider) == null and Reactive.of(hit.collider) == null:
-		var assisted := _assist(caster, from, direction)
-		if not assisted.is_empty():
-			hit = assisted
+	var hit := find_target(caster, range_m, aim_assist_degrees)
 	Sfx.play_at("shock_cast", hand, 0.0)
 	if hit.is_empty():
 		Fx.arc(hand, from + direction * 5.0 + Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5))
@@ -61,23 +57,3 @@ func _chain(caster: Player, first: Health, start: Vector3) -> void:
 		struck.append(Health.of(best))
 		position = next
 
-
-func _assist(caster: Player, from: Vector3, direction: Vector3) -> Dictionary:
-	var best := {}
-	var best_angle := deg_to_rad(aim_assist_degrees)
-	for enemy: Node3D in caster.get_tree().get_nodes_in_group("enemies"):
-		var to := enemy.global_position + Vector3.UP * 1.25 - from
-		var angle := direction.angle_to(to)
-		if Health.of(enemy).is_dead() or to.length() > range_m or angle > best_angle:
-			continue
-		var hit := _ray(caster, from, from + to * 1.05)
-		if not hit.is_empty() and Health.of(hit.collider) == Health.of(enemy):
-			best = hit
-			best_angle = angle
-	return best
-
-
-func _ray(caster: Player, from: Vector3, to: Vector3) -> Dictionary:
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1 | 4 | Hitbox.LAYER, [caster.get_rid()])
-	query.collide_with_areas = true
-	return caster.get_world_3d().direct_space_state.intersect_ray(query)

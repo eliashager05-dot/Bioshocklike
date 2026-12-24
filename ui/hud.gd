@@ -35,6 +35,12 @@ var _marker: Control
 var _marker_tween: Tween
 var _hurt: ColorRect
 var _death: Label
+var _start: Control
+var _saved: Label
+var _weapon_name: Label
+var _satchel: Control
+var _satchel_list: VBoxContainer
+var _satchel_notes: Label
 
 
 func _ready() -> void:
@@ -44,6 +50,7 @@ func _ready() -> void:
 	_build_combat()
 	_build_reader()
 	_build_menu()
+	_build_satchel()
 	_connect_events()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -51,21 +58,28 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _menu and not _menu.visible \
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _menu and not _menu.visible and not _satchel.visible and not (_start and _start.visible) \
 			and not OS.has_feature("no_autopause") and not get_tree().has_meta("automation"):
 		_set_menu(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
+		if _start and _start.visible:
+			return
 		if _reader.visible:
 			_close_reader()
+		elif _satchel.visible:
+			_toggle_satchel()
 		else:
 			_set_menu(not _menu.visible)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact") and _reader.visible \
 			and Engine.get_process_frames() > _opened_frame + 5:
 		_close_reader()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("inventory") and not _reader.visible and not _menu.visible and not (_start and _start.visible):
+		_toggle_satchel()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_overlay"):
 		_debug.visible = not _debug.visible
@@ -233,6 +247,14 @@ func _build_combat() -> void:
 	_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ammo.visible = false
 	_place(_ammo, Vector2(1, 1), Rect2(-364, -124, 300, 64))
+	_weapon_name = _label(18, Color("f0e6d2", 0.75), false)
+	_weapon_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_place(_weapon_name, Vector2(1, 1), Rect2(-464, -66, 400, 26))
+	_saved = _label(18, BRASS, false)
+	_saved.text = "Gespeichert"
+	_saved.modulate.a = 0.0
+	_saved.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_place(_saved, Vector2(1, 0), Rect2(-264, 28, 200, 26))
 	_marker = Control.new()
 	_marker.modulate.a = 0.0
 	_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -274,10 +296,17 @@ func _connect_combat() -> void:
 		create_tween().tween_property(_health_bar, "value", now / most, 0.2)
 		(_hurt.material as ShaderMaterial).set_shader_parameter("low", 1.0 - smoothstep(0.1, 0.45, now / most)))
 	Events.energy_changed.connect(func(now: float, most: float) -> void: _energy_bar.value = now / most)
-	Events.ability_learned.connect(func(ability: Ability) -> void:
+	Events.ability_changed.connect(func(ability: Ability) -> void:
 		_vitals.modulate.a = 1.0
 		_energy_bar.visible = true
-		_ability_name.text = ability.title)
+		_ability_name.text = ability.title
+		((_energy_bar.get_theme_stylebox("fill")) as StyleBoxFlat).bg_color = ability.color)
+	Events.weapon_changed.connect(func(title: String) -> void: _weapon_name.text = title)
+	Events.saved.connect(func() -> void:
+		var tween := create_tween()
+		tween.tween_property(_saved, "modulate:a", 0.8, 0.3)
+		tween.tween_interval(1.6)
+		tween.tween_property(_saved, "modulate:a", 0.0, 0.8))
 	Events.ammo_changed.connect(func(loaded: int, reserve: int) -> void:
 		_vitals.modulate.a = 1.0
 		_ammo.visible = true
@@ -359,14 +388,96 @@ func _build_menu() -> void:
 	_toggle(box, "Y-Achse umkehren", "invert_y")
 	_toggle(box, "Vollbild", "fullscreen")
 	_button(box, "Weiter", func() -> void: _set_menu(false))
+	_button(box, "Letzten Speicherstand laden", _load_save)
 	_button(box, "Spiel beenden", func() -> void:
 		Settings.save()
 		get_tree().quit())
 	var help := _label(18, Color(1, 1, 1, 0.65), true)
 	help.text = "WASD Bewegen   Umschalt Sprinten   Strg/C Ducken   Leertaste Springen\n" \
-			+ "E Benutzen   F Lampe   F3 Leistungsanzeige\n" \
-			+ "Linksklick Schießen   R Nachladen   Rechtsklick oder Q Fähigkeit"
+			+ "E Benutzen   F Lampe   Tab Tasche   F3 Leistungsanzeige\n" \
+			+ "Linksklick Schießen   R Nachladen   1 bis 3 oder Mausrad Waffe\n" \
+			+ "Rechtsklick Fähigkeit   Q nächste Fähigkeit"
 	box.add_child(help)
+
+
+func _build_satchel() -> void:
+	_satchel = _dimmed(0.72)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	box.custom_minimum_size.x = 760
+	(_satchel.get_child(0) as CenterContainer).add_child(box)
+	var heading := _label(46, BRASS, true)
+	heading.text = "TASCHE"
+	box.add_child(heading)
+	_satchel_list = VBoxContainer.new()
+	_satchel_list.add_theme_constant_override("separation", 10)
+	box.add_child(_satchel_list)
+	_satchel_notes = _label(20, Color("f0e6d2", 0.85), true)
+	box.add_child(_satchel_notes)
+
+
+## Everything the player owns. Clicking a line puts it in the hand.
+func _toggle_satchel() -> void:
+	var open := not _satchel.visible
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if open and (player == null or player.is_dead()):
+		return
+	_satchel.visible = open
+	get_tree().paused = open
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	if not open:
+		return
+	for child in _satchel_list.get_children():
+		child.free()
+	var rig := player.weapons
+	for weapon in rig.owned:
+		var bonus: float = rig.power.get(weapon, 1.0)
+		_button(_satchel_list, "%s%s      %d geladen, %d %s%s" % ["> " if weapon == rig.current else "", weapon.title, rig.magazines[weapon],
+				rig.reserve.get(weapon.ammo_type, 0), WeaponRig.AMMO_NAMES[weapon.ammo_type],
+				"      +%d %% Schaden" % roundi((bonus - 1.0) * 100.0) if bonus > 1.0 else ""], func() -> void:
+			_toggle_satchel()
+			rig.equip(weapon))
+	for ability in player.abilities.owned:
+		_button(_satchel_list, "%s%s      %d Residuum\n%s" % ["> " if ability == player.abilities.current else "", ability.title, ability.cost, ability.description],
+				func() -> void:
+			_toggle_satchel()
+			player.abilities.select(ability))
+	_satchel_notes.text = "Leben %d von %d      Residuum %d von %d" % [player.health.current, player.health.maximum,
+			player.abilities.energy, player.abilities.maximum]
+	if rig.owned.is_empty() and player.abilities.owned.is_empty():
+		_satchel_notes.text += "\nNoch trägst du nur dein eigenes Gewicht."
+
+
+func show_start_menu() -> void:
+	_start = _dimmed(0.35)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size.x = 420
+	(_start.get_child(0) as CenterContainer).add_child(box)
+	var heading := _label(92, BRASS, true)
+	heading.text = "VESPERINE"
+	box.add_child(heading)
+	if SaveGame.exists():
+		_button(box, "Fortsetzen", _load_save)
+	_button(box, "Neues Spiel", func() -> void:
+		_start.visible = false
+		_set_menu(false)
+		_fade.color.a = 1.0
+		create_tween().tween_property(_fade, "color:a", 0.0, 3.0))
+	_button(box, "Beenden", func() -> void: get_tree().quit())
+	_start.visible = true
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _load_save() -> void:
+	if not SaveGame.exists():
+		_show_notice("Es gibt noch keinen Speicherstand.")
+		return
+	get_tree().paused = false
+	get_tree().set_meta("load_save", true)
+	get_tree().reload_current_scene()
 
 
 func _dimmed(alpha: float) -> Control:

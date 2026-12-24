@@ -25,6 +25,13 @@ extends Resource
 @export var attack_seconds := 1.13
 @export var attack_pause := 0.9
 @export var wait_distance := 4.2  ## Kept while another enemy attacks.
+@export_group("Ranged")
+@export var projectile: ProjectileData  ## If set, the enemy keeps its distance and shoots.
+@export var aim_seconds := 0.85  ## Visible warning before each shot.
+@export var shots_per_cover := 2
+@export var cover_seconds := 2.4
+@export var comfort_min := 6.0
+@export var comfort_max := 15.0
 @export_group("Lines")
 @export var lines_notice: PackedStringArray = []
 @export var lines_hear: PackedStringArray = []

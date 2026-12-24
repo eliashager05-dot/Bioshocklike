@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://weapons/weapon_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/flare_gun.glb" id="2"]
+[ext_resource type="Resource" path="res://data/projectiles/flare.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+title = "Leuchtpistole"
+model = ExtResource("2")
+projectile = ExtResource("3")
+fire_interval = 0.45
+recoil = Vector2(3.5, 0.6)
+loudness = 26.0
+kick = 14.0
+ammo_type = "flares"
+magazine = 1
+reload_seconds = 1.5
+muzzle_offset = Vector3(0, 0.036, -0.22)
+fire_sound = "flare_fire"
+open_sound = "break_open"
+close_sound = "break_close"
