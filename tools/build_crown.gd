@@ -497,7 +497,7 @@ func _people() -> void:
 	# She carries her own little light: this is the face the whole journey leads to.
 	var candle := _add(OmniLight3D.new(), "Candle", Transform3D(Basis.IDENTITY, Vector3(0.55, 1.95, -0.95)), crown.marenholt) as OmniLight3D
 	candle.light_color = Color(1.0, 0.72, 0.45)
-	candle.light_energy = 0.9
+	candle.light_energy = 1.7
 	candle.omni_range = 2.6
 	candle.light_size = 0.12
 	# Those whose memories were given back wait in the foyer, each with something to give.

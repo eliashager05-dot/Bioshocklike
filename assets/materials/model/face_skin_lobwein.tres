@@ -5,6 +5,7 @@
 [resource]
 resource_name = "face_skin_lobwein"
 vertex_color_use_as_albedo = true
+albedo_color = Color(0.74, 0.74, 0.74, 1)
 albedo_texture = ExtResource("1_hqvt0")
 metallic_specular = 0.42
 roughness = 0.52

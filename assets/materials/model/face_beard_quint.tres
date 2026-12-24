@@ -2,5 +2,5 @@
 
 [resource]
 resource_name = "face_beard_quint"
-albedo_color = Color(0.5891244, 0.5648038, 0.53906786, 1)
+albedo_color = Color(0.5164954, 0.4951731, 0.47260997, 1)
 roughness = 0.6
