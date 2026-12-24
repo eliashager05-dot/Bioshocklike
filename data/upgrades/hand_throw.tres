@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "hand_throw"
+order = 22
+title = "Hand: harter Wurf"
+description = "Wirft kräftiger"
+target = "res://data/abilities/telekinesis.tres"
+property = "throw_speed"
+step = 5.0
+costs = Array[int]([4, 7])

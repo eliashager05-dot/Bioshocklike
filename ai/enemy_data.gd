@@ -2,9 +2,20 @@ class_name EnemyData
 extends Resource
 ## Numbers and lines of one enemy archetype.
 
+enum Style { BRAWLER, GUNNER, LEAPER, BRUTE }
+
 @export var title := ""
+@export var style := Style.BRAWLER  ## Which set of states it fights with.
 @export var model: PackedScene
 @export var health := 110.0
+@export var body_scale := 1.0
+@export var girth := 1.0  ## Widens hitboxes and body.
+@export var vessel_at := Vector3(0, 1.3, 0.3)  ## Weak point on the back.
+@export var vessel_size := Vector3(0.2, 0.42, 0.2)
+@export var gravity := 17.0
+@export var front_armour := 1.0  ## Factor for hits that come from the front.
+@export var stun_resistance := 0.0  ## 0 = none, 1 = cannot be stunned.
+@export var fragments := 0  ## Memory shards on the body.
 @export_group("Movement")
 @export var walk_speed := 1.15
 @export var search_speed := 1.7
@@ -25,6 +36,12 @@ extends Resource
 @export var attack_seconds := 1.13
 @export var attack_pause := 0.9
 @export var wait_distance := 4.2  ## Kept while another enemy attacks.
+@export_group("Special")
+@export var leap_range := 9.0
+@export var leap_seconds := 0.75  ## Time in the air.
+@export var charge_speed := 8.5
+@export var slam_radius := 5.0
+@export var warn_seconds := 0.7  ## Visible warning before a leap, charge or slam.
 @export_group("Ranged")
 @export var projectile: ProjectileData  ## If set, the enemy keeps its distance and shoots.
 @export var aim_seconds := 0.85  ## Visible warning before each shot.
@@ -33,6 +50,8 @@ extends Resource
 @export var comfort_min := 6.0
 @export var comfort_max := 15.0
 @export_group("Lines")
+@export var voice := "collector"  ## Prefix of the sounds _voice, _hurt, _death, _step.
+@export var voice_pitch := 1.0
 @export var lines_notice: PackedStringArray = []
 @export var lines_hear: PackedStringArray = []
 @export var lines_lost: PackedStringArray = []

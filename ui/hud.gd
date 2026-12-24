@@ -45,6 +45,19 @@ var _weapon_name: Label
 var _satchel: Control
 var _satchel_list: VBoxContainer
 var _satchel_notes: Label
+var _workshop: Control
+var _workshop_list: VBoxContainer
+var _workshop_purse: Label
+var _choice: Control
+var _choice_title: Label
+var _choice_text: Label
+var _choice_list: VBoxContainer
+var _purse: Label
+var _purse_tween: Tween
+var _boss_box: Control
+var _boss_bar: ProgressBar
+var _boss_name: Label
+var _boss: Enemy
 
 
 func _ready() -> void:
@@ -55,6 +68,8 @@ func _ready() -> void:
 	_build_reader()
 	_build_menu()
 	_build_satchel()
+	_build_workshop()
+	_build_choice()
 	_connect_events()
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -62,19 +77,21 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _menu and not _menu.visible and not _satchel.visible and not (_start and _start.visible) \
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _menu and not _menu.visible and not _is_paused_by_window() and not (_start and _start.visible) \
 			and not OS.has_feature("no_autopause") and not get_tree().has_meta("automation"):
 		_set_menu(true)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		if _start and _start.visible:
+		if (_start and _start.visible) or _choice.visible:
 			return
 		if _reader.visible:
 			_close_reader()
 		elif _satchel.visible:
 			_toggle_satchel()
+		elif _workshop.visible:
+			_show_window(_workshop, false)
 		else:
 			_set_menu(not _menu.visible)
 		get_viewport().set_input_as_handled()
@@ -82,14 +99,32 @@ func _unhandled_input(event: InputEvent) -> void:
 			and Engine.get_process_frames() > _opened_frame + 5:
 		_close_reader()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("inventory") and not _reader.visible and not _menu.visible and not (_start and _start.visible):
+	elif event.is_action_pressed("inventory") and not _reader.visible and not _menu.visible and not _workshop.visible and not _choice.visible \
+			and not (_start and _start.visible):
 		_toggle_satchel()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("debug_overlay"):
 		_debug.visible = not _debug.visible
 
 
+func _is_paused_by_window() -> bool:
+	return _satchel.visible or _workshop.visible or _choice.visible
+
+
+## Opens or closes a window that stops the game.
+func _show_window(window: Control, open: bool) -> void:
+	window.visible = open
+	get_tree().paused = open
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+
+
 func _process(_delta: float) -> void:
+	if _boss_box.visible:
+		var here := is_instance_valid(_boss) and not _boss.is_dead()
+		_boss_box.visible = here
+		if here:
+			_boss_bar.value = _boss.health.current / _boss.health.maximum
 	if _debug.visible:
 		var player := get_tree().get_first_node_in_group("player") as Player
 		_debug.text = "%d FPS   %.1f m/s   %v" % [Engine.get_frames_per_second(),
@@ -111,6 +146,10 @@ func _connect_events() -> void:
 	Events.objective_changed.connect(_show_objective)
 	Events.fade_requested.connect(func(darkness: float, seconds: float) -> void:
 		create_tween().tween_property(_fade, "color:a", darkness, seconds))
+	Events.fragments_changed.connect(_on_fragments)
+	Events.workshop_opened.connect(_open_workshop)
+	Events.choice_requested.connect(_ask)
+	Events.boss_appeared.connect(_on_boss)
 	_connect_combat()
 
 
@@ -304,6 +343,14 @@ func _build_combat() -> void:
 	_marker.draw.connect(func() -> void:
 		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			_marker.draw_line(d * 7.0, d * 14.0, Color.WHITE, 2.0, true))
+	_boss_box = Control.new()
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss_box.visible = false
+	_place(_boss_box, Vector2(0.5, 0), Rect2(-330, 54, 660, 60))
+	_boss_name = _label(24, Color("f0e6d2"), true)
+	_boss_name.size = Vector2(660, 30)
+	_boss_box.add_child(_boss_name)
+	_boss_bar = _bar(_boss_box, 38.0, 660.0, Color("c9762f"))
 	_death = _label(54, Color("d9c9a3"), true)
 	_death.text = "Noch nicht vergessen."
 	_death.modulate.a = 0.0
@@ -426,7 +473,12 @@ func _build_menu() -> void:
 	_slider(box, "Sichtfeld", "fov", 60.0, 100.0, 1.0)
 	_slider(box, "Kopfbewegung", "head_bob", 0.0, 1.0, 0.05)
 	_slider(box, "Kameraerschütterung", "camera_shake", 0.0, 1.0, 0.05)
-	_slider(box, "Lautstärke", "master_volume", 0.0, 1.0, 0.05)
+	_slider(box, "Gesamtlautstärke", "master_volume", 0.0, 1.0, 0.05)
+	_slider(box, "Musik", "music_volume", 0.0, 1.0, 0.05)
+	_slider(box, "Umgebung", "ambience_volume", 0.0, 1.0, 0.05)
+	_slider(box, "Effekte", "effects_volume", 0.0, 1.0, 0.05)
+	_slider(box, "Stimmen", "voice_volume", 0.0, 1.0, 0.05)
+	_difficulty(box)
 	_toggle(box, "Y-Achse umkehren", "invert_y")
 	_toggle(box, "Vollbild", "fullscreen")
 	_button(box, "Weiter", func() -> void: _set_menu(false))
@@ -436,9 +488,9 @@ func _build_menu() -> void:
 		get_tree().quit())
 	var help := _label(18, Color(1, 1, 1, 0.65), true)
 	help.text = "WASD Bewegen   Umschalt Sprinten   Strg/C Ducken   Leertaste Springen\n" \
-			+ "E Benutzen   F Lampe   Tab Tasche   F3 Leistungsanzeige\n" \
+			+ "E Benutzen   F Lampe   F3 Leistungsanzeige\n" \
 			+ "Linksklick Schießen   R Nachladen   1 bis 3 oder Mausrad Waffe\n" \
-			+ "Rechtsklick Fähigkeit   Q nächste Fähigkeit"
+			+ "Rechtsklick Fähigkeit   Q nächste Fähigkeit   Tab Tasche und Splitter"
 	box.add_child(help)
 
 
@@ -464,10 +516,7 @@ func _toggle_satchel() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Player
 	if open and (player == null or player.is_dead()):
 		return
-	_satchel.visible = open
-	get_tree().paused = open
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	_show_window(_satchel, open)
 	if not open:
 		return
 	for child in _satchel_list.get_children():
@@ -489,8 +538,8 @@ func _toggle_satchel() -> void:
 		var goal := _label(24, BRASS, true)
 		goal.text = _goal
 		_satchel_list.add_child(goal)
-	_satchel_notes.text = "Leben %d von %d      Residuum %d von %d" % [player.health.current, player.health.maximum,
-			player.abilities.energy, player.abilities.maximum]
+	_satchel_notes.text = "Leben %d von %d      Residuum %d von %d      Splitter %d" % [player.health.current, player.health.maximum,
+			player.abilities.energy, player.abilities.maximum, player.progress.fragments]
 	if rig.owned.is_empty() and player.abilities.owned.is_empty():
 		_satchel_notes.text += "\nNoch trägst du nur dein eigenes Gewicht."
 
@@ -511,6 +560,7 @@ func show_start_menu() -> void:
 		_set_menu(false)
 		_fade.color.a = 1.0
 		create_tween().tween_property(_fade, "color:a", 0.0, 3.0))
+	_difficulty(box)
 	_button(box, "Beenden", func() -> void: get_tree().quit())
 	_start.visible = true
 	get_tree().paused = true
@@ -606,3 +656,120 @@ func _button(box: VBoxContainer, text: String, action: Callable) -> void:
 	button.add_theme_font_size_override("font_size", 26)
 	button.pressed.connect(action)
 	box.add_child(button)
+
+
+# --- difficulty, melting scale, decisions, boss ---------------------------------------------------
+
+func _difficulty(box: VBoxContainer) -> void:
+	var row := _row(box, "Schwierigkeit")
+	var options := OptionButton.new()
+	options.add_theme_font_override("font", _serif)
+	options.add_theme_font_size_override("font_size", 22)
+	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for level in Settings.LEVELS:
+		options.add_item(level.title)
+	options.selected = Settings.difficulty
+	options.item_selected.connect(func(index: int) -> void:
+		Settings.difficulty = index
+		Settings.save())
+	options.draw.connect(func() -> void: options.selected = Settings.difficulty)  # Both menus show the same value.
+	row.add_child(options)
+
+
+func _build_workshop() -> void:
+	_workshop = _dimmed(0.78)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	box.custom_minimum_size.x = 940
+	(_workshop.get_child(0) as CenterContainer).add_child(box)
+	var heading := _label(46, BRASS, true)
+	heading.text = "SCHMELZWAAGE"
+	box.add_child(heading)
+	_workshop_purse = _label(22, Color("f0e6d2"), true)
+	box.add_child(_workshop_purse)
+	_workshop_list = VBoxContainer.new()
+	_workshop_list.add_theme_constant_override("separation", 5)
+	box.add_child(_workshop_list)
+	_button(box, "Fertig", func() -> void:
+		_show_window(_workshop, false)
+		SaveGame.request())
+
+
+func _open_workshop() -> void:
+	_fill_workshop()
+	_show_window(_workshop, true)
+
+
+func _fill_workshop() -> void:
+	for child in _workshop_list.get_children():
+		_workshop_list.remove_child(child)
+		child.queue_free()
+	var player := get_tree().get_first_node_in_group("player") as Player
+	var progress := player.progress
+	_workshop_purse.text = "Splitter: %d. Was du einschmilzt, wird ein Teil von dir." % progress.fragments
+	for upgrade in progress.catalog:
+		if not progress.is_known(upgrade):
+			continue
+		var tier := progress.tier(upgrade)
+		var full := tier >= upgrade.costs.size()
+		var button := Button.new()
+		button.text = "%s   %s%s      %s      %s" % [upgrade.title, "●".repeat(tier), "○".repeat(upgrade.costs.size() - tier), upgrade.description,
+				"fertig" if full else "%d Splitter" % upgrade.costs[tier]]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.disabled = not progress.can_buy(upgrade)
+		button.add_theme_font_override("font", _serif)
+		button.add_theme_font_size_override("font_size", 21)
+		button.pressed.connect(func() -> void:
+			if progress.buy(upgrade):
+				Sfx.play_ui("vessel_open", -4.0)
+				_fill_workshop())
+		_workshop_list.add_child(button)
+
+
+func _build_choice() -> void:
+	_choice = _dimmed(0.78)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 20)
+	box.custom_minimum_size.x = 820
+	(_choice.get_child(0) as CenterContainer).add_child(box)
+	_choice_title = _label(42, BRASS, true)
+	_choice_text = _label(25, Color("f0e6d2"), true)
+	_choice_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_choice_text.custom_minimum_size.x = 820
+	_choice_list = VBoxContainer.new()
+	_choice_list.add_theme_constant_override("separation", 12)
+	for node: Control in [_choice_title, _choice_text, _choice_list]:
+		box.add_child(node)
+
+
+func _ask(title: String, text: String, options: PackedStringArray, answer: Callable) -> void:
+	_choice_title.text = title
+	_choice_text.text = text
+	for child in _choice_list.get_children():
+		_choice_list.remove_child(child)
+		child.queue_free()
+	for i in options.size():
+		_button(_choice_list, options[i], func() -> void:
+			_show_window(_choice, false)
+			answer.call(i))
+	_show_window(_choice, true)
+
+
+func _on_fragments(count: int) -> void:
+	if _purse == null:
+		_purse = _label(22, Color("9fd8c8"), false)
+		_place(_purse, Vector2(0, 1), Rect2(64, -156, 300, 30))
+		_purse.modulate.a = 0.0
+	_purse.text = "%d Splitter" % count
+	if _purse_tween:
+		_purse_tween.kill()
+	_purse_tween = create_tween()
+	_purse_tween.tween_property(_purse, "modulate:a", 1.0, 0.2)
+	_purse_tween.tween_interval(4.0)
+	_purse_tween.tween_property(_purse, "modulate:a", 0.0, 1.0)
+
+
+func _on_boss(enemy: Enemy) -> void:
+	_boss = enemy
+	_boss_name.text = enemy.data.title
+	_boss_box.visible = true

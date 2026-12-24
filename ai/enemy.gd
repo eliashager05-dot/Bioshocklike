@@ -10,7 +10,7 @@ extends CharacterBody3D
 @export var loot_type := "revolver"
 @export var loot_rounds := 4
 
-var target: Player
+var target: CharacterBody3D  ## The player, or another enemy once somebody's will has been borrowed.
 var senses: Senses
 var health: Health
 var state_name := &""
@@ -18,6 +18,8 @@ var dormant := false
 var stun_left := 0.0
 var stun_electric := false
 var shots_left := 0
+var charmed_left := 0.0  ## Seconds it still fights for the player.
+var leaping := false  ## In the air on purpose: no steering, no snapping to the floor.
 
 var _states: Dictionary[StringName, EnemyState] = {}
 var _state: EnemyState
@@ -34,6 +36,9 @@ var _next_flinch := 0.0
 var _clock := 0.0
 var _step := 0.0
 var _stuck := 0.0
+var _think := 0.0
+var _provoker: Enemy
+var _charm_halo: Node3D
 
 static var _attacker: Enemy
 static var _next_line := 0
@@ -67,10 +72,19 @@ func _ready() -> void:
 	for entry: Array in [[&"patrol", PatrolState.new()], [&"investigate", InvestigateState.new()], [&"chase", ChaseState.new()],
 			[&"attack", AttackState.new()], [&"stunned", StunnedState.new()]]:
 		_states[entry[0]] = entry[1]
-	if data.projectile:
-		_states[&"chase"] = SkirmishState.new()
-		_states[&"attack"] = ShootState.new()
-		shots_left = data.shots_per_cover
+	match data.style:
+		EnemyData.Style.GUNNER:
+			_states[&"chase"] = SkirmishState.new()
+			_states[&"attack"] = ShootState.new()
+			shots_left = data.shots_per_cover
+		EnemyData.Style.LEAPER:
+			_states[&"chase"] = CircleState.new()
+			_states[&"attack"] = LeapState.new()
+		EnemyData.Style.BRUTE:
+			_states[&"chase"] = BruteState.new()
+			_states[&"attack"] = SlamState.new()
+			_states[&"charge"] = ChargeState.new()
+	health.guard = _on_guard
 	for state: EnemyState in _states.values():
 		state.enemy = self
 	change_state(&"patrol")
@@ -89,23 +103,84 @@ func _physics_process(delta: float) -> void:
 	_clock += delta
 	if dormant or health.is_dead():
 		return
-	if target == null:
-		target = get_tree().get_first_node_in_group("player") as Player
+	_choose_target(delta)
 	_state.time += delta
 	var next := _state.tick(delta)
 	if next != &"":
 		change_state(next)
-	velocity.y = velocity.y - 17.0 * delta if not is_on_floor() else 0.0
-	if is_on_floor():
+	velocity.y = velocity.y - data.gravity * delta if leaping or not is_on_floor() else 0.0
+	if is_on_floor() and not leaping:
 		Stairs.step_up(self, Vector3(velocity.x, 0.0, velocity.z) * delta, 0.36)
 	move_and_slide()
 	_footsteps(delta)
 	_mood = move_toward(_mood, maxf(_mood_target, senses.awareness * 0.6), delta * 2.0)
-	_glow.emission = Color(1.0, 0.5, 0.15).lerp(Color(1.0, 0.12, 0.04), _mood)
+	_glow.emission = Color(0.25, 1.0, 0.6) if is_charmed() else Color(1.0, 0.5, 0.15).lerp(Color(1.0, 0.12, 0.04), _mood)
 	_glow.emission_energy_multiplier = 2.2 + 6.0 * _mood + 22.0 * _charge
 
 
 # --- used by states -----------------------------------------------------------------------------
+
+func is_dead() -> bool:
+	return health.is_dead()
+
+
+func eye_height() -> float:
+	return 1.7 * data.body_scale
+
+
+func is_charmed() -> bool:
+	return charmed_left > 0.0
+
+
+## Borrowed will: fights the others until the time is up.
+func charm(seconds: float) -> void:
+	charmed_left = seconds
+	target = null
+	_think = 0.0
+	if _attacker == self:
+		_attacker = null
+	if _charm_halo == null:
+		_charm_halo = Fx.halo()
+		_charm_halo.position.y = 1.5
+		add_child(_charm_halo)
+	change_state(&"patrol")
+
+
+func _choose_target(delta: float) -> void:
+	if is_charmed():
+		charmed_left -= delta
+		if charmed_left <= 0.0:
+			target = null
+			_charm_halo.queue_free()
+			_charm_halo = null
+			stun_left = 1.2
+			change_state(&"stunned")
+	if is_instance_valid(target) and target is Enemy and ((target as Enemy).is_dead() or (not is_charmed() and not (target as Enemy).is_charmed())):
+		target = null
+	_think -= delta
+	if is_instance_valid(target) and _think > 0.0:
+		return
+	_think = 0.5
+	var wish: CharacterBody3D = null
+	if is_charmed():
+		var best := 20.0
+		for other: Enemy in get_tree().get_nodes_in_group("enemies"):
+			var distance := other.global_position.distance_to(global_position)
+			if other != self and not other.dormant and not other.is_dead() and not other.is_charmed() and distance < best:
+				wish = other
+				best = distance
+		if wish:
+			senses.alert(wish.global_position)
+	else:
+		if is_instance_valid(_provoker) and _provoker.is_charmed() and not _provoker.is_dead():
+			wish = _provoker
+		else:
+			wish = get_tree().get_first_node_in_group("player") as Player
+	if wish != target:
+		target = wish
+		if wish is Enemy and not state_name in [&"chase", &"stunned"]:
+			change_state(&"chase")
+
 
 func change_state(next: StringName) -> void:
 	if _state:
@@ -117,7 +192,7 @@ func change_state(next: StringName) -> void:
 
 
 func is_hunting() -> bool:
-	return state_name in [&"chase", &"attack", &"stunned"]
+	return state_name in [&"chase", &"attack", &"charge", &"stunned"]
 
 
 func set_mood(value: float) -> void:
@@ -179,12 +254,14 @@ func say(lines: PackedStringArray) -> void:
 	if lines.is_empty() or Time.get_ticks_msec() < _next_line:
 		return
 	_next_line = Time.get_ticks_msec() + 4500
-	Sfx.play_at("collector_voice", global_position + Vector3.UP * 1.7, 0.0, 0.1)
+	Sfx.play_at(data.voice + "_voice", global_position + Vector3.UP * 1.7, 0.0, 0.1)
 	if target and global_position.distance_to(target.global_position) < 22.0:
 		Events.subtitle_requested.emit(data.speaker, lines[randi() % lines.size()], 3.0)
 
 
 func may_attack() -> bool:
+	if is_charmed() or target is Enemy:
+		return true
 	if not is_instance_valid(_attacker) or _attacker.health.is_dead() or not _attacker.is_hunting() \
 			or _attacker.stun_left > 0.0:
 		_attacker = self
@@ -196,13 +273,18 @@ func attack_ready() -> bool:
 
 
 func finish_attack() -> void:
-	_next_attack = _clock + data.attack_pause * randf_range(0.8, 1.4)
-	_attacker = null  # Let somebody else have a turn.
+	_next_attack = _clock + data.attack_pause * randf_range(0.8, 1.4) * Settings.rules().enemy_pause
+	if _attacker == self:
+		_attacker = null  # Let somebody else have a turn.
 
 
 # --- reactions ----------------------------------------------------------------------------------
 
 func _on_spotted() -> void:
+	if is_charmed():
+		if target:
+			change_state(&"chase")
+		return
 	if not is_hunting():
 		say(data.lines_notice)
 		change_state(&"chase")
@@ -212,7 +294,7 @@ func _on_spotted() -> void:
 
 
 func _on_heard(position: Vector3) -> void:
-	if health.is_dead() or dormant or is_hunting():
+	if health.is_dead() or dormant or is_hunting() or is_charmed():
 		return
 	senses.last_known = position
 	if state_name != &"investigate":
@@ -225,19 +307,37 @@ func _on_damaged(damage: Damage) -> void:
 		health.current = maxf(health.current - damage.amount * 0.5, 0.0)  # Shocked bodies take 50 % more.
 	if health.is_dead() or damage.over_time:
 		return
-	if damage.source is Player:
+	if is_instance_valid(damage.source) and damage.source is Player and not is_charmed():
 		senses.alert(damage.source.global_position)
+	elif is_instance_valid(damage.source) and damage.source is Enemy and not is_charmed():
+		_provoker = damage.source
+		_think = 0.0
+		senses.alert(damage.source.global_position)
+	if not is_hunting() and senses.awareness >= 1.0 and not is_charmed():
+		change_state(&"chase")
 	if Time.get_ticks_msec() - _last_cry > 120:
 		_last_cry = Time.get_ticks_msec()
-		Sfx.play_at("collector_hurt", global_position + Vector3.UP * 1.6, -3.0, 0.12)
-	if damage.stun > 0.0:
+		Sfx.play_at(data.voice + "_hurt", global_position + Vector3.UP * 1.6, -3.0, 0.12)
+	if state_name == &"charge" or leaping:
+		return  # Nothing stops it halfway.
+	if damage.stun * (1.0 - data.stun_resistance) > 0.15:
 		stun_electric = damage.type == Damage.Type.SHOCK
-		stun_left = maxf(stun_left, damage.stun)
+		stun_left = maxf(stun_left, damage.stun * (1.0 - data.stun_resistance))
 		change_state(&"stunned")
-	elif not stun_electric and (damage.critical or (state_name != &"attack" and _clock >= _next_flinch)):
+	elif not stun_electric and data.stun_resistance < 0.5 and (damage.critical or (state_name != &"attack" and _clock >= _next_flinch)):
 		_next_flinch = _clock + data.flinch_pause
 		stun_left = 0.42
 		change_state(&"stunned")
+
+
+## Armour: hits from the front count less, whatever they are made of.
+func _on_guard(damage: Damage) -> void:
+	if data.front_armour >= 1.0 or damage.over_time or damage.type == Damage.Type.FIRE or not is_instance_valid(damage.source):
+		return
+	var way := damage.source.global_position - global_position
+	way.y = 0.0
+	if state_name != &"stunned" and (-global_basis.z).angle_to(way) < deg_to_rad(75.0):
+		damage.amount *= data.front_armour
 
 
 func _on_died(_damage: Damage) -> void:
@@ -247,12 +347,16 @@ func _on_died(_damage: Damage) -> void:
 	velocity = Vector3.ZERO
 	collision_layer = 0
 	animate("death", 0.1, true)
-	Sfx.play_at("collector_death", global_position + Vector3.UP * 1.5, 0.0)
+	Sfx.play_at(data.voice + "_death", global_position + Vector3.UP * 1.5, 0.0)
 	Fx.vapour(global_position + Vector3.UP * 1.3, Vector3.UP, 60)
 	create_tween().tween_property(_glow, "emission_energy_multiplier", 0.0, 2.5)
 	for box in find_children("*", "Hitbox", true, false):
 		(box as Hitbox).collision_layer = 0
-	if loot_rounds > 0:
+	leaping = false
+	if _charm_halo:
+		_charm_halo.queue_free()
+		_charm_halo = null
+	if loot_rounds > 0 or data.fragments > 0:
 		_leave_loot()
 
 
@@ -294,13 +398,19 @@ func _leave_loot() -> void:
 	body.add_child(use)
 	add_child(body)
 	body.position = Vector3(0, 0.25, -0.75)
-	if target:
-		target.add_collision_exception_with(body)  # Bodies on the floor must never trap the player.
+	var visitor := get_tree().get_first_node_in_group("player") as Player
+	if visitor:
+		visitor.add_collision_exception_with(body)  # Bodies on the floor must never trap the player.
 	use.interacted.connect(func(actor: Node3D) -> void:
 		var player := actor as Player
 		if player:
-			player.weapons.add_ammo(loot_type, loot_rounds)
-			Events.notice_requested.emit("%d %s" % [loot_rounds, WeaponRig.AMMO_NAMES[loot_type]])
+			var found := PackedStringArray()
+			if loot_rounds > 0:
+				player.weapons.add_ammo(loot_type, Pickup.scaled(loot_rounds))
+				found.append("%d %s" % [Pickup.scaled(loot_rounds), WeaponRig.AMMO_NAMES[loot_type]])
+			if data.fragments > 0:
+				found.append("%d Splitter" % player.progress.gain(data.fragments))
+			Events.notice_requested.emit(", ".join(found))
 			Sfx.play_ui("pickup", -6.0)
 			body.queue_free())
 
@@ -310,12 +420,13 @@ func _leave_loot() -> void:
 func _build_body() -> void:
 	var shape := CollisionShape3D.new()
 	var body_shape := CylinderShape3D.new()
-	body_shape.radius = 0.34
-	body_shape.height = 1.85
+	body_shape.radius = 0.34 * sqrt(data.body_scale * data.girth)
+	body_shape.height = 1.85 * data.body_scale
 	shape.shape = body_shape
-	shape.position.y = 0.925
+	shape.position.y = 0.925 * data.body_scale
 	add_child(shape)
 	var model := data.model.instantiate()
+	model.scale = Vector3.ONE * data.body_scale
 	add_child(model)
 	MaterialLibrary.dress(model)
 	_anim = model.find_child("AnimationPlayer", true, false)
@@ -333,7 +444,7 @@ func _build_body() -> void:
 				instance.set_surface_override_material(i, _glow)
 	# Bone, centre in body space, size, multiplier, weak point.
 	for part: Array in [["chest", Vector3(0, 1.33, 0), Vector3(0.48, 0.48, 0.32), 1.0, false], ["head", Vector3(0, 1.79, 0), Vector3(0.26, 0.32, 0.28), 2.6, true],
-			["chest", Vector3(0, 1.3, 0.3), Vector3(0.2, 0.42, 0.2), 2.2, true], ["hips", Vector3(0, 0.98, 0), Vector3(0.42, 0.26, 0.32), 0.9, false],
+			["chest", data.vessel_at, data.vessel_size, 2.2, true], ["hips", Vector3(0, 0.98, 0), Vector3(0.42, 0.26, 0.32), 0.9, false],
 			["thigh.R", Vector3(0.1, 0.66, 0), Vector3(0.2, 0.5, 0.24), 0.7, false], ["thigh.L", Vector3(-0.1, 0.66, 0), Vector3(0.2, 0.5, 0.24), 0.7, false],
 			["shin.R", Vector3(0.11, 0.26, 0), Vector3(0.17, 0.5, 0.2), 0.6, false], ["shin.L", Vector3(-0.11, 0.26, 0), Vector3(0.17, 0.5, 0.2), 0.6, false]]:
 		var bone := skeleton.find_bone(part[0])
@@ -348,7 +459,7 @@ func _build_body() -> void:
 		box.weak_point = part[4]
 		var box_shape := CollisionShape3D.new()
 		box_shape.shape = BoxShape3D.new()
-		(box_shape.shape as BoxShape3D).size = part[2]
+		(box_shape.shape as BoxShape3D).size = part[2] if part[4] else part[2] * Vector3(data.girth, 1.0, data.girth)
 		box.add_child(box_shape)
 		attachment.add_child(box)
 		box.transform = skeleton.get_bone_global_rest(bone).affine_inverse() * Transform3D(Basis.IDENTITY, part[1])
@@ -359,7 +470,7 @@ func _footsteps(delta: float) -> void:
 	_step += speed * delta
 	if _step > (1.35 if speed > 2.6 else 0.72):
 		_step = 0.0
-		Sfx.play_at("collector_step", global_position, -4.0 if speed > 2.6 else -11.0, 0.12)
+		Sfx.play_at(data.voice + "_step", global_position, -4.0 if speed > 2.6 else -11.0, 0.12)
 
 
 ## Opens closed doors in the way and sidesteps when something else blocks the path.

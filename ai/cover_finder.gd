@@ -3,10 +3,10 @@ extends RefCounted
 ## Picks standing places on the navigation mesh, either hidden from the target or with a clear shot.
 
 
-static func find(enemy: Enemy, target: Player, hidden: bool) -> Vector3:
+static func find(enemy: Enemy, target: CharacterBody3D, hidden: bool) -> Vector3:
 	var map := enemy.get_world_3d().navigation_map
 	var space := enemy.get_world_3d().direct_space_state
-	var eyes := target.global_position + Vector3.UP * target.eye_height()
+	var eyes: Vector3 = target.global_position + Vector3.UP * target.eye_height()
 	var best := Vector3.INF
 	var best_score := INF
 	for i in 22:

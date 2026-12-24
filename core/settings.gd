@@ -12,7 +12,16 @@ var fov := 78.0  ## Vertical-hold FOV in degrees.
 var head_bob := 0.7  ## 0 disables head bob entirely.
 var camera_shake := 1.0
 var master_volume := 0.8
+var music_volume := 1.0
+var ambience_volume := 1.0
+var effects_volume := 1.0
+var voice_volume := 1.0
+var difficulty := 1  ## Index into LEVELS.
 var fullscreen := false
+
+const LEVELS: Array[DifficultyData] = [preload("res://data/difficulty/easy.tres"), preload("res://data/difficulty/normal.tres"),
+		preload("res://data/difficulty/hard.tres")]
+const BUSES := {"Music": "music_volume", "Ambience": "ambience_volume", "SFX": "effects_volume", "Voices": "voice_volume"}
 
 
 func _ready() -> void:
@@ -23,8 +32,15 @@ func _ready() -> void:
 	apply()
 
 
+## The factors of the chosen difficulty.
+func rules() -> DifficultyData:
+	return LEVELS[clampi(difficulty, 0, LEVELS.size() - 1)]
+
+
 func apply() -> void:
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
+	for bus: String in BUSES:
+		AudioServer.set_bus_volume_db(AudioServer.get_bus_index(bus), linear_to_db(maxf(get(BUSES[bus]), 0.0001)))
 	if DisplayServer.get_name() != "headless":
 		var mode := DisplayServer.window_get_mode()
 		if fullscreen and mode != DisplayServer.WINDOW_MODE_FULLSCREEN:
@@ -43,4 +59,4 @@ func save() -> void:
 
 func _keys() -> PackedStringArray:
 	return ["mouse_sensitivity", "pad_sensitivity", "invert_y", "fov", "head_bob",
-		"camera_shake", "master_volume", "fullscreen"]
+		"camera_shake", "master_volume", "music_volume", "ambience_volume", "effects_volume", "voice_volume", "difficulty", "fullscreen"]

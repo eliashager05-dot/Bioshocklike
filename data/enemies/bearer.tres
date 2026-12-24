@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ai/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/bearer.glb" id="2"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("2")
+title = "Der Träger"
+style = 3
+health = 420.0
+body_scale = 1.22
+girth = 1.55
+front_armour = 0.35
+stun_resistance = 0.75
+fragments = 5
+walk_speed = 1.1
+search_speed = 1.7
+run_speed = 2.5
+turn_rate = 2.6
+damage = 34.0
+reach = 3.2
+hit_time = 0.9
+attack_pause = 2.0
+charge_speed = 8.5
+slam_radius = 5.0
+warn_seconds = 0.8
+vessel_at = Vector3(0, 1.32, 0.4)
+vessel_size = Vector3(0.5, 0.72, 0.24)
+voice = "bearer"
+speaker = "DER TRÄGER"
+lines_notice = PackedStringArray("Gewicht. Gewicht an falscher Stelle.", "Ich trage. Du trägst. Leg es ab.")
+lines_hear = PackedStringArray("Der Boden sagt, da steht jemand.")
+lines_lost = PackedStringArray("Leer. Weiter tragen.")

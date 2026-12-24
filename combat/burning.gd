@@ -26,7 +26,7 @@ func _physics_process(delta: float) -> void:
 	seconds -= delta
 	_next -= delta
 	var health := Health.of(get_parent())
-	for water in get_tree().get_nodes_in_group("water"):
+	for water: Node in get_tree().get_nodes_in_group("water"):
 		if (water as Area3D).overlaps_body(get_parent()):
 			seconds = 0.0
 			Sfx.play_at("steam", global_position, -4.0)

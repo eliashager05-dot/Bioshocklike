@@ -12,6 +12,8 @@ signal stepped(height: float)  ## Emitted when the body snaps vertically on a st
 @export var weapons: WeaponRig
 @export var abilities: AbilityUser
 
+var progress := Progress.new()  ## Shards, upgrades, decisions.
+
 var controls_locked := false
 var stowed := false  ## Weapons and abilities are put away (rocket, peaceful districts).
 var is_crouching := false
@@ -34,6 +36,8 @@ var _stand_at := Vector3.ZERO
 
 
 func _ready() -> void:
+	progress.name = "Progress"
+	add_child(progress)
 	_shape = collision.shape.duplicate()
 	collision.shape = _shape
 	_height = config.stand_height
@@ -279,7 +283,7 @@ func apply_upgrade(stat: String, amount: float) -> void:
 
 func save_state() -> Dictionary:
 	return {"position": global_position, "yaw": view.yaw, "lamp": view.lamp.visible, "health": health.current, "health_max": health.maximum,
-			"weapons": weapons.save_state(), "abilities": abilities.save_state()}
+			"weapons": weapons.save_state(), "abilities": abilities.save_state(), "progress": progress.save_state()}
 
 
 func load_state(state: Dictionary) -> void:
@@ -289,5 +293,6 @@ func load_state(state: Dictionary) -> void:
 	health.maximum = state.health_max
 	health.current = state.health
 	Events.health_changed.emit(health.current, health.maximum)
+	progress.load_state(state.get("progress", {}))
 	weapons.load_state(state.weapons)
 	abilities.load_state(state.abilities)

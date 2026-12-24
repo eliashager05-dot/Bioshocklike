@@ -16,6 +16,7 @@ time_to_notice = 0.9
 attack_pause = 0.8
 projectile = ExtResource("3")
 speaker = "WÄGER"
+style = 1
 lines_notice = PackedStringArray("Zu schwer. Viel zu schwer.", "Einhundertzwei Pfund Schuld. Bitte stillhalten.", "Wir messen nur nach.")
 lines_hear = PackedStringArray("Das Gewicht hat sich verschoben.", "Etwas atmet hier.")
 lines_lost = PackedStringArray("Die Waage steht wieder still.", "Kein Ausschlag.")

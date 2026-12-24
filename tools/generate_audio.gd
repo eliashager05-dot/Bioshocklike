@@ -10,6 +10,11 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 1931
+	if OS.get_cmdline_user_args().has("systems"):  # Only the sounds of milestone 6.
+		_system_sounds()
+		print("audio done")
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("city"):  # Only the sky city: leaves every other file untouched.
 		_city_sounds()
 		print("audio done")
@@ -46,6 +51,7 @@ func _ready() -> void:
 	_ascent_sounds()
 	_combat_sounds()
 	_city_sounds()
+	_system_sounds()
 	print("audio done")
 	get_tree().quit()
 
@@ -787,4 +793,72 @@ func _archive_loop(seconds: float) -> PackedFloat32Array:
 		for i in words.size():
 			var t := float(i) / RATE
 			out[(start + i) % out.size()] += words[i] * 0.16 * pow(absf(sin(PI * rate * t)), 1.5) * sin(PI * float(i) / words.size())
+	return out
+
+
+# --- milestone 6: new enemies, ward, borrowed will, the Crown ------------------------------------
+
+func _system_sounds() -> void:
+	for i in 3:
+		_save("light_voice_%d" % i, _voice(0.8, [[330.0, 410.0, 370.0], [390.0, 350.0, 440.0], [300.0, 420.0, 300.0]][i], 0.7))
+		_save("light_hurt_%d" % i, _voice(0.3, [430.0 + i * 30.0, 300.0], 0.9))
+		_save("light_step_%d" % i, _burst(0.1, 900.0, 4200.0, 40.0))
+		_save("bearer_voice_%d" % i, _voice(1.7, [[52.0, 74.0, 46.0], [60.0, 50.0, 66.0], [48.0, 62.0, 40.0]][i], 0.8))
+		_save("bearer_hurt_%d" % i, _add(_voice(0.4, [70.0, 50.0], 0.9), _metal(0.4, [310.0 + i * 20.0, 720.0], 9.0), 0.5))
+		_save("bearer_step_%d" % i, _add(_thump(0.4, 80.0, 34.0), _metal(0.4, [210.0, 480.0 + i * 30.0], 12.0), 0.35))
+	_save("light_death", _add(_voice(1.4, [420.0, 520.0, 700.0], 0.8), _burst(1.4, 700.0, 5000.0, 4.0), 0.6))
+	_save("bearer_death", _add(_voice(3.0, [70.0, 46.0, 30.0], 0.7), _shifted(_thump(1.2, 70.0, 28.0), 1.3, 3.0), 1.2))
+	_save("slam", _add(_add(_thump(1.3, 95.0, 26.0), _burst(0.9, 60.0, 1100.0, 7.0), 1.2), _metal(1.0, [141.0, 322.0, 610.0], 6.0), 0.3))
+	_save("whisper", _whisper(1.6))
+	_save("ward", _add(_metal(1.2, [1240.0, 1870.0, 2490.0, 3730.0], 4.0), _burst(0.5, 1800.0, 7000.0, 9.0), 0.3))
+	_save("melt", _add(_vessel(), _burst(2.4, 200.0, 2400.0, 3.0), 0.6))
+	for i in 5:
+		var f: float = [293.7, 349.2, 440.0, 523.3, 587.3][i]
+		_save("bell%d" % (i + 1), _metal(3.2, [f, f * 2.0, f * 2.76, f * 5.4, f * 0.5], 1.6))
+	_save("crown", _crown_loop(28.0), true)
+	_save("landing", _landing(24.0))
+
+
+func _whisper(seconds: float) -> PackedFloat32Array:
+	var out := _band(int(seconds * RATE), 1300.0, 5600.0)
+	for i in out.size():
+		var t := float(i) / RATE
+		out[i] *= pow(absf(sin(PI * 4.3 * t)), 1.4) * sin(PI * t / seconds) * 1.3
+	return _add(out, _metal(seconds, [392.0, 466.2, 587.3], 1.5), 0.3)
+
+
+## Under the great bell: slow low chords and a clockwork that has lost a tooth.
+func _crown_loop(seconds: float) -> PackedFloat32Array:
+	var count := int((seconds + 2.0) * RATE)
+	var out := _band(count, 25.0, 120.0)
+	var chords := [[73.4, 110.0, 146.8, 174.6], [58.3, 116.5, 146.8, 174.6], [65.4, 98.0, 130.8, 155.6], [55.0, 110.0, 138.6, 164.8]]
+	for i in count:
+		var t := float(i) / RATE
+		var place := fposmod(t / (seconds / 4.0), 4.0)
+		var chord: Array = chords[int(place)]
+		var swell := pow(sin(PI * fposmod(place, 1.0)), 0.7)
+		var tone := 0.0
+		for f: float in chord:
+			tone += sin(TAU * f * t + 0.6 * sin(TAU * 0.23 * t)) + 0.3 * sin(TAU * f * 2.0 * t)
+		out[i] = out[i] * 0.6 + tone * 0.16 * swell
+	out = _seamless(out, 2.0)
+	for k in int(seconds):
+		if k % 7 == 5:
+			continue
+		var tick := _clicks([0.0], 700.0 if k % 2 else 560.0)
+		var start := int(k * RATE)
+		for i in tick.size():
+			out[(start + i) % out.size()] += tick[i] * 0.16
+	return out
+
+
+## The end: the first vessel's tune once more, but this time forwards.
+func _landing(seconds: float) -> PackedFloat32Array:
+	var out := _band(int(seconds * RATE), 40.0, 300.0)
+	for i in out.size():
+		var t := float(i) / RATE
+		out[i] *= 0.7 * sin(PI * t / seconds)
+	var tune := [293.7, 349.2, 293.7, 440.0, 392.0, 493.9, 440.0, 554.4, 587.3]
+	for n in tune.size():
+		out = _add(out, _shifted(_metal(4.0, [tune[n], tune[n] * 2.0, tune[n] * 3.0, tune[n] * 0.5], 1.2), 1.0 + n * 2.0, seconds), 0.4)
 	return out

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "shock_chain"
+order = 20
+title = "Gewitter: weiter Donner"
+description = "Springt auf einen Gegner mehr über"
+target = "res://data/abilities/shock.tres"
+property = "chain_targets"
+step = 1.0
+costs = Array[int]([5, 8])

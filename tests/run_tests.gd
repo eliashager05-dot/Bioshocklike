@@ -27,10 +27,16 @@ func _ready() -> void:
 		print("\n%d checks, %d failed" % [checks, failures])
 		get_tree().quit(failures)
 		return
+	if "systems" in OS.get_cmdline_user_args():
+		await _test_systems()
+		print("\n%d checks, %d failed" % [checks, failures])
+		get_tree().quit(failures)
+		return
 	await _test_movement()
 	await _test_menu()
 	await _test_combat()
 	await _test_arsenal()
+	await _test_systems()
 	await _test_playthrough()
 	await _test_journey()
 	print("\n%d checks, %d failed" % [checks, failures])
@@ -1067,3 +1073,143 @@ func _city(weapons: int) -> void:
 			lost.append(run[0])
 			print("      fell at %v, now %v" % [run[0], player.global_position])
 	_check(lost.is_empty(), "every parapet of the city holds")
+
+
+# --- milestone 6: new enemies, abilities, progression, difficulty --------------------------------
+
+func _spawn(kind: String, position: Vector3, yaw: float, passive := true) -> Enemy:
+	var enemy := Enemy.new()
+	enemy.data = load("res://data/enemies/%s.tres" % kind)
+	enemy.position = position
+	main.get("level").add_child(enemy)
+	await _ticks(2)
+	_put(enemy, position, yaw, passive)
+	return enemy
+
+
+func _hit(enemy: Enemy, amount: float, from: Node3D) -> float:
+	var before := enemy.health.current
+	var damage := Damage.new(amount, Damage.Type.PHYSICAL, from)
+	damage.apply_to(enemy)
+	return before - enemy.health.current
+
+
+## Upgrades change shared resources, so they are checked on a level of their own and undone afterwards.
+func _test_systems() -> void:
+	print("-- systems")
+	_busy = true
+	player.abilities.learn(load("res://data/abilities/will.tres"))
+	player.abilities.learn(load("res://data/abilities/ward.tres"))
+	# Difficulty.
+	var lost: Array[float] = []
+	for index in 3:
+		Settings.difficulty = index
+		player.health.current = 100.0
+		Damage.new(20.0, Damage.Type.MELEE, null).apply_to(player)
+		lost.append(100.0 - player.health.current)
+	Settings.difficulty = 1
+	_check(lost[0] < lost[1] and lost[1] < lost[2] and is_equal_approx(lost[1], 20.0), "difficulty scales damage: %s" % str(lost))
+	Settings.set("effects_volume", 0.5)
+	Settings.apply()
+	_check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("SFX")) + 6.0) < 0.1, "the effects slider moves only its own bus")
+	Settings.set("effects_volume", 1.0)
+	Settings.apply()
+	# The Weightless leaps; stepping aside is enough.
+	player.health.current = 100.0
+	await _place(Vector3(0, 0.05, 11.0), 0.0)
+	var light := await _spawn("light", Vector3(0, 0.05, 4.5), 180.0, false)
+	light.senses.alert(player.global_position)
+	light.change_state(&"chase")
+	_check(await _until(func() -> bool: return light.leaping, 8.0), "the Weightless leaps")
+	_check(await _until(func() -> bool: return player.health.current < 100.0, 8.0), "and hits somebody who stands still")
+	player.health.current = 100.0
+	await _until(func() -> bool: return light.leaping, 10.0)
+	await _hold("move_right", 40)
+	_check(player.health.current >= 100.0 or light.state_name != &"dead", "it can be sidestepped (%.0f)" % player.health.current)
+	light.queue_free()
+	# The Bearer: armour in front, vessels behind, dazed by walls.
+	player.health.current = 100.0
+	await _place(Vector3(0, 0.05, 11.0), 0.0)
+	player.health.maximum = 500.0
+	player.health.current = 500.0
+	var bearer := await _spawn("bearer", Vector3(0, 0.05, -1.0), 180.0)
+	var front := _hit(bearer, 40.0, player)
+	bearer.rotation.y = 0.0
+	var back := _hit(bearer, 40.0, player)
+	_check(front < back * 0.5, "the Bearer is armoured in front (%.0f against %.0f)" % [front, back])
+	bearer.rotation.y = PI
+	bearer.senses.process_mode = Node.PROCESS_MODE_INHERIT
+	bearer.senses.alert(player.global_position)
+	bearer.change_state(&"chase")
+	_check(await _until(func() -> bool: return bearer.state_name == &"charge", 10.0), "it charges from afar")
+	player.teleport(Transform3D(Basis.IDENTITY, Vector3(3.6, 0.05, 6.0)))
+	_check(await _until(func() -> bool: return bearer.state_name == &"stunned", 6.0), "and is dazed when it meets a wall")
+	bearer.queue_free()
+	await _ticks(3)
+	player.health.maximum = 100.0
+	player.health.current = 100.0
+	# Borrowed will.
+	await _place(Vector3(3.4, 0.05, 11.0), 30.0)
+	var friend := await _spawn("collector", Vector3(1.0, 0.05, 7.0), 0.0)
+	var other := await _spawn("collector", Vector3(3.4, 0.05, 4.4), 180.0)
+	player.abilities.select(load("res://data/abilities/will.tres"))
+	player.abilities.refill()
+	_aim(friend.global_position + Vector3.UP * 1.3)
+	await _ticks(4)
+	await _tap("cast")
+	_check(friend.is_charmed(), "the borrowed will takes hold")
+	friend.senses.process_mode = Node.PROCESS_MODE_INHERIT
+	await _ticks(240)
+	_check(await _until(func() -> bool: return other.health.current < other.health.maximum, 12.0), "it attacks one of its own")
+	other.senses.process_mode = Node.PROCESS_MODE_INHERIT
+	_check(await _until(func() -> bool: return other.is_dead() or friend.is_dead() or not friend.is_charmed(), 25.0), "until it dies or the time is up")
+	friend.queue_free()
+	other.queue_free()
+	await _ticks(3)
+	# The second face.
+	var near := await _spawn("collector", Vector3(1.2, 0.05, 9.4), 0.0)
+	player.health.current = 80.0
+	player.abilities.select(load("res://data/abilities/ward.tres"))
+	player.abilities.refill()
+	await _ticks(60)
+	await _tap("cast")
+	_check(player.has_node("Ward"), "the second face appears")
+	Damage.new(30.0, Damage.Type.MELEE, near).apply_to(player)
+	_check(is_equal_approx(player.health.current, 80.0), "it swallows a hit")
+	await _ticks(60)
+	await _tap("cast")
+	await _ticks(4)
+	_check(not player.has_node("Ward") and near.health.current < near.health.maximum - 30.0, "and gives it back (%.0f left)" % near.health.current)
+	near.queue_free()
+	# Shards and the melting scale.
+	var progress := player.progress
+	var stronger: UpgradeData = null
+	for upgrade in progress.catalog:
+		if upgrade.id == "ward_strength":
+			stronger = upgrade
+	var ward: WardAbility = load("res://data/abilities/ward.tres")
+	_check(not progress.buy(stronger), "without shards nothing can be bought")
+	progress.gain(12)
+	_check(progress.buy(stronger) and is_equal_approx(ward.strength, 105.0) and progress.fragments == 7, "an upgrade costs shards and works")
+	Events.workshop_opened.emit()
+	_check(get_tree().paused, "the melting scale opens")
+	Input.action_press("pause")
+	var event := InputEventAction.new()
+	event.action = "pause"
+	event.pressed = true
+	Input.parse_input_event(event)
+	for i in 5:
+		await get_tree().process_frame
+	Input.action_release("pause")
+	_check(not get_tree().paused, "and closes")
+	var state := player.save_state()
+	player.load_state(state)
+	_check(is_equal_approx(ward.strength, 105.0) and player.progress.fragments == 7, "loading does not add upgrades twice")
+	var answered := [-1]
+	Events.choice_requested.emit("Probe", "Text", PackedStringArray(["A", "B"]), func(index: int) -> void: answered[0] = index)
+	var hud := main.get_children().filter(func(n: Node) -> bool: return n is Hud)[0] as Hud
+	((hud.get("_choice_list") as Node).get_child(1) as Button).pressed.emit()
+	_check(answered[0] == 1 and not get_tree().paused, "a decision is answered once")
+	_busy = false
+	await _restart()
+	_check(is_equal_approx(ward.strength, 70.0), "a new game starts without upgrades")

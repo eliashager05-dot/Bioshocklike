@@ -25,9 +25,9 @@ func _physics_process(delta: float) -> void:
 		var data := enemy.data
 		var closeness := 1.0 - clampf(enemy.global_position.distance_to(target.global_position) / data.sight_range, 0.0, 1.0)
 		var rate := lerpf(1.0, 6.0, closeness * closeness) / data.time_to_notice
-		if target.is_crouching:
+		if target is Player and target.is_crouching:
 			rate *= 0.45
-		if target.view.lamp.visible:
+		if target is Player and target.view.lamp.visible:
 			rate *= 1.6
 		var before := awareness
 		awareness = minf(awareness + rate * delta, 1.0)
@@ -48,13 +48,15 @@ func alert(position: Vector3) -> void:
 	awareness = 1.0
 
 
-func _can_see(target: Player) -> bool:
+func _can_see(target: CharacterBody3D) -> bool:
 	var data := enemy.data
-	var eyes := enemy.global_position + Vector3.UP * 1.75
-	var head := target.global_position + Vector3.UP * target.eye_height()
-	var to := head - eyes
+	var eyes: Vector3 = enemy.global_position + Vector3.UP * enemy.eye_height()
+	var head: Vector3 = target.global_position + Vector3.UP * target.eye_height()
+	var to: Vector3 = head - eyes
 	if to.length() > data.sight_range:
 		return false
+	if target is Enemy:
+		return enemy.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eyes, head, 1)).is_empty()
 	if to.length() > data.close_sense:
 		var limit := data.sight_angle * (1.5 if enemy.is_hunting() else 1.0)
 		if rad_to_deg((-enemy.global_basis.z).angle_to(Vector3(to.x, to.y * 0.4, to.z))) > limit:

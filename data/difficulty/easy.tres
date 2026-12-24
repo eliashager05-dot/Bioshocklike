@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DifficultyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/difficulty_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Leicht"
+damage_to_player = 0.55
+damage_to_enemies = 1.3
+ammo = 1.5
+healing = 1.4
+residuum_recovery = 1.5
+enemy_pause = 1.35
+fragments = 1.2

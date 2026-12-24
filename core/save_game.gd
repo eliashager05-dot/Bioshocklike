@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 
 func is_safe(player: Player) -> bool:
 	return not player.is_dead() and player.grounded and not get_tree().get_nodes_in_group("enemies").any(
-			func(e: Enemy) -> bool: return e.is_hunting())
+			func(e: Enemy) -> bool: return e.is_hunting() and not e.is_charmed())
 
 
 func write(level: Node, player: Player) -> bool:

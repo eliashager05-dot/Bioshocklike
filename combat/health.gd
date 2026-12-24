@@ -9,6 +9,8 @@ signal died(damage: Damage)
 @export var maximum := 100.0
 @export var resistances: Dictionary[Damage.Type, float] = {}
 
+var guard := Callable()  ## Optional: receives the damage packet first and may lower its amount.
+
 var current := 0.0
 
 
@@ -34,6 +36,14 @@ func take(damage: Damage) -> void:
 	if is_dead():
 		return
 	damage.amount *= resistances.get(damage.type, 1.0)
+	if get_parent() is Player:
+		damage.amount *= Settings.rules().damage_to_player
+	elif is_instance_valid(damage.source) and damage.source is Player:
+		damage.amount *= Settings.rules().damage_to_enemies
+	if guard.is_valid():
+		guard.call(damage)
+		if damage.amount <= 0.0:
+			return
 	current = maxf(current - damage.amount, 0.0)
 	changed.emit(current, maximum)
 	damaged.emit(damage)

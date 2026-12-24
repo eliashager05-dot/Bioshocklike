@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DifficultyData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/difficulty_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Ausgewogen"
+damage_to_player = 1.0
+damage_to_enemies = 1.0
+ammo = 1.0
+healing = 1.0
+residuum_recovery = 1.0
+enemy_pause = 1.0
+fragments = 1.0

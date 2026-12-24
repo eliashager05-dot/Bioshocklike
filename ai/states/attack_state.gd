@@ -27,7 +27,7 @@ func tick(delta: float) -> StringName:
 	return &"chase" if time >= enemy.data.attack_seconds else &""
 
 
-func _strike(target: Player) -> void:
+func _strike(target: CharacterBody3D) -> void:
 	if target == null or target.is_dead():
 		return
 	var to := target.global_position - enemy.global_position

@@ -27,3 +27,8 @@ signal fade_requested(darkness: float, seconds: float)
 signal objective_changed(text: String)  ## Empty text clears it.
 signal bell_tolled(seconds: float)  ## Everyone in the city stops and bows.
 signal mask_changed(worn: float, cracked: float)  ## The evening face seen from inside.
+signal fragments_changed(count: int)  ## Memory shards, the currency of all upgrades.
+signal workshop_opened  ## The player stands at a melting scale.
+signal choice_requested(title: String, text: String, options: PackedStringArray, answer: Callable)  ## answer.call(index)
+
+signal boss_appeared(enemy: Enemy)  ## Shows its health at the top of the screen.

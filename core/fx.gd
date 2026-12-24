@@ -247,3 +247,29 @@ func fire_jet(from: Vector3, direction: Vector3, reach: float) -> void:
 	_burst(from, direction, 70, Color(1.0, 0.36, 0.07, 0.5), 0.2, reach * 2.8, 0.55, 2.2, -1.5, 11.0)
 	_burst(from, direction, 26, Color(1.0, 0.7, 0.3), 0.025, reach * 3.0, 0.7, 9.0, 1.0, 18.0)
 	_flash(from + direction * 1.6, Color(1.0, 0.55, 0.2), 5.0, 11.0, 0.5)
+
+
+## Bright ring running outwards along the floor (slam, broken shield).
+func shock_ring(position: Vector3, radius: float, seconds: float, color: Color) -> void:
+	var mesh := TorusMesh.new()
+	mesh.inner_radius = 0.86
+	mesh.outer_radius = 1.0
+	mesh.rings = 48
+	mesh.ring_segments = 6
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_color = Color(color, 0.8)
+	mesh.material = material
+	var ring := MeshInstance3D.new()
+	ring.mesh = mesh
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.scale = Vector3(0.3, 0.6, 0.3)
+	_add(ring, position)
+	var tween := create_tween().set_parallel()
+	tween.tween_property(ring, "scale", Vector3(radius, 0.6, radius), seconds)
+	tween.tween_property(material, "albedo_color:a", 0.0, seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_burst(position, Vector3.UP, 40, Color(0.5, 0.46, 0.42, 0.5), 0.35, radius * 0.8, 0.9, 0.0, 1.0, 80.0)
+	_flash(position + Vector3.UP * 0.5, color, 5.0, radius * 1.6, seconds)
+	_free_later(ring, seconds + 0.05)

@@ -36,7 +36,7 @@ func _physics_process(delta: float) -> void:
 	_cooldown -= delta
 	_rest += delta
 	if _rest > regeneration_delay and energy < maximum and current:
-		_set_energy(energy + regeneration * delta)
+		_set_energy(energy + regeneration * Settings.rules().residuum_recovery * delta)
 	if current == null:
 		return
 	if not player.hands_free():

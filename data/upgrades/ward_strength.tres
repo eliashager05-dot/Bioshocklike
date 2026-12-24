@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="UpgradeData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://player/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ward_strength"
+order = 24
+title = "Zweites Gesicht: dicke Glasur"
+description = "Hält 35 Schaden mehr aus"
+target = "res://data/abilities/ward.tres"
+property = "strength"
+step = 35.0
+costs = Array[int]([5, 8])

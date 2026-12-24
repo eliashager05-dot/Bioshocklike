@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WardAbility" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://abilities/ward_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Das zweite Gesicht, ohne Datum"
+description = "Schild: Schluckt Schaden und gibt ihn als Druckwelle zurück. Noch einmal wirken, um es loszulassen."
+cost = 35.0
+cooldown = 0.8
+loudness = 6.0
+color = Color(0.6, 0.82, 1, 1)

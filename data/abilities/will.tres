@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WillAbility" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://abilities/will_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Eine Predigt in Graz, 1898"
+description = "Fremder Wille: Ein Gegner kämpft eine Weile für dich."
+cost = 40.0
+cooldown = 0.8
+loudness = 6.0
+color = Color(0.35, 1, 0.65, 1)

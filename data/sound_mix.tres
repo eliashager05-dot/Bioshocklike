@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SoundMix" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/sound_mix.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+offsets = Dictionary[String, float]({
+"alarm": 0.0,
+"citizen_voice": 0.0,
+"collector_voice": 0.0,
+"explosion": 0.0,
+"revolver_fire": 0.0,
+"shotgun_fire": 0.0,
+"step_": 0.0,
+"toll": 0.0
+})
