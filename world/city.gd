@@ -1,0 +1,273 @@
+class_name City
+extends Node3D
+## Level script of Vesperine: the errand through avenue, gardens and archive, the bell, and the mood of each district.
+
+enum Stage { ARRIVED, MASKED, GARDENS, RIDE, ARCHIVE, REVEALED }
+
+const GOALS: Array[String] = [
+	"Lass dir ein Abendgesicht anpassen. »Gesichter nach Maß«, linke Seite der Allee.",
+	"Geh über die Brücke in die Hängenden Gärten.",
+	"Erreiche die Seilbahn hinter dem Palmenhaus. Laut Waage bist du 25 zu schwer.",
+	"Fahr mit der Seilbahn zum Archiv.",
+	"Finde das Gefäß, das du selbst abgegeben hast.",
+	"",
+]
+const BELL_SECONDS := 9.0
+const BELL_EVERY := 170.0
+## Air of the districts: fog colour, fog density, ambient light, sun.
+const MOODS := {
+	"avenue": [Color(0.95, 0.72, 0.52), 0.00016, 0.62, 2.6],
+	"gardens": [Color(0.9, 0.78, 0.56), 0.0004, 0.68, 2.4],
+	"archive": [Color(0.6, 0.52, 0.72), 0.0006, 0.5, 1.8],
+}
+
+@export var spawn: Marker3D
+@export var environment: WorldEnvironment
+@export var sun: DirectionalLight3D
+@export var faces: Array[Interactable] = []  ## The evening faces on the mask maker's counter.
+@export var mask_maker: Citizen
+@export var guard: Citizen
+@export var barrier: AnimatableBody3D
+@export var bridge_zone: RoomZone
+@export var garden_zone: RoomZone
+@export var pan: BalancePan
+@export var car: CableCar
+@export var machine: RetrievalMachine
+@export var weeper: Citizen  ## The man who still remembers. After the bell only his shoes are left.
+@export var weeper_shoes: Node3D
+@export var archive_lights: Array[Light3D] = []
+@export var hall: AABB  ## Inside of the archive.
+@export var tracks: Array[AudioStreamPlayer] = []  ## Ambience of avenue, gardens, archive.
+
+var stage := Stage.ARRIVED
+var bell_left := 0.0
+
+var _player: Player
+var _next_bell := 75.0
+var _face := 0.0
+var _taken := false  ## The weeper has been collected.
+var _bell_rung := false
+var _busy := false
+
+
+func _ready() -> void:
+	Citizen.player_masked = stage >= Stage.MASKED and stage < Stage.REVEALED
+	for face in faces:
+		face.interacted.connect(_on_face.bind(face))
+		_offer(face, stage == Stage.ARRIVED)
+	bridge_zone.player_entered.connect(_on_bridge)
+	garden_zone.player_entered.connect(func() -> void:
+		if stage == Stage.MASKED:
+			_advance(Stage.GARDENS))
+	pan.balanced.connect(_on_balanced)
+	car.arrived.connect(_on_arrived)
+	machine.touched.connect(_on_vessel)
+	if stage == Stage.REVEALED:
+		machine.vessel_use.enabled = false
+		machine.vessel_use.prompt = ""
+	if stage >= Stage.GARDENS:
+		barrier.rotation.z = _raised()
+	weeper_shoes.visible = _taken
+	if _taken:
+		weeper.queue_free()
+	for track in tracks:
+		track.volume_db = -60.0
+		track.play()
+
+
+## Called by the main scene once the player stands in the level.
+func adopt(player: Player) -> void:
+	_player = player
+	player.stowed = true
+	player.view.camera.far = 9000.0
+	_face = 1.0 if Citizen.player_masked else 0.0
+	Events.mask_changed.emit(_face, 0.0)
+	Events.objective_changed.emit(GOALS[stage])
+	if stage == Stage.ARRIVED:
+		SaveGame.request()
+		await get_tree().create_timer(3.0, false).timeout
+		Events.title_requested.emit("ABENDALLEE", "Bitte lächeln Sie. Oder lassen Sie es sich anpassen.")
+
+
+func _exit_tree() -> void:
+	Citizen.player_masked = false
+	Events.mask_changed.emit(0.0, 0.0)
+	Events.objective_changed.emit("")
+
+
+func _process(delta: float) -> void:
+	if _player == null:
+		return
+	_breathe(delta)
+	_next_bell -= delta
+	if _next_bell <= 0.0 and not _busy and not car.riding:
+		toll()
+	bell_left -= delta
+	if _bell_rung and not _taken and bell_left <= 0.0 and not _sees(weeper):
+		_take_weeper()
+
+
+# --- the bell -----------------------------------------------------------------------------------
+
+## Everyone stops, bows towards the ground and goes on as if nothing had happened.
+func toll() -> void:
+	_next_bell = BELL_EVERY
+	bell_left = BELL_SECONDS
+	_bell_rung = true
+	Sfx.play_ui("toll", 0.0)
+	Events.bell_tolled.emit(BELL_SECONDS)
+
+
+func _take_weeper() -> void:
+	_taken = true
+	weeper_shoes.visible = true
+	weeper.queue_free()
+
+
+func _sees(node: Node3D) -> bool:
+	var way := node.global_position + Vector3.UP - _player.view.camera.global_position
+	return way.length() < 60.0 and way.normalized().dot(_player.view.forward()) > 0.4
+
+
+# --- the errand ---------------------------------------------------------------------------------
+
+func _advance(next: Stage) -> void:
+	stage = next
+	Events.objective_changed.emit(GOALS[stage])
+	SaveGame.request()
+
+
+func _offer(face: Interactable, open: bool) -> void:
+	face.enabled = open
+	if not open:
+		face.prompt = ""
+
+
+func _on_face(_actor: Node3D, chosen: Interactable) -> void:
+	if _busy or stage != Stage.ARRIVED:
+		return
+	_busy = true
+	for face in faces:
+		_offer(face, false)
+	(chosen.get_parent().get_parent() as Node3D).visible = false
+	_player.controls_locked = true
+	Sfx.play_ui("porcelain", -2.0)
+	Events.fade_requested.emit(1.0, 0.7)
+	await get_tree().create_timer(1.3, false).timeout
+	Events.subtitle_requested.emit(mask_maker.speaker, "Nicht atmen. ... So. Jetzt wieder.", 3.5)
+	Citizen.player_masked = true
+	_face = 1.0
+	Events.mask_changed.emit(1.0, 0.0)
+	await get_tree().create_timer(2.4, false).timeout
+	Events.fade_requested.emit(0.0, 1.6)
+	_player.controls_locked = false
+	await get_tree().create_timer(1.8, false).timeout
+	Events.subtitle_requested.emit(mask_maker.speaker, "Es passt. Es hat Ihnen auch die letzten zehn Male gepasst.", 5.0)
+	_busy = false
+	_advance(Stage.MASKED)
+	_next_bell = minf(_next_bell, 14.0)
+
+
+func _raised() -> float:
+	return deg_to_rad(84.0)
+
+
+func _on_bridge() -> void:
+	if stage == Stage.ARRIVED:
+		Events.subtitle_requested.emit(guard.speaker, "Ohne Gesicht? Hier? Es sind Kinder auf der Straße. Bitte, gehen Sie zur Maskenmacherin.", 5.0)
+		Sfx.play_at("citizen_voice", guard.global_position + Vector3.UP * 1.6, -4.0)
+	elif stage == Stage.MASKED and is_zero_approx(barrier.rotation.z):
+		Events.subtitle_requested.emit(guard.speaker, "Guten Abend. Ein schönes Gesicht. Ich habe Sie sofort nicht erkannt.", 4.5)
+		Sfx.play_at("lever", barrier.global_position, -4.0)
+		create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(barrier, "rotation:z", _raised(), 1.8) \
+				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _on_balanced() -> void:
+	car.allow(true)
+	if stage < Stage.RIDE:
+		_advance(Stage.RIDE)
+	Events.subtitle_requested.emit("SEILBAHN", "Ausgeglichen. Bitte steigen Sie ein. Die Erinnerungen fahren nicht mit.", 5.0)
+	Sfx.play_ui("chime", -10.0)
+
+
+func _on_arrived(far_end: bool) -> void:
+	if far_end and stage < Stage.ARCHIVE:
+		_advance(Stage.ARCHIVE)
+		Events.title_requested.emit("DAS ARCHIV", "Nichts geht verloren. Es wird nur schwerer.")
+
+
+## The end of the errand: the player's own handwriting, the player's own city.
+func _on_vessel() -> void:
+	if stage != Stage.ARCHIVE or _busy:
+		return
+	_busy = true
+	machine.vessel_use.enabled = false
+	machine.vessel_use.prompt = ""
+	_player.controls_locked = true
+	Sfx.play_ui("vessel_open", 2.0)
+	Fx.vapour(machine.vessel.global_position, Vector3.UP, 80)
+	for track in tracks:
+		create_tween().tween_property(track, "volume_db", -60.0, 1.0)
+	_player.view.add_trauma(0.7)
+	Events.fade_requested.emit(0.93, 2.0)
+	Sfx.play_ui("memory", 0.0)
+	await get_tree().create_timer(2.4, false).timeout
+	for line: Array in [
+			["DEINE STIMME", "Triest, Hafenmauer. Jonas hat gelacht, bis die Welle kam.", 5.0],
+			["DEINE STIMME", "Ich habe ein Gefäß gebaut, das es für mich trägt. Und als ich es verschloss, hob der Tisch vom Boden ab.", 7.0],
+			["DEINE STIMME", "Ein Tisch. Ein Haus. Eine Stadt. Man muss nur genug Menschen finden, die vergessen wollen.", 6.5],
+			["DEINE STIMME", "Wenn du das hörst, bist du wieder zurückgekommen. Gib es nicht noch einmal ab.", 6.0]]:
+		Events.subtitle_requested.emit(line[0], line[1], line[2])
+		await get_tree().create_timer(line[2] + 0.4, false).timeout
+	stage = Stage.REVEALED
+	Citizen.player_masked = false
+	for light in archive_lights:
+		light.light_color = Color(1.0, 0.25, 0.12)
+	Sfx.play_ui("porcelain_break", 2.0)
+	Events.fade_requested.emit(0.0, 1.2)
+	create_tween().tween_method(func(t: float) -> void: Events.mask_changed.emit(1.0 - smoothstep(0.6, 1.0, t), smoothstep(0.0, 0.25, t)), 0.0, 1.0, 5.0)
+	_player.view.add_trauma(0.9)
+	_player.controls_locked = false
+	toll()
+	Events.subtitle_requested.emit("ARCHIV", "Elfte Rückgabe. Bitte bleiben Sie, wo Sie sind. Man kommt Sie wiegen.", 6.0)
+	await get_tree().create_timer(5.0, false).timeout
+	Events.title_requested.emit("DU HAST SIE GEBAUT", "Ende von Meilenstein 5. Die Stadt weiß jetzt wieder, wer du bist.")
+	Events.objective_changed.emit("")
+	_busy = false
+	SaveGame.request()
+
+
+# --- mood ---------------------------------------------------------------------------------------
+
+func district() -> String:
+	var z := _player.global_position.z
+	return "avenue" if z > -56.0 else ("gardens" if z > -190.0 else "archive")
+
+
+func _breathe(delta: float) -> void:
+	var here := district()
+	var mood: Array = MOODS[here]
+	var e := environment.environment
+	var inside := hall.has_point(_player.global_position)
+	var k := 1.0 - exp(-0.7 * delta)
+	e.fog_light_color = e.fog_light_color.lerp(mood[0], k)
+	e.fog_density = lerpf(e.fog_density, mood[1], k)
+	e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.12 if inside else mood[2], 1.0 - exp(-2.0 * delta))
+	sun.light_energy = lerpf(sun.light_energy, mood[3], k)
+	if _busy:
+		return
+	var quiet := -16.0 if bell_left > 0.0 else 0.0
+	for i in tracks.size():
+		var wish: float = -11.0 + quiet if MOODS.keys()[i] == here else -60.0
+		tracks[i].volume_db = move_toward(tracks[i].volume_db, wish, delta * (18.0 if wish > -40.0 else 9.0))
+
+
+func save_state() -> Variant:
+	return {"stage": stage, "taken": _taken, "rung": _bell_rung}
+
+
+func load_state(state: Variant) -> void:
+	stage = state.stage
+	_taken = state.taken
+	_bell_rung = state.rung

@@ -35,6 +35,8 @@ func _ready() -> void:
 	_bake("stucco", _stucco, 1.2)
 	_bake("mosaic", _mosaic, 2.0)
 	_bake("patina", _patina, 1.4)
+	_bake("grass", _grass, 6.0)
+	_bake("gravel", _gravel, 5.0)
 	get_tree().quit()
 
 
@@ -337,3 +339,35 @@ func _patina(x: int, y: int) -> void:
 	var bare := smoothstep(0.7, 0.86, run * 0.55 + _n("large", x, y) * 0.5) * 0.7 + (1.0 - seam) * 0.35
 	color = color.lerp(Color(0.32, 0.17, 0.09), clampf(bare, 0.0, 1.0) * 0.7)
 	_put(x, y, color, seam * 0.4 + fine * 0.06, 0.6 + seam * 0.4, 0.55 + fine * 0.15 - bare * 0.15, bare * 0.6)
+
+
+## Short lawn: blades as stretched noise, with darker and yellower patches.
+func _grass(x: int, y: int) -> void:
+	var blade := _noises["grain"][((y >> 2) & 1023) * SIZE + ((x + (y >> 3)) & 1023)] / 255.0
+	var fine := _n("fine", x, y)
+	var patch := _n("medium", x, y)
+	var h := blade * 0.6 + fine * 0.4
+	var color := Color(0.11, 0.18, 0.05).lerp(Color(0.32, 0.45, 0.13), h).lerp(Color(0.3, 0.29, 0.11), smoothstep(0.55, 0.8, patch) * 0.45)
+	_put(x, y, color, h, 0.45 + h * 0.55, 0.9)
+
+
+## Raked garden gravel: rounded pebbles from a jittered grid.
+func _gravel(x: int, y: int) -> void:
+	const CELL := 16
+	var cx := x / CELL
+	var cy := y / CELL
+	var best := 99.0
+	var id := 0.0
+	for j in range(-1, 2):
+		for i in range(-1, 2):
+			var a := (cx + i) & 63
+			var b := (cy + j) & 63
+			var p := Vector2((cx + i + 0.2 + 0.6 * _rand(a, b)) * CELL, (cy + j + 0.2 + 0.6 * _rand(b + 91, a)) * CELL)
+			var d := p.distance_to(Vector2(x, y))
+			if d < best:
+				best = d
+				id = _rand(a * 3 + 5, b * 7)
+	var h := sqrt(maxf(1.0 - pow(best / 10.5, 2.0), 0.0))
+	var color := Color(0.6, 0.5, 0.36).lerp(Color(0.78, 0.7, 0.56), id) * (0.45 + 0.55 * h)
+	color = color.lerp(Color(0.42, 0.38, 0.36), smoothstep(0.8, 1.0, id) * 0.6)
+	_put(x, y, color, h * 0.7, 0.4 + 0.6 * h, 0.85)

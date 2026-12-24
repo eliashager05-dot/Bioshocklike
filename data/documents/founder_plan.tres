@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Entwurf für eine Stadt ohne Gewicht"
+date = "Triest, Winter 1911"
+body = "Ein Gefäß trägt den Kummer eines Menschen und dazu ungefähr einen Tisch.
+Hundert tragen ein Haus. Hunderttausend eine Stadt.
+
+Offene Frage: Was geschieht, wenn ein Gefäß voll ist?
+Antwort: Sie werden nicht voll. Sie werden schwer."
+signature = "Die Unterschrift ist deine."

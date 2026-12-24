@@ -1,0 +1,206 @@
+class_name SkylineBuilder
+extends LevelBuilder
+## Everything the levels in Vesperine share: city materials, evening sky, sea of clouds, lamps, residents,
+## street furniture and the distant skyline scene.
+
+const SUN := Vector3(-0.72, 0.2, -0.66)
+const MOON := Vector3(0.32, 0.62, 0.78)
+const SKYLINE := "res://world/skyline.scn"
+const CLOUD_NOISE := "res://assets/materials/cloud_noise.tres"
+
+var city_root: Node3D
+var cloud_texture: NoiseTexture2D
+var world_environment: WorldEnvironment
+var moon: DirectionalLight3D
+var sun: DirectionalLight3D
+var bolt: DirectionalLight3D
+
+
+func _all_materials() -> void:
+	_make_materials()
+	_model_materials()
+	_city_materials()
+	if not ResourceLoader.exists(CLOUD_NOISE):
+		var field := FastNoiseLite.new()
+		field.frequency = 0.008
+		field.fractal_octaves = 5
+		var texture := NoiseTexture2D.new()
+		texture.width = 1024
+		texture.height = 1024
+		texture.seamless = true
+		texture.noise = field
+		texture.generate_mipmaps = true
+		ResourceSaver.save(texture, CLOUD_NOISE)
+	cloud_texture = load(CLOUD_NOISE)
+
+
+func _skyline(offset := Vector3.ZERO) -> void:
+	_add((load(SKYLINE) as PackedScene).instantiate() as Node3D, "Skyline", MeshKit.at(offset), city_root)
+
+
+func _citizen(parent: Node3D, node_name: String, model: String, p: Vector3, yaw: float, tint: Color, speaker: String, lines: PackedStringArray) -> Citizen:
+	var node := _add(Citizen.new(), node_name, MeshKit.at(p, Vector3(0, yaw, 0)), parent) as Citizen
+	node.model = load("res://assets/models/%s.glb" % model)
+	node.tint = tint
+	node.speaker = speaker
+	node.lines = lines
+	var body := _add(AnimatableBody3D.new(), "Body", Transform3D.IDENTITY, node) as AnimatableBody3D
+	body.sync_to_physics = false
+	body.collision_layer = 1 | 8
+	_shape(body, Vector3(0.5, 1.8, 0.5), Vector3(0, 0.9, 0))
+	node.interactable = _usable(body, "Ansprechen")
+	return node
+
+
+func _city_materials() -> void:
+	_tinted("marble", "stucco", Color(1.0, 0.94, 0.85))
+	_tinted("rose", "stucco", Color(0.86, 0.5, 0.4))
+	_tinted("cream", "stucco", Color(1.0, 0.84, 0.62))
+	_tinted("paving", "mosaic", Color(1.0, 0.97, 0.92))
+	_tinted("copper", "patina", Color.WHITE)
+	_tinted("gold", "brass", Color(1.0, 0.86, 0.6), 1.5)
+	_tinted("walnut", "wood", Color(1.25, 0.95, 0.75), 1.0)
+	_tinted("sailcloth", "stucco", Color(1.0, 0.88, 0.7))
+	_tinted("sail_red", "stucco", Color(0.62, 0.12, 0.1))
+	_plain("hedge", Color(0.12, 0.2, 0.07), 0.85)
+	var leaves := _plain("leaves", Color(0.2, 0.33, 0.1), 0.7)
+	leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
+	leaves.backlight_enabled = true
+	leaves.backlight = Color(0.25, 0.3, 0.06)
+	_store("leaves", leaves)
+	var pane := _plain("cabin_glass", Color(0.0, 0.0, 0.0, 0.05), 0.02)
+	pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_store("cabin_glass", pane)
+	var cloth := _plain("cloth_wine", Color(0.4, 0.05, 0.05), 0.9)
+	cloth.emission_enabled = true  # Stands in for sunlight shining through the fabric.
+	cloth.emission = Color(0.3, 0.035, 0.03)
+	_store("cloth_wine", cloth)
+	_plain("petals", Color(0.72, 0.2, 0.22), 0.8)
+	_plain("bronze", Color(0.24, 0.16, 0.09), 0.42, 0.9)
+	_plain("window_dark", Color(0.1, 0.13, 0.17), 0.08, 0.5)
+	_glowing("window_lit", Color(1.0, 0.5, 0.17), 0.95)
+	_glowing("vessel", Color(1.0, 0.56, 0.2), 2.4)
+
+
+func _polar(deg: float, r: float, y: float) -> Vector3:
+	return Vector3(sin(deg_to_rad(deg)) * r, y, cos(deg_to_rad(deg)) * r)
+
+
+func _environment() -> void:
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = load("res://assets/shaders/ascent_sky.gdshader")
+	sky_material.set_shader_parameter("cloud_noise", cloud_texture)
+	sky_material.set_shader_parameter("sun_direction", SUN)
+	sky_material.set_shader_parameter("moon_direction", MOON)
+	var e := Environment.new()
+	e.background_mode = Environment.BG_SKY
+	e.sky = Sky.new()
+	e.sky.sky_material = sky_material
+	e.sky.radiance_size = Sky.RADIANCE_SIZE_128
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure = 1.2
+	e.ssao_enabled = true
+	e.ssao_radius = 1.6
+	e.ssao_intensity = 2.0
+	e.ssil_enabled = true
+	e.ssr_enabled = true
+	e.ssr_max_steps = 32
+	e.glow_enabled = true
+	e.glow_intensity = 0.6
+	e.glow_bloom = 0.05
+	e.glow_hdr_threshold = 1.15
+	e.fog_enabled = true
+	e.fog_sun_scatter = 0.12
+	e.volumetric_fog_enabled = true
+	e.volumetric_fog_density = 0.01
+	e.volumetric_fog_length = 60.0
+	e.volumetric_fog_ambient_inject = 0.0
+	e.volumetric_fog_sky_affect = 0.0
+	e.adjustment_enabled = true
+	e.adjustment_contrast = 1.05
+	e.adjustment_saturation = 1.1
+	var world := WorldEnvironment.new()
+	world.environment = e
+	world.name = "Environment"
+	level.add_child(world)
+	world_environment = world
+
+	var directional := func(node_name: String, color: Color, from: Vector3, reach: float) -> DirectionalLight3D:
+		var light := DirectionalLight3D.new()
+		light.light_color = color
+		light.shadow_enabled = true
+		light.directional_shadow_max_distance = reach
+		light.shadow_normal_bias = 1.4
+		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+		return _add(light, node_name, Transform3D(Basis.looking_at(-from), Vector3.ZERO)) as DirectionalLight3D
+	moon = directional.call("Moon", Color(0.62, 0.75, 1.0), MOON, 120.0)
+	sun = directional.call("Sun", Color(1.0, 0.72, 0.45), SUN, 320.0)
+	sun.light_angular_distance = 0.6
+	bolt = directional.call("Bolt", Color(0.75, 0.83, 1.0), Vector3(0.2, 0.7, -0.6), 40.0)
+	bolt.shadow_enabled = false
+
+
+func _quarter_node(node_name: String, center: Vector3, seed_value: int, parent: Node3D = null) -> CityKit:
+	var node := _add(Node3D.new(), node_name, MeshKit.at(center), parent if parent else city_root)
+	return CityKit.new(kit.part(node), seed_value)
+
+
+func _drifter(node_name: String, mode: Drifter.Mode, period: float, offset: float) -> Drifter:
+	var d := _add(Drifter.new(), node_name, Transform3D.IDENTITY, city_root) as Drifter
+	d.mode = mode
+	d.period = period
+	d.offset = offset
+	return d
+
+
+func _cloud_sea() -> MeshInstance3D:
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(16000, 16000)
+	plane.subdivide_width = 220
+	plane.subdivide_depth = 220
+	var sea := MeshInstance3D.new()
+	sea.mesh = plane
+	sea.extra_cull_margin = 300.0
+	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/cloud_sea.gdshader")
+	m.set_shader_parameter("noise", cloud_texture)
+	m.set_shader_parameter("sun_direction", SUN)
+	sea.set_surface_override_material(0, m)
+	return _add(sea, "CloudSea", MeshKit.at(Vector3(0, -250, 0))) as MeshInstance3D
+
+
+func _vessel_lamp(k: MeshKit, p: Vector3, size: float, lit := true) -> void:
+	k.lathe("gold", MeshKit.at(p), [Vector2(size * 0.7, 0), Vector2(size * 0.8, size * 0.15), Vector2(size * 0.6, size * 0.3)], 16)
+	k.lathe("vessel", MeshKit.at(p), [Vector2(size * 0.5, size * 0.25), Vector2(size * 0.85, size * 0.8), Vector2(size * 0.8, size * 1.6), Vector2(size * 0.4, size * 2.1)], 16)
+	for i in 5:
+		var d := _polar(i * 72.0, 1.0, 0.0)
+		k.tube("gold", [p + d * size * 0.7 + Vector3.UP * size * 0.2, p + d * size * 0.92 + Vector3.UP * size * 1.1, p + d * size * 0.5 + Vector3.UP * size * 2.1], size * 0.04, 5)
+	k.lathe("copper", MeshKit.at(p), [Vector2(size * 0.75, size * 2.0), Vector2(size * 0.4, size * 2.4), Vector2(size * 0.05, size * 3.0)], 16)
+	if lit:
+		var light := OmniLight3D.new()
+		light.light_color = Color(1.0, 0.62, 0.3)
+		light.light_energy = 1.4
+		light.omni_range = 9.0
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 70.0
+		_add(light, "VesselLight", MeshKit.at(p + Vector3.UP * size), k.root)
+
+
+func _plaza_paper(p: Vector3, yaw: float, document: String, parent: Node) -> void:
+	_paper(p, yaw, document)
+	level.get_child(-1).reparent(parent, false)
+
+
+## Copies the meshes of a Blender model into the level, dressed in the project's materials.
+func _model(model_name: String, xf: Transform3D, parent: Node = null) -> void:
+	var model := (load("res://assets/models/%s.glb" % model_name) as PackedScene).instantiate() as Node3D
+	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var copy := MeshInstance3D.new()
+		copy.mesh = node.mesh
+		for i in node.mesh.get_surface_count():
+			copy.set_surface_override_material(i, load(MaterialLibrary.DIR + node.mesh.surface_get_material(i).resource_name + ".tres"))
+		_add(copy, model_name.to_pascal_case(), xf * node.transform, parent)
+	model.free()

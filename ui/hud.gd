@@ -18,9 +18,13 @@ var _reader_body: Label
 var _reader_signature: Label
 var _menu: Control
 var _title_box: Control
+var _objective: Label
+var _objective_tween: Tween
+var _goal := ""
 var _title: Label
 var _title_sub: Label
 var _fade: ColorRect
+var _face: ColorRect  ## Edges of the evening face the player looks through.
 var _debug: Label
 var _notice_tween: Tween
 var _subtitle_tween: Tween
@@ -104,6 +108,7 @@ func _connect_events() -> void:
 	Events.subtitle_requested.connect(_show_subtitle)
 	Events.document_opened.connect(_open_reader)
 	Events.title_requested.connect(_show_title)
+	Events.objective_changed.connect(_show_objective)
 	Events.fade_requested.connect(func(darkness: float, seconds: float) -> void:
 		create_tween().tween_property(_fade, "color:a", darkness, seconds))
 	_connect_combat()
@@ -127,6 +132,21 @@ func _show_subtitle(speaker: String, text: String, seconds: float) -> void:
 	_subtitle_tween = create_tween()
 	_subtitle_tween.tween_interval(seconds)
 	_subtitle_tween.tween_callback(func() -> void: _subtitle.text = "")
+
+
+## Small line in the upper left corner: comes when it changes, stays readable in the satchel.
+func _show_objective(text: String) -> void:
+	_goal = text
+	_objective.text = text
+	if _objective_tween:
+		_objective_tween.kill()
+	if text.is_empty():
+		_objective.modulate.a = 0.0
+		return
+	_objective_tween = create_tween()
+	_objective_tween.tween_property(_objective, "modulate:a", 1.0, 0.8)
+	_objective_tween.tween_interval(9.0)
+	_objective_tween.tween_property(_objective, "modulate:a", 0.0, 2.0)
 
 
 func _show_title(title: String, subtitle: String) -> void:
@@ -206,6 +226,9 @@ func _build_overlay() -> void:
 	_subtitle.add_theme_constant_override("outline_size", 8)
 	_subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
 	_place(_subtitle, Vector2(0.5, 1.0), Rect2(-560, -190, 1120, 110))
+	_objective = _label(24, Color("f0e6d2"), false)
+	_objective.modulate.a = 0.0
+	_place(_objective, Vector2.ZERO, Rect2(48, 44, 900, 70))
 	_title_box = Control.new()
 	_title_box.modulate.a = 0.0
 	_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -227,6 +250,13 @@ func _build_overlay() -> void:
 	add_child(_fade)
 
 
+func _on_mask_changed(worn: float, cracked: float) -> void:
+	var mask := _face.material as ShaderMaterial
+	_face.visible = worn > 0.001
+	mask.set_shader_parameter("worn", worn)
+	mask.set_shader_parameter("cracked", cracked)
+
+
 func _build_combat() -> void:
 	_hurt = ColorRect.new()
 	_hurt.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -235,6 +265,16 @@ func _build_combat() -> void:
 	hurt.shader = load("res://assets/shaders/hurt.gdshader")
 	_hurt.material = hurt
 	add_child(_hurt)
+	var face := ColorRect.new()
+	face.set_anchors_preset(Control.PRESET_FULL_RECT)
+	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mask := ShaderMaterial.new()
+	mask.shader = load("res://assets/shaders/mask.gdshader")
+	face.material = mask
+	face.visible = false
+	add_child(face)
+	_face = face
+	Events.mask_changed.connect(_on_mask_changed)
 	_vitals = Control.new()
 	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vitals.modulate.a = 0.0
@@ -445,6 +485,10 @@ func _toggle_satchel() -> void:
 				func() -> void:
 			_toggle_satchel()
 			player.abilities.select(ability))
+	if not _goal.is_empty():
+		var goal := _label(24, BRASS, true)
+		goal.text = _goal
+		_satchel_list.add_child(goal)
 	_satchel_notes.text = "Leben %d von %d      Residuum %d von %d" % [player.health.current, player.health.maximum,
 			player.abilities.energy, player.abilities.maximum]
 	if rig.owned.is_empty() and player.abilities.owned.is_empty():

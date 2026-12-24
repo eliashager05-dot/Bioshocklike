@@ -1,4 +1,4 @@
-extends LevelBuilder
+extends SkylineBuilder
 ## Bakes world/ascent.scn: rocket cabin, silo, winter mountains, Vesperine and its arrival district.
 ## Re-running this tool overwrites the scene.
 ## Run: godot --headless --path . res://tools/build_ascent.tscn
@@ -11,26 +11,25 @@ const HATCH_FROM := 76.0  ## Degrees around the rocket, 0 = +Z, 90 = +X.
 const HATCH_TO := 104.0
 const WINDOW := Vector2(117.0, 243.0)
 const PORT := Vector2(256.0, 284.0)  ## Small window on the left.
-const SUN := Vector3(-0.72, 0.2, -0.66)
-const MOON := Vector3(0.32, 0.62, 0.78)
 
 var ascent: Ascent
 var noise := FastNoiseLite.new()
-var cloud_texture: NoiseTexture2D
 
 
 func _ready() -> void:
 	noise.seed = 1931
 	noise.frequency = 0.0011
 	noise.fractal_octaves = 6
-	_make_materials()
-	_model_materials()
-	_city_materials()
+	_all_materials()
 	ascent = Ascent.new()
 	ascent.name = "Ascent"
 	level = ascent
 	kit = MeshKit.new(ascent, mats)
 	_environment()
+	ascent.environment = world_environment
+	ascent.moon = moon
+	ascent.sun = sun
+	ascent.bolt = bolt
 	_rocket()
 	_cabin()
 	_controls()
@@ -44,110 +43,9 @@ func _ready() -> void:
 	_finish(OUT)
 
 
-func _city_materials() -> void:
-	_tinted("marble", "stucco", Color(1.0, 0.94, 0.85))
-	_tinted("rose", "stucco", Color(0.86, 0.5, 0.4))
-	_tinted("cream", "stucco", Color(1.0, 0.84, 0.62))
-	_tinted("paving", "mosaic", Color(1.0, 0.97, 0.92))
-	_tinted("copper", "patina", Color.WHITE)
-	_tinted("gold", "brass", Color(1.0, 0.86, 0.6), 1.5)
-	_tinted("walnut", "wood", Color(1.25, 0.95, 0.75), 1.0)
-	_tinted("sailcloth", "stucco", Color(1.0, 0.88, 0.7))
-	_tinted("sail_red", "stucco", Color(0.62, 0.12, 0.1))
-	_plain("hedge", Color(0.12, 0.2, 0.07), 0.85)
-	var leaves := _plain("leaves", Color(0.2, 0.33, 0.1), 0.7)
-	leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
-	leaves.backlight_enabled = true
-	leaves.backlight = Color(0.25, 0.3, 0.06)
-	_store("leaves", leaves)
-	var pane := _plain("cabin_glass", Color(0.0, 0.0, 0.0, 0.05), 0.02)
-	pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pane.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_store("cabin_glass", pane)
-	var cloth := _plain("cloth_wine", Color(0.4, 0.05, 0.05), 0.9)
-	cloth.emission_enabled = true  # Stands in for sunlight shining through the fabric.
-	cloth.emission = Color(0.3, 0.035, 0.03)
-	_store("cloth_wine", cloth)
-	_plain("petals", Color(0.72, 0.2, 0.22), 0.8)
-	_plain("bronze", Color(0.24, 0.16, 0.09), 0.42, 0.9)
-	_plain("window_dark", Color(0.1, 0.13, 0.17), 0.08, 0.5)
-	_glowing("window_lit", Color(1.0, 0.5, 0.17), 0.95)
-	_glowing("vessel", Color(1.0, 0.56, 0.2), 2.4)
-
-
 func _hull(y: float) -> float:
 	return 3.3 * sqrt(maxf(1.0 - pow(maxf(y + 7.0, 0.0) / 13.0, 1.9), 0.0))
 
-
-func _polar(deg: float, r: float, y: float) -> Vector3:
-	return Vector3(sin(deg_to_rad(deg)) * r, y, cos(deg_to_rad(deg)) * r)
-
-
-func _environment() -> void:
-	var field := FastNoiseLite.new()
-	field.frequency = 0.008
-	field.fractal_octaves = 5
-	cloud_texture = NoiseTexture2D.new()
-	cloud_texture.width = 1024
-	cloud_texture.height = 1024
-	cloud_texture.seamless = true
-	cloud_texture.noise = field
-	cloud_texture.generate_mipmaps = true
-	var sky_material := ShaderMaterial.new()
-	sky_material.shader = load("res://assets/shaders/ascent_sky.gdshader")
-	sky_material.set_shader_parameter("cloud_noise", cloud_texture)
-	sky_material.set_shader_parameter("sun_direction", SUN)
-	sky_material.set_shader_parameter("moon_direction", MOON)
-	var e := Environment.new()
-	e.background_mode = Environment.BG_SKY
-	e.sky = Sky.new()
-	e.sky.sky_material = sky_material
-	e.sky.radiance_size = Sky.RADIANCE_SIZE_128
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.tonemap_mode = Environment.TONE_MAPPER_AGX
-	e.tonemap_exposure = 1.2
-	e.ssao_enabled = true
-	e.ssao_radius = 1.6
-	e.ssao_intensity = 2.0
-	e.ssil_enabled = true
-	e.ssr_enabled = true
-	e.ssr_max_steps = 32
-	e.glow_enabled = true
-	e.glow_intensity = 0.6
-	e.glow_bloom = 0.05
-	e.glow_hdr_threshold = 1.15
-	e.fog_enabled = true
-	e.fog_sun_scatter = 0.12
-	e.volumetric_fog_enabled = true
-	e.volumetric_fog_density = 0.01
-	e.volumetric_fog_length = 60.0
-	e.volumetric_fog_ambient_inject = 0.0
-	e.volumetric_fog_sky_affect = 0.0
-	e.adjustment_enabled = true
-	e.adjustment_contrast = 1.05
-	e.adjustment_saturation = 1.1
-	var world := WorldEnvironment.new()
-	world.environment = e
-	world.name = "Environment"
-	ascent.add_child(world)
-	ascent.environment = world
-
-	var directional := func(node_name: String, color: Color, from: Vector3, reach: float) -> DirectionalLight3D:
-		var light := DirectionalLight3D.new()
-		light.light_color = color
-		light.shadow_enabled = true
-		light.directional_shadow_max_distance = reach
-		light.shadow_normal_bias = 1.4
-		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
-		return _add(light, node_name, Transform3D(Basis.looking_at(-from), Vector3.ZERO)) as DirectionalLight3D
-	ascent.moon = directional.call("Moon", Color(0.62, 0.75, 1.0), MOON, 120.0)
-	ascent.sun = directional.call("Sun", Color(1.0, 0.72, 0.45), SUN, 320.0)
-	ascent.sun.light_angular_distance = 0.6
-	ascent.bolt = directional.call("Bolt", Color(0.75, 0.83, 1.0), Vector3(0.2, 0.7, -0.6), 40.0)
-	ascent.bolt.shadow_enabled = false
-
-
-# --- rocket -------------------------------------------------------------------------------------
 
 ## Shell between two heights over an arc, inside and outside.
 func _shell(y0: float, y1: float, from_deg: float, to_deg: float, inner := "walnut", outer := "hull") -> void:
@@ -686,193 +584,15 @@ func _audio() -> void:
 
 # --- Vesperine ----------------------------------------------------------------------------------
 
-func _quarter_node(node_name: String, center: Vector3, seed_value: int, parent: Node3D = null) -> CityKit:
-	var node := _add(Node3D.new(), node_name, MeshKit.at(center), parent if parent else ascent.city)
-	return CityKit.new(kit.part(node), seed_value)
-
-
-func _drifter(node_name: String, mode: Drifter.Mode, period: float, offset: float) -> Drifter:
-	var d := _add(Drifter.new(), node_name, Transform3D.IDENTITY, ascent.city) as Drifter
-	d.mode = mode
-	d.period = period
-	d.offset = offset
-	return d
-
-
 func _city() -> void:
-	ascent.city = _add(Node3D.new(), "City")
-	const CROWN := Vector3(330, 34, -430)
-	# Crown: the tower everybody sets their watch by, on the largest keel.
-	var c := _quarter_node("Crown", CROWN, 11)
-	c.island(Vector3.ZERO, 165.0, 190.0, 9)
-	c.quarter(Vector3.ZERO, 160.0, 46.0, 9, PackedFloat32Array([228.0, 318.0, 90.0, 0.0, 180.0]))
-	c.tower(Vector3.ZERO, 30.0, 250.0, 5, 16, 9.0)
-	for i in 6:
-		var p := _polar(i * 60.0 + 15.0, 41.0, 0.0)
-		c.tower(p, 8.0, 74.0 + 26.0 * (i % 2), 3, 10)
-		c.k.tube("copper", [p + Vector3.UP * 46.0, p * 0.75 + Vector3.UP * 60.0, p * 0.52 + Vector3.UP * 66.0], 1.3, 8)
-	for hoop: Vector3 in [Vector3(118, 50, 8), Vector3(168, 41, -10), Vector3(214, 31, 12)]:  # Great hoops around the shaft.
-		var ring := MeshKit.at(Vector3(0, hoop.x, 0), Vector3(hoop.z, 0, hoop.z * 0.6))
-		c.k.torus("gold", ring, hoop.y, 1.5, 72, 8)
-		for i in 8:
-			var a := TAU * i / 8.0
-			c.k.tube("gold", [ring * Vector3(sin(a) * hoop.y, 0, cos(a) * hoop.y), Vector3(sin(a) * 18.0, hoop.x + 14.0, cos(a) * 18.0)], 0.4, 5)
-			c.k.sphere("vessel", ring * Vector3(sin(a) * hoop.y, -2.4, cos(a) * hoop.y), 2.2, 12)
-	c.k.flush()
-
-	for district: Array in [  # name, centre, radius, clear, tallest, seed, tower radius, tower height
-			["Lamps", Vector3(120, -26, -640), 88.0, 20.0, 6, 21, 12.0, 95.0],
-			["Terraces", Vector3(640, 70, -250), 110.0, 26.0, 7, 22, 15.0, 130.0],
-			["Orchard", Vector3(600, -20, -790), 120.0, 30.0, 7, 23, 16.0, 150.0],
-			["Harbour", Vector3(-90, 60, -960), 92.0, 20.0, 6, 24, 12.0, 105.0],
-			["Glass", Vector3(270, 120, -1080), 74.0, 16.0, 8, 25, 13.0, 160.0],
-			["Far", Vector3(960, 50, -620), 130.0, 34.0, 8, 26, 18.0, 190.0],
-			["Beyond", Vector3(-520, -10, -1250), 100.0, 24.0, 6, 27, 13.0, 120.0]]:
-		var q := _quarter_node(district[0], district[1], district[5])
-		q.island(Vector3.ZERO, district[2], district[2] * 1.15)
-		q.quarter(Vector3.ZERO, district[2] - 4.0, district[3], district[4], PackedFloat32Array([0.0, 120.0, 240.0]))
-		q.tower(Vector3.ZERO, district[6], district[7], 4, 12, 7.5)
-		for i in 3:
-			q.tower(_polar(60.0 + i * 120.0, district[2] * 0.62, 0.0), district[6] * 0.45, district[7] * 0.5, 2, 8, 6.0)
-		q.k.flush()
-
-	var span := _quarter_node("Bridges", Vector3.ZERO, 31)
-	span.bridge(Vector3(152, 0, 0), CROWN + Vector3(-60, 0, 152), 15.0, 9, 9.0)
-	span.bridge(CROWN + Vector3(-140, 0, -85), Vector3(186, -26, -582), 11.0, 3, 5.0)
-	span.bridge(CROWN + Vector3(160, 0, 44), Vector3(538, 70, -286), 11.0, 3, 5.0)
-	span.bridge(CROWN + Vector3(108, 0, -125), Vector3(538, -20, -690), 12.0, 5, 8.0)
-	span.bridge(Vector3(76, -26, -716), Vector3(-34, 60, -888), 10.0, 4, 7.0)
-	span.bridge(Vector3(196, -22, -686), Vector3(250, 120, -1012), 9.0, 6, 12.0)
-	span.bridge(Vector3(720, -16, -776), Vector3(842, 50, -680), 11.0, 3, 6.0)
+	city_root = _add(Node3D.new(), "City")
+	ascent.city = city_root
+	_skyline()
+	var span := _quarter_node("CrownBridge", Vector3.ZERO, 31)
+	span.bridge(Vector3(152, 0, 0), Vector3(270, 34, -278), 15.0, 9, 9.0)
 	span.k.flush()
-	_scale()
-	_ships()
-	_clouds()
-
-
-## The Great Scale: two inhabited pans on a beam that was level for forty years.
-func _scale() -> void:
-	const FOOT := Vector3(-330, -20, -440)
-	var base := _quarter_node("ScaleFoot", FOOT, 41)
-	base.island(Vector3.ZERO, 42.0, 70.0, 5)
-	base.quarter(Vector3.ZERO, 40.0, 14.0, 4)
-	base.k.lathe("marble", Transform3D.IDENTITY, [Vector2(15, 0), Vector2(13, 4), Vector2(9.5, 9), Vector2(7.5, 60), Vector2(6.0, 128), Vector2(8.5, 131), Vector2(8.5, 135), Vector2(5, 137), Vector2(4, 150)], 24)
-	for i in 8:
-		var a := TAU * i / 8.0
-		base.k.tube("gold", [Vector3(sin(a) * 9.6, 9, cos(a) * 9.6), Vector3(sin(a) * 7.6, 60, cos(a) * 7.6), Vector3(sin(a) * 6.1, 128, cos(a) * 6.1)], 0.5, 6)
-	base.bell(Vector3(0, 150, 0), 6.0, 26.0)
-	base.k.flush()
-	var beam := _drifter("ScaleBeam", Drifter.Mode.TILT, 46.0, 0.1)
-	beam.position = FOOT + Vector3(0, 143, 0)
-	beam.rotation.y = deg_to_rad(28.0)
-	var b := CityKit.new(kit.part(beam), 42)
-	for s: float in [-1.0, 1.0]:
-		var top := PackedVector3Array()
-		var low := PackedVector3Array()
-		for i in 13:
-			var u := i / 12.0
-			top.append(Vector3(s * u * 128.0, 9.0 * cos(u * PI * 0.5), 0))
-			low.append(Vector3(s * u * 128.0, -7.0 * cos(u * PI * 0.5), 0))
-		for z: float in [-3.5, 3.5]:
-			var shift := Vector3(0, 0, z)
-			b.k.tube("copper", PackedVector3Array(Array(top).map(func(p: Vector3) -> Vector3: return p + shift * (1.0 - absf(p.x) / 150.0))), 1.1, 8)
-			b.k.tube("copper", PackedVector3Array(Array(low).map(func(p: Vector3) -> Vector3: return p + shift * (1.0 - absf(p.x) / 150.0))), 1.0, 8)
-		for i in 12:
-			b.k.tube("gold", [top[i], low[i + 1]], 0.45, 5)
-			b.k.tube("gold", [low[i], top[i + 1]], 0.45, 5)
-		b.k.sphere("gold", Vector3(s * 128.0, 0, 0), 4.0, 16)
-	b.k.torus("gold", MeshKit.at(Vector3.ZERO, Vector3(90, 0, 0)), 11.0, 1.4, 40, 8)
-	b.k.cylinder("gold", MeshKit.at(Vector3.ZERO, Vector3(90, 0, 0)), 4.0, 14.0, 24, 0.6)
-	b.k.flush()
-	for i in 2:
-		var pan := _add(Node3D.new(), "Pan%d" % i, MeshKit.at(Vector3(-128.0 if i == 0 else 128.0, 0, 0)), beam)
-		beam.level_children.append(pan)
-		var p := CityKit.new(kit.part(pan), 43 + i)
-		const DROP := 92.0
-		const R := 34.0
-		for j in 6:
-			var a := TAU * j / 6.0
-			p.k.tube("gold", [Vector3.DOWN * 3.0, Vector3(sin(a) * R, -DROP, cos(a) * R)], 0.5, 6)
-		p.k.lathe("copper", MeshKit.at(Vector3.DOWN * DROP), [Vector2(1, -15), Vector2(14, -13), Vector2(26, -8), Vector2(R, -1), Vector2(R + 1.5, 0), Vector2(R, 1), Vector2(R - 1, 0)], 48)
-		p.k.lathe("paving", MeshKit.at(Vector3.DOWN * DROP), [Vector2(R - 1, 0), Vector2(0, 0)], 48)
-		p.quarter(Vector3.DOWN * DROP, R - 1.0, 4.0, 3)
-		p.tower(Vector3.DOWN * DROP, 5.0, 26.0, 2, 8, 5.0)
-		p.hanging_vessel(Vector3.DOWN * (DROP + 14.0), 4.0)
-		p.k.flush()
-
-
-func _ships() -> void:
-	for ship: Array in [  # centre, radii, period, offset, length, cloth
-			[Vector3(80, 46, -330), Vector2(230, 150), 260.0, 0.35, 74.0, "sailcloth"],
-			[Vector3(330, 150, -430), Vector2(300, 250), 420.0, 0.62, 110.0, "sail_red"],
-			[Vector3(330, 210, -430), Vector2(210, 260), 330.0, 0.05, 90.0, "sailcloth"],
-			[Vector3(-120, 90, -640), Vector2(330, 240), 480.0, 0.2, 96.0, "sailcloth"],
-			[Vector3(620, 130, -520), Vector2(280, 330), 400.0, 0.8, 84.0, "sail_red"],
-			[Vector3(60, 30, -120), Vector2(120, 42), 210.0, 0.75, 46.0, "sail_red"]]:
-		var d := _drifter("Airship", Drifter.Mode.ORBIT, ship[2], ship[3])
-		d.center = ship[0]
-		d.radii = ship[1]
-		var a := CityKit.new(kit.part(d), 51)
-		a.airship(ship[4], ship[5])
-		a.k.flush()
-	for tram: Array in [[Vector3(170, 14, -20), Vector3(262, 44, -262), 64.0, 0.0], [Vector3(200, -10, -512), Vector3(188, -14, -570), 40.0, 0.3]]:
-		var d := _drifter("CableCar", Drifter.Mode.SHUTTLE, tram[2], tram[3])
-		d.center = tram[0]
-		d.target = tram[1]
-		var k := kit.part(d)
-		k.box("cloth_red", MeshKit.at(Vector3.ZERO), Vector3(3.0, 3.2, 6.0), 0.4)
-		k.box("window_lit", MeshKit.at(Vector3(0, 0.5, 0)), Vector3(3.06, 1.2, 5.0))
-		k.box("gold", MeshKit.at(Vector3(0, 1.7, 0)), Vector3(3.2, 0.3, 6.2), 0.1)
-		k.tube("iron", [Vector3(0, 1.8, 0), Vector3(0, 5.0, 0)], 0.12, 6)
-		k.flush()
-
-
-func _clouds() -> void:
+	ascent.clouds = _cloud_sea()
 	_cloud_rush()
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(16000, 16000)
-	plane.subdivide_width = 220
-	plane.subdivide_depth = 220
-	var sea := MeshInstance3D.new()
-	sea.mesh = plane
-	sea.extra_cull_margin = 300.0
-	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := ShaderMaterial.new()
-	m.shader = load("res://assets/shaders/cloud_sea.gdshader")
-	m.set_shader_parameter("noise", cloud_texture)
-	m.set_shader_parameter("sun_direction", SUN)
-	sea.set_surface_override_material(0, m)
-	ascent.clouds = _add(sea, "CloudSea", MeshKit.at(Vector3(0, -250, 0))) as MeshInstance3D
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 77
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_3D
-	var quad := QuadMesh.new()
-	quad.size = Vector2.ONE
-	multi.mesh = quad
-	var spots: Array[Transform3D] = []
-	for bank: Array in [[Vector3(330, -130, -430), 210.0, 60], [Vector3(120, -120, -640), 130.0, 30], [Vector3(640, -80, -250), 150.0, 30], [Vector3(600, -160, -790), 160.0, 34],
-			[Vector3(-330, -110, -440), 120.0, 26], [Vector3(-90, -70, -960), 130.0, 26], [Vector3(-420, 40, -1500), 420.0, 40], [Vector3(80, -60, -1700), 500.0, 40], [Vector3(-120, -110, -200), 160.0, 22]]:
-		for i in int(bank[2]):
-			var a := rng.randf() * TAU
-			var r: float = bank[1] * sqrt(rng.randf()) * 1.25
-			var size := rng.randf_range(60.0, 150.0) * (2.0 if bank[1] > 300.0 else 1.0)
-			spots.append(Transform3D(Basis.from_scale(Vector3(size * 1.5, size, 1.0)), bank[0] + Vector3(sin(a) * r, rng.randf_range(-26, 26), cos(a) * r)))
-	multi.instance_count = spots.size()
-	for i in spots.size():
-		multi.set_instance_transform(i, spots[i])
-	var puffs := MultiMeshInstance3D.new()
-	puffs.multimesh = multi
-	puffs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	puffs.extra_cull_margin = 200.0
-	var pm := ShaderMaterial.new()
-	pm.shader = load("res://assets/shaders/cloud_puff.gdshader")
-	pm.set_shader_parameter("noise", cloud_texture)
-	pm.set_shader_parameter("sun_direction", SUN)
-	puffs.material_override = pm
-	_add(puffs, "CloudBanks", Transform3D.IDENTITY, ascent.city)
-
 
 
 func _cloud_rush() -> void:
@@ -944,23 +664,6 @@ func _gangway(c: CityKit) -> void:
 		k.solid("stone", MeshKit.at(Vector3(10.9, 1.5, z)), Vector3(0.6, 3.0, 0.6))
 
 
-func _vessel_lamp(k: MeshKit, p: Vector3, size: float, lit := true) -> void:
-	k.lathe("gold", MeshKit.at(p), [Vector2(size * 0.7, 0), Vector2(size * 0.8, size * 0.15), Vector2(size * 0.6, size * 0.3)], 16)
-	k.lathe("vessel", MeshKit.at(p), [Vector2(size * 0.5, size * 0.25), Vector2(size * 0.85, size * 0.8), Vector2(size * 0.8, size * 1.6), Vector2(size * 0.4, size * 2.1)], 16)
-	for i in 5:
-		var d := _polar(i * 72.0, 1.0, 0.0)
-		k.tube("gold", [p + d * size * 0.7 + Vector3.UP * size * 0.2, p + d * size * 0.92 + Vector3.UP * size * 1.1, p + d * size * 0.5 + Vector3.UP * size * 2.1], size * 0.04, 5)
-	k.lathe("copper", MeshKit.at(p), [Vector2(size * 0.75, size * 2.0), Vector2(size * 0.4, size * 2.4), Vector2(size * 0.05, size * 3.0)], 16)
-	if lit:
-		var light := OmniLight3D.new()
-		light.light_color = Color(1.0, 0.62, 0.3)
-		light.light_energy = 1.4
-		light.omni_range = 9.0
-		light.distance_fade_enabled = true
-		light.distance_fade_begin = 70.0
-		_add(light, "VesselLight", MeshKit.at(p + Vector3.UP * size), k.root)
-
-
 ## Curved arcade with shops on the south side, houses rising behind it.
 func _arcade(c: CityKit) -> void:
 	var k := c.k
@@ -1019,16 +722,20 @@ func _gate(c: CityKit) -> void:
 	k.box("marble", MeshKit.at(Vector3(X0, 12.1, 0)), Vector3(4.0, 0.35, 15.2), 0.05)
 	c.bell(Vector3(X0, 12.2, 0), 3.0, 12.0)
 	_sign("WILLKOMMEN\nSIE SIND LEICHTER, ALS SIE DENKEN", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(X0 - 1.68, 11.1, 0)), 0.27, Color(0.2, 0.12, 0.05), k.root)
-	# Closed grille.
-	k.solid("metal", MeshKit.at(Vector3(X0 + 0.4, 4, 0)), Vector3(0.2, 8, 6.6))
+	# Grille: sinks into the ground once the visitor has been weighed.
+	var grille := _add(AnimatableBody3D.new(), "Grille", Transform3D.IDENTITY, k.root) as AnimatableBody3D
+	_shape(grille, Vector3(0.2, 8, 6.6), Vector3(X0 + 0.4, 4, 0))
+	var bars := kit.part(grille)
 	for i in 17:
 		var z := (i - 8) * 0.38
-		k.cylinder("gold", MeshKit.at(Vector3(X0 + 0.4, 3.3, z)), 0.035, 6.6, 8)
-		k.sphere("gold", Vector3(X0 + 0.4, 6.7 + 1.6 * cos(z * 0.5), z), 0.07, 8)
-		k.cylinder("gold", MeshKit.at(Vector3(X0 + 0.4, 6.6 + 0.8 * cos(z * 0.5), z)), 0.03, 1.6 * cos(z * 0.5), 6)
+		bars.cylinder("gold", MeshKit.at(Vector3(X0 + 0.4, 3.3, z)), 0.035, 6.6, 8)
+		bars.sphere("gold", Vector3(X0 + 0.4, 6.7 + 1.6 * cos(z * 0.5), z), 0.07, 8)
+		bars.cylinder("gold", MeshKit.at(Vector3(X0 + 0.4, 6.6 + 0.8 * cos(z * 0.5), z)), 0.03, 1.6 * cos(z * 0.5), 6)
 	for y: float in [0.3, 2.2, 6.4]:
-		k.box("gold", MeshKit.at(Vector3(X0 + 0.4, y, 0)), Vector3(0.09, 0.12, 6.5), 0.02)
-	k.torus("gold", MeshKit.at(Vector3(X0 + 0.4, 4.3, 0), Vector3(0, 0, 90)), 1.2, 0.07, 40, 8)
+		bars.box("gold", MeshKit.at(Vector3(X0 + 0.4, y, 0)), Vector3(0.09, 0.12, 6.5), 0.02)
+	bars.torus("gold", MeshKit.at(Vector3(X0 + 0.4, 4.3, 0), Vector3(0, 0, 90)), 1.2, 0.07, 40, 8)
+	bars.flush()
+	ascent.grille = grille
 	# Weighbridge in front of it: a round iron plate with a column scale.
 	k.solid("metal", MeshKit.at(Vector3(59.6, 0.02, 0)), Vector3(3.0, 0.1, 3.0))
 	k.cylinder("iron", MeshKit.at(Vector3(59.6, 0.04, 0)), 1.7, 0.08, 40, 0.02)
@@ -1037,12 +744,18 @@ func _gate(c: CityKit) -> void:
 	var dial := MeshKit.at(Vector3(59.62, 2.2, 2.26), Vector3(0, 0, 90))
 	k.cylinder("dial", dial, 0.42, 0.1, 32)
 	k.torus("gold", dial, 0.44, 0.05, 32, 8)
-	k.box("black", dial * MeshKit.at(Vector3(0, 0.06, 0), Vector3(0, 24, 0)) * MeshKit.at(Vector3(0, 0, -0.15)), Vector3(0.018, 0.01, 0.34))
+	var needle := _add(Node3D.new(), "ScaleNeedle", dial * MeshKit.at(Vector3(0, 0.06, 0)), k.root)
+	var n := kit.part(needle)
+	n.box("black", MeshKit.at(Vector3(0, 0, -0.15)), Vector3(0.018, 0.01, 0.34))
+	n.flush()
+	ascent.scale_needle = needle
 	k.solid("metal", MeshKit.at(Vector3(59.8, 1.2, 2.3)), Vector3(0.5, 2.4, 0.5))
 	_sign("ZU SCHWER", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(59.55, 2.42, 2.26)), 0.07, Color(0.45, 0.03, 0.02), k.root)
 	ascent.gate_zone = _zone("GateZone", Vector3(59.4, 1.5, 0), Vector3(6.0, 3.0, 7.0), &"ReverbHall", 0.1)
 	ascent.gate_zone.reparent(k.root, false)
-	# Avenue on its own keel, only to be seen through the grille for now.
+	ascent.exit_zone = _zone("ExitZone", Vector3(X0 + 3.6, 1.5, 0), Vector3(1.6, 3.0, 7.0), &"ReverbHall", 0.1)
+	ascent.exit_zone.reparent(k.root, false)
+	# Avenue on its own keel, a lighter stand-in for the real one in world/city.scn.
 	k.chunk = "avenue"
 	c.island(Vector3(110, -0.05, 0), 45.0, 60.0, 5)
 	k.block("paving", MeshKit.at(Vector3(66.5, -0.3, 0)), Vector3(9, 0.6, 9), "stone")
@@ -1127,11 +840,6 @@ func _furniture(c: CityKit) -> void:
 	_plaza_paper(PLAZA + _polar(309.0, 21.4, 1.09), 200.0, "welcome", k.root)
 
 
-func _plaza_paper(p: Vector3, yaw: float, document: String, parent: Node) -> void:
-	_paper(p, yaw, document)
-	level.get_child(-1).reparent(parent, false)
-
-
 ## The counter where arrivals hand in what they no longer need. The pile behind it is unclaimed.
 func _abgabe(k: MeshKit) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(313.0 + 180.0)), PLAZA + _polar(313.0, 22.0, 0.0))
@@ -1162,20 +870,10 @@ func _abgabe(k: MeshKit) -> void:
 
 func _people() -> void:
 	var folk := _add(Node3D.new(), "Residents", Transform3D.IDENTITY, ascent.city)
-	var woman: PackedScene = load("res://assets/models/citizen_woman.glb")
-	var man: PackedScene = load("res://assets/models/citizen_man.glb")
-	var make := func(node_name: String, model: PackedScene, p: Vector3, yaw: float, tint: Color, speaker: String, lines: PackedStringArray) -> Citizen:
-		var node := _add(Citizen.new(), node_name, MeshKit.at(p, Vector3(0, yaw, 0)), folk) as Citizen
-		node.model = model
-		node.tint = tint
-		node.speaker = speaker
-		node.lines = lines
-		var body := _add(AnimatableBody3D.new(), "Body", Transform3D.IDENTITY, node) as AnimatableBody3D
-		body.sync_to_physics = false
-		body.collision_layer = 1 | 8
-		_shape(body, Vector3(0.5, 1.8, 0.5), Vector3(0, 0.9, 0))
-		node.interactable = _usable(body, "Ansprechen")
-		return node
+	var woman := "citizen_woman"
+	var man := "citizen_man"
+	var make := func(node_name: String, model: String, p: Vector3, yaw: float, tint: Color, speaker: String, lines: PackedStringArray) -> Citizen:
+		return _citizen(folk, node_name, model, p, yaw, tint, speaker, lines)
 	make.call("Greeter", woman, Vector3(13.4, 0, -1.9), 70.0, Color(1.0, 0.86, 0.62), "EMPFANGSDAME", PackedStringArray([
 			"Willkommen in Vesperine! Sie sehen müde aus. Das geben wir nachher ab.",
 			"Zur Waage geradeaus, bitte. Nur eine Formalität. Bei Ihnen besonders.",
@@ -1218,13 +916,3 @@ func _people() -> void:
 	string.flush()
 
 
-## Copies the meshes of a Blender model into the level, dressed in the project's materials.
-func _model(model_name: String, xf: Transform3D, parent: Node = null) -> void:
-	var model := (load("res://assets/models/%s.glb" % model_name) as PackedScene).instantiate() as Node3D
-	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		var copy := MeshInstance3D.new()
-		copy.mesh = node.mesh
-		for i in node.mesh.get_surface_count():
-			copy.set_surface_override_material(i, load(MaterialLibrary.DIR + node.mesh.surface_get_material(i).resource_name + ".tres"))
-		_add(copy, model_name.to_pascal_case(), xf * node.transform, parent)
-	model.free()

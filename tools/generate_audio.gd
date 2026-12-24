@@ -1,6 +1,6 @@
 extends Node
 ## Synthesizes the project's own sound set into assets/audio (AudioStreamWAV resources).
-## Run: godot --headless --path . res://tools/generate_audio.tscn
+## Run: godot --headless --path . res://tools/generate_audio.tscn [-- city]
 
 const RATE := 32000
 const DIR := "res://assets/audio/"
@@ -10,6 +10,11 @@ var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_rng.seed = 1931
+	if OS.get_cmdline_user_args().has("city"):  # Only the sky city: leaves every other file untouched.
+		_city_sounds()
+		print("audio done")
+		get_tree().quit()
+		return
 	for i in 4:
 		_save("step_snow_%d" % i, _step(0.26, 900.0, 3600.0, 0.55, 0.0, 34.0))
 		_save("step_stone_%d" % i, _step(0.16, 500.0, 2600.0, 0.5, 110.0, 5.0))
@@ -40,6 +45,7 @@ func _ready() -> void:
 	_save("reveal", _reveal(38.0))
 	_ascent_sounds()
 	_combat_sounds()
+	_city_sounds()
 	print("audio done")
 	get_tree().quit()
 
@@ -625,4 +631,160 @@ func _arrival() -> PackedFloat32Array:
 			var at := start + int(beat * SPAN / 9.0 * RATE)
 			for i in mini(pluck.size(), out.size() - at):
 				out[at + i] += pluck[i] * 0.12 * strength
+	return out
+
+
+# --- sky city -----------------------------------------------------------------------------------
+
+func _city_sounds() -> void:
+	_save("toll", _toll())
+	for i in 4:
+		_save("step_grass_%d" % i, _step(0.22, 350.0, 2400.0, 0.5, 0.0, 14.0))
+	_save("porcelain", _add(_metal(0.9, [1870.0, 3120.0, 4710.0], 7.0), _burst(0.3, 900.0, 5000.0, 16.0), 0.35))
+	_save("porcelain_break", _shatter())
+	_save("dial_click", _clicks([0.0, 0.05], 1050.0))
+	_save("crane", _crane())
+	_save("memory", _memory())
+	_save("organ", _organ(), true)
+	_save("cable", _cable(4.0), true)
+	_save("gardens", _garden_loop(24.0), true)
+	_save("archive", _archive_loop(26.0), true)
+
+
+## The bell of the Crown: struck low, answered by its own overtones for a long time.
+func _toll() -> PackedFloat32Array:
+	var out := _empty(11.0)
+	for strike: Array in [[0.0, 1.0], [3.4, 0.7]]:
+		var start := int(strike[0] * RATE)
+		for i in out.size() - start:
+			var t := float(i) / RATE
+			var wave := 0.0
+			for p: Array in [[43.6, 1.0, 0.28], [87.3, 0.8, 0.4], [104.0, 0.55, 0.55], [130.8, 0.5, 0.7], [174.6, 0.42, 0.9], [262.4, 0.2, 1.5], [351.0, 0.13, 2.2], [523.0, 0.07, 3.4]]:
+				wave += p[1] * exp(-p[2] * t) * sin(TAU * p[0] * t + 0.6 * sin(TAU * 0.7 * t))
+			out[start + i] += wave * strike[1] * smoothstep(0.0, 0.006, t) * (1.0 - smoothstep(9.0, 11.0, t + strike[0]))
+	return out
+
+
+func _shatter() -> PackedFloat32Array:
+	var out := _add(_empty(2.2), _burst(0.25, 1200.0, 9000.0, 24.0), 1.2)
+	for i in 26:
+		var at := pow(_rng.randf(), 1.8) * 1.5
+		var f := _rng.randf_range(1700.0, 5200.0)
+		out = _add(out, _shifted(_metal(0.35, [f, f * 1.53, f * 2.2], 16.0), at, 2.2), 0.5 * (1.0 - at * 0.5))
+	return out
+
+
+func _crane() -> PackedFloat32Array:
+	var out := _empty(9.0)
+	var hiss := _band(out.size(), 300.0, 2600.0)
+	var phase := 0.0
+	for i in out.size():
+		var t := float(i) / RATE
+		var speed := smoothstep(0.0, 1.0, t) * (1.0 - 0.75 * smoothstep(4.3, 5.0, t) * (1.0 - smoothstep(5.0, 5.8, t))) * (1.0 - smoothstep(8.0, 8.8, t))
+		phase += TAU * (34.0 + 60.0 * speed) / RATE
+		out[i] = (tanh(sin(phase) * 2.0) * 0.4 + sin(phase * 3.01) * 0.2 + hiss[i] * 0.35 * (0.5 + 0.5 * sin(phase * 0.25))) * speed
+	for i in 22:
+		out = _add(out, _shifted(_clicks([0.0], 700.0), 0.4 + i * 0.37, 9.0), 0.25)
+	return out
+
+
+## The returned memory: surf, a storm far out, a child's laugh of a melody played backwards.
+func _memory() -> PackedFloat32Array:
+	var out := _empty(29.0)
+	var surf := _band(out.size(), 120.0, 2200.0)
+	var deep := _band(out.size(), 25.0, 140.0)
+	for i in out.size():
+		var t := float(i) / RATE
+		var wave := pow(0.5 + 0.5 * sin(TAU * t / 6.8 - 1.4), 2.0)
+		out[i] = (surf[i] * 0.55 * wave + deep[i] * 1.6 * (0.4 + 0.6 * wave)) * smoothstep(0.0, 1.5, t) * (1.0 - smoothstep(25.0, 29.0, t))
+	var tune := [587.3, 554.4, 440.0, 493.9, 392.0, 440.0, 293.7, 349.2, 293.7]
+	for n in tune.size():
+		var note := _metal(2.2, [tune[n], tune[n] * 2.0, tune[n] * 3.0], 2.0)
+		note.reverse()
+		out = _add(out, _shifted(note, 2.0 + n * 2.5, 29.0), 0.32)
+	return out
+
+
+## Street organ: a waltz with one wheezing pipe. Sixteen bars, loops.
+func _organ() -> PackedFloat32Array:
+	const BEAT := 0.42
+	var bass := [146.8, 110.0, 146.8, 110.0, 98.0, 98.0, 146.8, 146.8, 164.8, 110.0, 146.8, 123.5, 98.0, 110.0, 146.8, 146.8]
+	var tune := [587.3, 740.0, 880.0, 784.0, 659.3, 554.4, 587.3, 740.0, 587.3, 659.3, 554.4, 440.0, 493.9, 587.3, 784.0, 740.0, 659.3, 587.3, 554.4, 587.3, 659.3, 587.3, 440.0, 0.0,
+			659.3, 784.0, 987.8, 880.0, 784.0, 659.3, 740.0, 880.0, 1174.7, 987.8, 880.0, 740.0, 784.0, 740.0, 659.3, 554.4, 659.3, 784.0, 740.0, 659.3, 554.4, 587.3, 0.0, 0.0]
+	var out := _empty(48 * BEAT)
+	var pipe := func(at: float, seconds: float, f: float, level: float) -> void:
+		var start := int(at * RATE)
+		for i in int(seconds * RATE):
+			var t := float(i) / RATE
+			var env := smoothstep(0.0, 0.03, t) * (1.0 - smoothstep(seconds - 0.05, seconds, t))
+			var x := TAU * f * t + 0.12 * sin(TAU * 6.1 * t)
+			out[(start + i) % out.size()] += env * level * (sin(x) + 0.5 * sin(2.0 * x) + 0.33 * sin(3.0 * x) + 0.16 * sin(5.0 * x))
+	for b in 48:
+		if tune[b] > 0.0:
+			pipe.call(b * BEAT, BEAT * 0.92, tune[b] * (0.985 if b % 11 == 4 else 1.0), 0.5)
+		var root: float = bass[b / 3]
+		if b % 3 == 0:
+			pipe.call(b * BEAT, BEAT * 0.8, root, 0.55)
+		else:
+			for f: float in [2.0, 2.52, 3.0]:
+				pipe.call(b * BEAT, BEAT * 0.4, root * f, 0.13)
+	return out
+
+
+func _cable(seconds: float) -> PackedFloat32Array:
+	var count := int((seconds + 1.0) * RATE)
+	var out := _band(count, 60.0, 420.0)
+	for i in count:
+		var t := float(i) / RATE
+		out[i] = out[i] * 0.8 + sin(TAU * 58.0 * t) * 0.28 + sin(TAU * 117.0 * t) * 0.1
+	out = _seamless(out, 1.0)
+	for i in 8:
+		var click := _clicks([0.0], 520.0)
+		var start := int(i * seconds / 8.0 * RATE)
+		for j in click.size():
+			out[(start + j) % out.size()] += click[j] * 0.3
+	return out
+
+
+## Water, leaves, glass drops, and very quietly somebody humming.
+func _garden_loop(seconds: float) -> PackedFloat32Array:
+	var count := int((seconds + 2.0) * RATE)
+	var out := _band(count, 1500.0, 7000.0)
+	var leaves := _band(count, 250.0, 1400.0)
+	for i in count:
+		var t := float(i) / RATE
+		out[i] = out[i] * 0.22 + leaves[i] * 0.4 * pow(0.5 + 0.5 * sin(TAU * t / seconds * 3.0), 2.0)
+	out = _seamless(out, 2.0)
+	for k in 34:
+		var f := _rng.randf_range(900.0, 2600.0)
+		var drop := _metal(0.6, [f, f * 1.5], 9.0)
+		var start := _rng.randi_range(0, out.size() - 1)
+		for i in drop.size():
+			out[(start + i) % out.size()] += drop[i] * _rng.randf_range(0.04, 0.05)
+	for n: Array in [[3.0, 293.7], [4.6, 349.2], [6.0, 329.6], [8.0, 293.7], [15.0, 220.0], [16.4, 261.6], [18.0, 246.9], [20.0, 220.0]]:
+		var start := int(n[0] * RATE)
+		for i in int(1.9 * RATE):
+			var t := float(i) / RATE
+			out[(start + i) % out.size()] += 0.05 * pow(sin(PI * t / 1.9), 1.4) * sin(TAU * n[1] * t + 0.5 * sin(TAU * 5.0 * t))
+	return out
+
+
+## A hundred thousand vessels in one room: a chord that never moves, and whispers inside it.
+func _archive_loop(seconds: float) -> PackedFloat32Array:
+	var count := int((seconds + 2.0) * RATE)
+	var out := _band(count, 30.0, 160.0)
+	for i in count:
+		var t := float(i) / RATE
+		var tone := 0.0
+		for p: Array in [[55.0, 0.5, 0.05], [82.5, 0.3, 0.07], [110.6, 0.24, 0.043], [131.2, 0.2, 0.031], [164.1, 0.12, 0.061], [329.0, 0.035, 0.11]]:
+			tone += p[1] * sin(TAU * p[0] * t) * (0.6 + 0.4 * sin(TAU * p[2] * t))
+		out[i] = out[i] * 0.7 + tone * 0.6
+	out = _seamless(out, 2.0)
+	for k in 20:
+		var words := _band(int(_rng.randf_range(0.8, 1.7) * RATE), 1400.0, 5200.0)
+		var start := _rng.randi_range(0, out.size() - 1)
+		var rate := _rng.randf_range(3.0, 5.0)
+		for i in words.size():
+			var t := float(i) / RATE
+			out[(start + i) % out.size()] += words[i] * 0.16 * pow(absf(sin(PI * rate * t)), 1.5) * sin(PI * float(i) / words.size())
 	return out

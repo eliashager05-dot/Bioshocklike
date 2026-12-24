@@ -8,6 +8,7 @@ enum Phase { GROUND, COUNTDOWN, CLIMB, HEAVY, BREAKTHROUGH, GLIDE, DOCKED, CITY 
 const CLOUD_BASE := 330.0  ## Altitude where the rocket enters the storm.
 const GLIDE_SECONDS := 46.0
 const HATCH_OPEN := -112.0
+const CITY := "res://world/city.scn"
 
 @export var spawn: Marker3D
 @export var seat: Marker3D
@@ -37,6 +38,9 @@ const HATCH_OPEN := -112.0
 @export var bolt: DirectionalLight3D
 @export var environment: WorldEnvironment
 @export var gate_zone: RoomZone
+@export var exit_zone: RoomZone  ## Behind the gate: leads into the city.
+@export var grille: AnimatableBody3D
+@export var scale_needle: Node3D
 @export var music: AudioStreamPlayer
 @export var engine: AudioStreamPlayer
 @export var wind: AudioStreamPlayer
@@ -57,6 +61,7 @@ var _alarm := false
 var _next_bolt := 3.0
 var _flash := 0.0
 var _arrived := false
+var _weighed := false
 var _sky: ShaderMaterial
 var _cloud: ShaderMaterial
 var _rush: ShaderMaterial
@@ -75,6 +80,9 @@ func _ready() -> void:
 	ignition.used.connect(_on_ignition)
 	ballast.used.connect(_on_ballast)
 	gate_zone.player_entered.connect(_on_gate)
+	exit_zone.player_entered.connect(func() -> void:
+		if _weighed:
+			Events.travel_requested.emit(CITY))
 	ignition.interactable.enabled = false
 	ballast.interactable.enabled = false
 	seat_use.enabled = false
@@ -270,13 +278,23 @@ func _on_hatch(_actor: Node3D) -> void:
 	SaveGame.request()
 
 
+## The visitor is weighed. The verdict is the errand of the next level: 25 too heavy.
 func _on_gate() -> void:
-	if get_meta("finished", false):
+	if get_meta("weighing", false):
 		return
-	set_meta("finished", true)
-	_say("Bitte treten Sie auf die Waage. Wir haben Sie erwartet.", 5.0)
-	await get_tree().create_timer(3.0, false).timeout
-	Events.title_requested.emit("Bitte wiegen lassen.", "Ende von Meilenstein 4. Als Nächstes: die Stadt.")
+	set_meta("weighing", true)
+	_say("Bitte stehen bleiben. Sie werden gewogen.", 3.0)
+	Sfx.play_at("lever", scale_needle.global_position, -8.0)
+	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(scale_needle, "rotation:y", scale_needle.rotation.y + deg_to_rad(118.0), 2.6)
+	await get_tree().create_timer(3.6, false).timeout
+	_say("Fünfundzwanzig zu schwer. Das macht nichts. Das macht niemandem etwas.", 4.5)
+	await get_tree().create_timer(4.6, false).timeout
+	_say("Willkommen zurück.", 3.0)
+	Sfx.play_at("stone_slide", grille.global_position + Vector3(64, 1, 0), 0.0)
+	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(grille, "position:y", -8.6, 3.2) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_weighed = true
 
 
 ## Puts a loaded game straight into the docked state.

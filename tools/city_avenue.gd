@@ -1,0 +1,760 @@
+class_name CityAvenue
+extends SkylineBuilder
+## First district of world/city.scn: the Abendallee with its shops, the mask maker, a café, house number
+## nine and the square in front of the bridge. The street runs along +X; north (-Z) leads to the gardens.
+
+const FRONT := 9.0  ## Distance of the house fronts from the middle of the street.
+const DEPTH := 10.0
+const FLOOR := 4.6
+const NORTH := -1.0
+const SOUTH := 1.0
+
+var city: City
+var c: CityKit
+
+
+func _avenue() -> void:
+	kit.chunk = "avenue_deck"
+	_barge(Vector3(110, 0, 0), Vector2(92, 44), 46.0)
+	_street()
+	_west_gate()
+	_house_rows()
+	_mask_shop()
+	_cafe()
+	_house_nine()
+	_bridge_square()
+	_belvedere()
+	_avenue_people()
+
+
+# --- helpers ------------------------------------------------------------------------------------
+
+func _glow(pos: Vector3, color: Color, energy: float, reach: float, shadows := false) -> OmniLight3D:
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	light.shadow_enabled = shadows
+	light.shadow_bias = 0.06
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 42.0
+	light.distance_fade_shadow = 24.0
+	return _add(light, "Glow", MeshKit.at(pos)) as OmniLight3D
+
+
+func _resident(node_name: String, model: String, p: Vector3, yaw: float, tint: Color, speaker: String, lines: Array,
+		chatter: Array = [], masked: Array = []) -> Citizen:
+	var who := _citizen(level, node_name, "citizen_" + model, p, yaw, tint, speaker, PackedStringArray(lines))
+	who.chatter = PackedStringArray(chatter)
+	who.lines_masked = PackedStringArray(masked)
+	return who
+
+
+func _take(node_name: String, xf: Transform3D, size: Vector3, prompt: String, stat: String, amount: float, notice: String) -> Pickup:
+	var pickup := _add(Pickup.new(), node_name, xf) as Pickup
+	var body := _add(StaticBody3D.new(), "Body", Transform3D.IDENTITY, pickup) as StaticBody3D
+	body.collision_layer = 8
+	_shape(body, size + Vector3.ONE * 0.08, Vector3.UP * size.y * 0.5)
+	pickup.interactable = _usable(body, prompt)
+	pickup.upgrade = stat
+	pickup.upgrade_amount = amount
+	pickup.notice = notice
+	return pickup
+
+
+## Usable body without a visible part of its own.
+func _spot(node_name: String, xf: Transform3D, size: Vector3, prompt: String, parent: Node = null, hold := 0.0) -> Interactable:
+	var body := _add(StaticBody3D.new(), node_name, xf, parent) as StaticBody3D
+	body.collision_layer = 8
+	_shape(body, size)
+	return _usable(body, prompt, hold)
+
+
+func _sloped(mat: String, center: Vector3, top: Vector2, bottom: Vector2, y0: float, y1: float) -> void:
+	var ring := func(size: Vector2, y: float) -> Array[Vector3]:
+		var s := size * 0.5
+		return [center + Vector3(-s.x, y, s.y), center + Vector3(s.x, y, s.y), center + Vector3(s.x, y, -s.y), center + Vector3(-s.x, y, -s.y)]
+	var a: Array[Vector3] = ring.call(top, y0)
+	var b: Array[Vector3] = ring.call(bottom, y1)
+	for i in 4:
+		var j := (i + 1) % 4
+		var out := (a[i] + a[j]) * 0.5 - center
+		var normal := Vector3(out.x, 0, out.z).normalized() * (y0 - y1) + Vector3.DOWN * (top - bottom).length() * 0.35
+		kit.quad(mat, a[i], a[j], b[j], b[i], normal)
+
+
+## Rectangular floating foundation: deck, marble rim, stepped keel, vessels on chains.
+func _barge(center: Vector3, size: Vector2, depth: float) -> void:
+	kit.block("paving", MeshKit.at(center + Vector3(0, -0.3, 0)), Vector3(size.x, 0.6, size.y), "stone")
+	kit.box("marble", MeshKit.at(center + Vector3(0, -1.7, 0)), Vector3(size.x + 2.0, 2.4, size.y + 2.0), 0.2)
+	var last := size + Vector2(1, 1)
+	var y := -2.9
+	for step: Array in [["copper", 0.94, 0.16], ["iron", 0.8, 0.34], ["copper", 0.5, 0.6], ["iron", 0.16, 1.0]]:
+		var next := size * float(step[1])
+		_sloped(step[0], center, last, next, y, -depth * step[2])
+		y = -depth * step[2]
+		last = next
+		if step[2] < 0.9:
+			for z: float in [-0.5, 0.5]:
+				kit.tube("gold", [center + Vector3(-next.x * 0.5, y, z * next.y), center + Vector3(next.x * 0.5, y, z * next.y)], 0.4, 6)
+			for x: float in [-0.5, 0.5]:
+				kit.tube("gold", [center + Vector3(x * next.x, y, -next.y * 0.5), center + Vector3(x * next.x, y, next.y * 0.5)], 0.4, 6)
+	for i in 10:
+		var top := center + Vector3((i / 9.0 - 0.5) * size.x * 0.9, -4.0, (0.42 if i % 2 else -0.42) * size.y)
+		var drop := 12.0 + 7.0 * (i % 3)
+		kit.tube("iron", [top, top + Vector3.DOWN * drop], 0.12, 5)
+		c.hanging_vessel(top + Vector3.DOWN * drop, 1.6 + 0.4 * (i % 2))
+
+
+## Straight balustrade with a tall invisible wall, so nobody jumps off the city.
+func _parapet(from: Vector3, to: Vector3) -> void:
+	var length := from.distance_to(to)
+	var count := maxi(2, int(length / 0.42))
+	var way := (to - from).normalized()
+	var turn := Basis(Vector3.UP, atan2(way.x, way.z))
+	for i in count + 1:
+		var p := from.lerp(to, float(i) / count)
+		if i % 9 == 0 or i == count:
+			kit.box("marble", Transform3D(turn, p + Vector3.UP * 0.58), Vector3(0.5, 1.16, 0.5), 0.03)
+			kit.sphere("gold", p + Vector3.UP * 1.3, 0.17, 12)
+		else:
+			kit.lathe("marble", MeshKit.at(p), [Vector2(0.12, 0.12), Vector2(0.07, 0.2), Vector2(0.13, 0.42), Vector2(0.06, 0.72), Vector2(0.11, 0.86)], 9)
+	var middle := (from + to) * 0.5
+	kit.box("marble", Transform3D(turn, middle + Vector3.UP * 0.06), Vector3(0.42, 0.14, length))
+	kit.box("marble", Transform3D(turn, middle + Vector3.UP * 0.95), Vector3(0.36, 0.16, length), 0.03)
+	kit.solid("stone", Transform3D(turn, middle + Vector3.UP * 1.3), Vector3(0.4, 2.6, length))
+
+
+## One bay of shop front; `xf` is the middle of the wall at street level and faces +Z.
+func _shopfront(xf: Transform3D, w: float, title: String, lit: bool, awning: String) -> void:
+	kit.box("walnut", xf * MeshKit.at(Vector3(0, 1.95, 0.1)), Vector3(w, 3.9, 0.12))
+	kit.box("window_lit" if lit else "window_dark", xf * MeshKit.at(Vector3(-0.7, 1.75, 0.17)), Vector3(w * 0.56, 1.9, 0.03))
+	for t in 4:
+		kit.box("gold", xf * MeshKit.at(Vector3(-0.7 + (t - 1.5) * w * 0.187, 1.75, 0.19)), Vector3(0.05, 1.96, 0.06))
+	for y: float in [0.78, 2.72]:
+		kit.box("gold", xf * MeshKit.at(Vector3(-0.7, y, 0.19)), Vector3(w * 0.58, 0.07, 0.08))
+	for i in 7:  # Goods behind the glass, seen as silhouettes.
+		kit.lathe("walnut", xf * MeshKit.at(Vector3(-0.7 + (i - 3) * w * 0.078, 0.82, 0.21)), [Vector2(0.07, 0), Vector2(0.12, 0.1 + 0.05 * (i % 3)), Vector2(0.04, 0.3 + 0.08 * (i % 2)), Vector2(0.02, 0.34)], 8)
+	kit.box("copper", xf * MeshKit.at(Vector3(w * 0.36, 1.25, 0.18)), Vector3(1.0, 2.4, 0.08), 0.02)
+	kit.sphere("gold", xf * Vector3(w * 0.36 - 0.36, 1.15, 0.26), 0.05, 10)
+	for s: float in [-0.5, 0.5]:
+		kit.box("marble", xf * MeshKit.at(Vector3(s * w, 1.95, 0.16)), Vector3(0.36, 3.9, 0.34), 0.03)
+	kit.box("marble", xf * MeshKit.at(Vector3(0, 3.95, 0.22)), Vector3(w + 0.3, 0.6, 0.5), 0.03)
+	kit.box("gold", xf * MeshKit.at(Vector3(0, 3.66, 0.46)), Vector3(w + 0.2, 0.05, 0.05))
+	_sign(title, xf * MeshKit.at(Vector3(0, 3.95, 0.48)), 0.36, Color(0.16, 0.1, 0.05))
+	_awning(xf, w * 0.84, awning)
+
+
+func _awning(xf: Transform3D, w: float, cloth: String, reach := 1.5) -> void:
+	var stripes := int(w / 0.5)
+	for i in stripes:
+		var x := (i + 0.5) / stripes * w - w * 0.5
+		var mat := cloth if i % 2 == 0 else "sailcloth"
+		var a := Vector3(x - w / stripes * 0.5, 3.45, 0.3)
+		var b := Vector3(x + w / stripes * 0.5, 3.45, 0.3)
+		var down := Vector3(0, -0.75, reach)
+		kit.quad(mat, xf * a, xf * b, xf * (b + down), xf * (a + down), xf.basis * Vector3(0, reach, 0.75))
+		kit.quad(mat, xf * a, xf * b, xf * (b + down), xf * (a + down), xf.basis * Vector3(0, -reach, -0.75))
+		var hem := Vector3.DOWN * 0.24
+		for s: float in [-1.0, 1.0]:
+			kit.quad(mat, xf * (a + down), xf * (b + down), xf * (b + down + hem), xf * (a + down + hem), xf.basis * Vector3(0, 0, s))
+	for s: float in [-0.5, 0.5]:
+		kit.tube("gold", [xf * Vector3(s * w, 2.7, 0.25), xf * Vector3(s * w, 2.7, 0.3 + reach)], 0.02, 6)
+
+
+## House whose ground floor can be entered: walls, floor, ceiling, and ordinary storeys on top.
+## `openings` are cut into the street front, positions relative to the middle of the house.
+func _open_house(x: float, side: float, w: float, floors: int, inner: String, floor_mat: String, openings: Array[Rect2]) -> void:
+	var front := side * (FRONT + 0.25)
+	var back := side * (FRONT + DEPTH - 0.25)
+	var moved: Array[Rect2] = []
+	for o in openings:
+		moved.append(Rect2(o.position + Vector2(x, 0), o.size))
+	var near_mat := "cream" if side > 0.0 else inner
+	var far_mat := inner if side > 0.0 else "cream"
+	kit.wall(X, front, x - w * 0.5, x + w * 0.5, 0.0, FLOOR, near_mat, far_mat, moved)
+	kit.wall(X, back, x - w * 0.5, x + w * 0.5, 0.0, FLOOR, inner if side > 0.0 else "cream", "cream" if side > 0.0 else inner)
+	var z0 := minf(front, back) + 0.25
+	var z1 := maxf(front, back) - 0.25
+	kit.wall(Z, x - w * 0.5 + 0.25, z0, z1, 0.0, FLOOR, "cream", inner)
+	kit.wall(Z, x + w * 0.5 - 0.25, z0, z1, 0.0, FLOOR, inner, "cream")
+	var middle := side * (FRONT + DEPTH * 0.5)
+	kit.block(floor_mat, MeshKit.at(Vector3(x, 0.02, middle)), Vector3(w - 0.4, 0.06, DEPTH - 0.1), "wood" if floor_mat == "floorboards" else "stone")
+	kit.block("cream", MeshKit.at(Vector3(x, FLOOR - 0.15, middle)), Vector3(w - 0.4, 0.3, DEPTH - 0.4))
+	for s: float in [-1.0, 1.0]:
+		kit.cornice(Z, x + s * (w * 0.5 - 0.5), -s, z0, z1, FLOOR - 0.3, "marble")
+	kit.cornice(X, back - side * 0.25, -side, x - w * 0.5 + 0.5, x + w * 0.5 - 0.5, FLOOR - 0.3, "marble")
+	c.house(Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, FLOOR, side * FRONT)), w, DEPTH, floors - 1)
+
+
+# --- street -------------------------------------------------------------------------------------
+
+func _street() -> void:
+	kit.chunk = "street"
+	for s: float in [-1.0, 1.0]:  # Raised pavements along the houses.
+		for part: Vector2 in ([Vector2(69, 156)] if s > 0.0 else [Vector2(69, 98.3), Vector2(115.7, 156)]):
+			kit.block("marble", MeshKit.at(Vector3((part.x + part.y) * 0.5, 0.0, s * 7.5)), Vector3(part.y - part.x, 0.16, 3.2), "stone", 0.03)
+	for x in range(72, 156, 6):
+		kit.box("copper", MeshKit.at(Vector3(x, 0.006, 0)), Vector3(0.12, 0.012, 11.6))
+	for z: float in [-1.6, 1.6]:
+		kit.box("copper", MeshKit.at(Vector3(110, 0.006, z)), Vector3(84, 0.012, 0.09))
+	for i in 7:
+		for z: float in [-5.6, 5.6]:
+			var p := Vector3(74 + i * 12.6, 0, z)
+			if z < 0.0 and p.x > 97.0 and p.x < 117.0:
+				continue
+			kit.lathe("copper", MeshKit.at(p), [Vector2(0.32, 0), Vector2(0.28, 0.35), Vector2(0.1, 0.6), Vector2(0.075, 3.4), Vector2(0.2, 3.55)], 16)
+			_vessel_lamp(kit, p + Vector3.UP * 3.5, 0.3, i % 2 == (0 if z < 0.0 else 1))
+			kit.solid("metal", MeshKit.at(p + Vector3.UP * 1.5), Vector3(0.45, 3.0, 0.45))
+	for p: Vector3 in [Vector3(80.5, 0, 5.4), Vector3(95.6, 0, -5.4), Vector3(118.4, 0, 5.4), Vector3(131, 0, -5.4), Vector3(143.5, 0, 5.4), Vector3(143.5, 0, -5.4)]:
+		_tub_tree(p)
+	for x: float in [84.0, 100.0, 127.0, 140.0]:  # Bunting from house to house.
+		_bunting(Vector3(x, 8.6, -FRONT), Vector3(x + 2.5, 8.8, FRONT))
+	for b: Array in [[Vector3(84, 0.08, 7.9), 180.0], [Vector3(124.5, 0.08, -7.9), 0.0], [Vector3(137, 0.08, 7.9), 180.0]]:
+		_bench(MeshKit.at(b[0], Vector3(0, b[1], 0)))
+	_plum_cart(Vector3(120.5, 0, -3.8))
+
+
+func _tub_tree(p: Vector3) -> void:
+	kit.lathe("marble", MeshKit.at(p), [Vector2(0.75, 0), Vector2(0.9, 0.6), Vector2(0.95, 0.7), Vector2(0.78, 0.7), Vector2(0.72, 0.58), Vector2(0, 0.58)], 20)
+	kit.tube("walnut", [p + Vector3.UP * 0.5, p + Vector3.UP * 2.5], 0.07, 8)
+	c.foliage(p + Vector3.UP * 3.2, 1.0, 650)
+	kit.solid("stone", MeshKit.at(p + Vector3.UP * 1.2), Vector3(1.5, 2.4, 1.5))
+
+
+func _bunting(a: Vector3, b: Vector3) -> void:
+	var points := PackedVector3Array()
+	for i in 17:
+		var u := i / 16.0
+		points.append(a.lerp(b, u) + Vector3.DOWN * 1.5 * 4.0 * u * (1.0 - u))
+	kit.tube("gold", points, 0.015, 4)
+	for i in 16:
+		var p := points[i]
+		var q := points[i + 1]
+		var tip := (p + q) * 0.5 + Vector3(0.08 * sin(i * 1.7), -0.62, 0)
+		var mat: String = ["cloth_wine", "sailcloth", "sail_red", "cream"][i % 4]
+		for s: float in [-1.0, 1.0]:
+			var n := Vector3(s, 0, 0)
+			kit.triangle(mat, p, q, tip, n, n, n)
+
+
+func _bench(xf: Transform3D) -> void:
+	for z in 3:
+		kit.box("walnut", xf * MeshKit.at(Vector3(0, 0.46, z * 0.16 - 0.16)), Vector3(1.9, 0.045, 0.13), 0.01)
+		kit.box("walnut", xf * MeshKit.at(Vector3(0, 0.62 + z * 0.16, -0.3 - z * 0.035), Vector3(-12, 0, 0)), Vector3(1.9, 0.12, 0.04), 0.01)
+	for x: float in [-0.8, 0.8]:
+		kit.tube("copper", [xf * Vector3(x, 0, 0.18), xf * Vector3(x, 0.44, 0.14), xf * Vector3(x, 0.44, -0.24), xf * Vector3(x, 1.0, -0.38)], 0.03, 8)
+		kit.tube("copper", [xf * Vector3(x, 0, -0.34), xf * Vector3(x, 0.44, -0.24)], 0.03, 8)
+	kit.solid("wood", xf * MeshKit.at(Vector3(0, 0.45, -0.05)), Vector3(1.95, 0.9, 0.65))
+
+
+## Full to the brim: nobody buys plums any more.
+func _plum_cart(p: Vector3) -> void:
+	var xf := MeshKit.at(p, Vector3(0, 12, 0))
+	kit.block("walnut", xf * MeshKit.at(Vector3(0, 0.8, 0)), Vector3(2.4, 0.3, 1.2), "wood", 0.03)
+	kit.solid("wood", xf * MeshKit.at(Vector3(0, 0.6, 0)), Vector3(2.4, 1.2, 1.2))
+	for x: float in [-0.75, 0.75]:
+		for z: float in [-0.68, 0.68]:
+			var wheel := xf * MeshKit.at(Vector3(x, 0.42, z), Vector3(90, 0, 0))
+			kit.torus("walnut", wheel, 0.38, 0.035, 24, 6)
+			for s in 4:
+				kit.box("walnut", wheel * MeshKit.at(Vector3.ZERO, Vector3(0, s * 45, 0)), Vector3(0.74, 0.03, 0.04))
+	for x: float in [-1.1, 1.1]:
+		kit.tube("gold", [xf * Vector3(x, 0.95, -0.5), xf * Vector3(x, 2.4, -0.5)], 0.025, 8)
+	kit.box("sail_red", xf * MeshKit.at(Vector3(0, 2.4, 0.1), Vector3(12, 0, 0)), Vector3(2.6, 0.04, 1.7))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9
+	for i in 3:
+		kit.box("floorboards", xf * MeshKit.at(Vector3(-0.78 + i * 0.78, 1.02, 0.05), Vector3(10, 0, 0)), Vector3(0.7, 0.16, 0.9), 0.02)
+		for n in 46:
+			kit.sphere("plum", xf * Vector3(-0.78 + i * 0.78 + rng.randf_range(-0.28, 0.28), 1.13 + rng.randf() * 0.09, 0.05 + rng.randf_range(-0.36, 0.36)), 0.042, 8)
+	_sign("PFLAUMEN\numsonst", xf * MeshKit.at(Vector3(0, 0.82, 0.61)), 0.13, Color(0.9, 0.78, 0.5))
+
+
+func _west_gate() -> void:
+	kit.chunk = "west_gate"
+	for s: float in [-1.0, 1.0]:
+		kit.block("marble", MeshKit.at(Vector3(66.3, 5.5, s * 13.2)), Vector3(3.6, 11.0, 19.0), "stone", 0.05)
+		kit.box("stone", MeshKit.at(Vector3(66.3, 0.5, s * 13.2)), Vector3(4.0, 1.0, 19.4), 0.04)
+		kit.box("marble", MeshKit.at(Vector3(66.3, 11.1, s * 13.2)), Vector3(4.4, 0.5, 19.8), 0.05)
+		for z: float in [4.4, 6.6, 8.6]:
+			kit.lathe("marble", MeshKit.at(Vector3(68.4, 1.0, s * z)), [Vector2(0.4, 0), Vector2(0.4, 0.3), Vector2(0.28, 0.5), Vector2(0.23, 8.6), Vector2(0.4, 9.0), Vector2(0.44, 9.4)], 18)
+		c.bell(Vector3(66.3, 11.3, s * 5.4), 2.0, 7.5)
+	kit.box("marble", MeshKit.at(Vector3(66.3, 9.6, 0)), Vector3(3.6, 3.2, 7.6))
+	c.bell(Vector3(66.3, 11.3, 0), 3.0, 12.0)
+	kit.block("walnut", MeshKit.at(Vector3(66.6, 4.0, 0)), Vector3(0.4, 8.0, 7.4), "wood")
+	for s: float in [-1.0, 1.0]:
+		for y in 4:
+			kit.box("gold", MeshKit.at(Vector3(66.83, 1.0 + y * 2.0, s * 1.8)), Vector3(0.06, 0.12, 3.3), 0.02)
+			for z in 5:
+				kit.sphere("gold", Vector3(66.86, 1.0 + y * 2.0, s * (0.4 + z * 0.7)), 0.07, 8)
+		kit.torus("gold", MeshKit.at(Vector3(66.9, 2.0, s * 0.45), Vector3(0, 0, 90)), 0.2, 0.025, 24, 8)
+	_sign("ANKUNFT\nRückkehr nicht vorgesehen", Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(68.13, 9.6, 0)), 0.36, Color(0.2, 0.12, 0.05))
+	# Lectern with the visitor's pass.
+	kit.lathe("copper", MeshKit.at(Vector3(70.6, 0, -1.9)), [Vector2(0.32, 0), Vector2(0.28, 0.1), Vector2(0.06, 0.2), Vector2(0.05, 1.0)], 16)
+	kit.box("walnut", MeshKit.at(Vector3(70.6, 1.03, -1.9)), Vector3(0.55, 0.05, 0.5), 0.015)
+	kit.solid("wood", MeshKit.at(Vector3(70.6, 0.5, -1.9)), Vector3(0.45, 1.0, 0.45))
+	_paper(Vector3(70.6, 1.06, -1.9), 90.0, "visitor_pass")
+
+
+func _house_rows() -> void:
+	kit.chunk = "row_north"
+	for lot: Array in [[76.0, 4, "BLUMEN FÜR NIEMANDEN", "HÜTE, LEICHT"], [122.5, 5, "VERGESSEN & SÖHNE", "FOTOGRAFIE OHNE NAMEN"], [138.0, 4, "TEE & TROST", "WÄSCHEREI REUE"]]:
+		_solid_house(lot[0], NORTH, lot[1], lot[2], lot[3])
+	kit.chunk = "row_south"
+	for lot: Array in [[91.5, 5, "UHREN, STEHEND", "SCHLAFWAREN"], [122.5, 4, "FEINE GEFÄSSE", "POST. NUR EINGANG"], [138.0, 5, "SPARKASSE FÜR KUMMER", "ZAHNARZT UND TRÄUME"]]:
+		_solid_house(lot[0], SOUTH, lot[1], lot[2], lot[3])
+	# The gaps between houses are closed by walls with blind arches.
+	for side: float in [NORTH, SOUTH]:
+		for x: float in ([83.75, 130.25] if side < 0.0 else [83.75, 99.25, 114.75, 130.25]):
+			kit.block("rose", MeshKit.at(Vector3(x, 2.2, side * 10.5)), Vector3(2.2, 4.4, 0.8), "stone")
+			kit.box("marble", MeshKit.at(Vector3(x, 4.5, side * 10.5)), Vector3(2.3, 0.25, 1.1), 0.03)
+			c.pane(Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, 0.9, side * 10.08)), 1.0, 2.3, true, true)
+
+
+func _solid_house(x: float, side: float, floors: int, left: String, right: String) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, 0, side * FRONT))
+	c.house(xf, 13.6, DEPTH, floors, true)
+	kit.solid("stone", xf * MeshKit.at(Vector3(0, 4, -DEPTH * 0.5)), Vector3(13.9, 8, DEPTH + 0.3))
+	_shopfront(xf * MeshKit.at(Vector3(-3.35, 0, 0.12)), 6.3, left, int(x) % 2 == 0, "sail_red")
+	_shopfront(xf * MeshKit.at(Vector3(3.35, 0, 0.12)), 6.3, right, int(x) % 3 != 0, "cloth_wine")
+
+
+# --- mask maker ---------------------------------------------------------------------------------
+
+## Porcelain evening face looking along +Z of `xf`. The same mould the residents wear.
+func _face(k: MeshKit, xf: Transform3D, size := 1.0, smile := 0.0, detail := 16) -> void:
+	var at := func(u: float, v: float) -> Vector3:
+		var r := minf(Vector2(u, v).length(), 1.0)
+		var x := u * 0.083 * (1.0 - 0.26 * smoothstep(-0.12, -0.95, v))
+		var y := v * 0.122
+		var z := 0.092 * sqrt(maxf(1.0 - r * r, 0.0))
+		z += 0.017 * exp(-pow(x / 0.0105, 2.0)) * smoothstep(0.03, -0.018, y) * smoothstep(-0.036, -0.022, y)
+		z += 0.007 * exp(-(pow(x / 0.017, 2.0) + pow((y + 0.052) / 0.01, 2.0)))
+		for eye: float in [-0.032, 0.032]:
+			z -= 0.011 * exp(-(pow((x - eye) / 0.02, 2.0) + pow((y - 0.016) / 0.014, 2.0)))
+			z += 0.005 * exp(-(pow((x - eye) / 0.013, 2.0) + pow((y - 0.013) / 0.008, 2.0)))
+		return Vector3(x, y, z) * size
+	for ring in detail / 2:
+		for s in detail:
+			var p: Array[Vector3] = []
+			for corner: Vector2i in [Vector2i(s, ring), Vector2i(s + 1, ring), Vector2i(s + 1, ring + 1), Vector2i(s, ring + 1)]:
+				var a := TAU * corner.x / detail
+				var r := pow(float(corner.y) / (detail / 2), 0.8)
+				p.append(at.call(sin(a) * r, cos(a) * r))
+			var n: Array[Vector3] = []
+			for q in p:
+				n.append((xf.basis * Vector3(q.x * 1.3, q.y * 0.7, q.z + 0.03 * size)).normalized())
+			k.triangle("porcelain", xf * p[0], xf * p[1], xf * p[2], n[0], n[1], n[2])
+			k.triangle("porcelain", xf * p[0], xf * p[2], xf * p[3], n[0], n[2], n[3])
+	for s: float in [-1.0, 1.0]:
+		var lash := PackedVector3Array()
+		var brow := PackedVector3Array()
+		for i in 5:
+			var d := (i - 2) / 2.0
+			var lid: Vector3 = at.call(s * (0.032 + d * 0.016) / 0.083, (0.008 - 0.004 * (1.0 - d * d)) / 0.122)
+			lash.append(xf * (lid + Vector3(0, 0, 0.0015 * size)))
+			var high: Vector3 = at.call(s * (0.032 + d * 0.019) / 0.083, (0.041 + 0.005 * (1.0 - d * d)) / 0.122)
+			brow.append(xf * (high + Vector3(0, 0, 0.001 * size)))
+		k.tube("lash", lash, 0.0016 * size, 4)
+		k.tube("lash", brow, 0.0013 * size, 4)
+	var mouth := PackedVector3Array()
+	for i in 7:
+		var d := (i - 3) / 3.0
+		var lip: Vector3 = at.call(d * 0.02 / 0.083, (-0.052 + smile * 0.006 * d * d) / 0.122)
+		mouth.append(xf * (lip + Vector3(0, 0, 0.001 * size)))
+	k.tube("lips", mouth, 0.0036 * size, 5)
+	var rim := PackedVector3Array()
+	for i in 25:
+		rim.append(xf * at.call(sin(TAU * i / 24.0), cos(TAU * i / 24.0)))
+	k.tube("gold", rim, 0.0025 * size, 4)
+
+
+func _mask_shop() -> void:
+	kit.chunk = "mask_shop"
+	const MX := 91.5
+	var openings: Array[Rect2] = [Rect2(-0.9, 0.0, 1.8, 2.9), Rect2(-5.6, 0.75, 3.8, 2.2), Rect2(1.8, 0.75, 3.8, 2.2)]
+	_open_house(MX, NORTH, 13.6, 5, "wallpaper", "floorboards", openings)
+	for o in openings:
+		var there := Rect2(o.position + Vector2(MX, 0), o.size)
+		if o.position.y > 0.0:
+			kit.window(X, -9.25, there, 3, 2)
+		else:
+			kit.casing("walnut", X, -9.25, there, 0.66, 0.18)
+	kit.box("walnut", MeshKit.at(Vector3(MX, 3.75, -8.85)), Vector3(11.8, 0.8, 0.3), 0.03)
+	_sign("GESICHTER NACH MASS", MeshKit.at(Vector3(MX, 3.78, -8.68)), 0.5, Color(1.0, 0.82, 0.48))
+	_awning(MeshKit.at(Vector3(MX - 3.7, -0.15, -9.0)), 4.0, "cloth_wine", 1.1)
+	_awning(MeshKit.at(Vector3(MX + 3.7, -0.15, -9.0)), 4.0, "cloth_wine", 1.1)
+	kit.panelling(Z, MX - 6.3, 1.0, -18.5, -9.5)
+	kit.panelling(Z, MX + 6.3, -1.0, -18.5, -9.5)
+	kit.panelling(X, -18.5, 1.0, MX - 6.3, MX + 6.3)
+	# Faces for sale: shop windows, back wall, side walls.
+	for s: float in [-1.0, 1.0]:
+		for i in 4:
+			var p := Vector3(MX + s * 3.7 + (i - 1.5) * 0.85, 0.8, -9.95)
+			kit.lathe("walnut", MeshKit.at(p), [Vector2(0.11, 0), Vector2(0.03, 0.05), Vector2(0.025, 0.42), Vector2(0.05, 0.46)], 12)
+			_face(kit, MeshKit.at(p + Vector3(0, 0.62, 0.02), Vector3(-6, (i - 1.5) * 8.0, 0)), 1.15, 0.6 * (i % 3) - 0.3)
+		kit.block("walnut", MeshKit.at(Vector3(MX + s * 3.7, 0.74, -9.95)), Vector3(3.9, 0.08, 0.7), "wood", 0.015)
+	for row in 3:
+		for i in 13:
+			if absi(i - 6) < 2:
+				continue
+			var p := Vector3(MX + (i - 6) * 0.9, 1.65 + row * 0.62, -18.42)
+			_face(kit, MeshKit.at(p, Vector3(-4, 0, sin(i * 7.0 + row) * 4.0)), 1.25, sin(i * 3.0 + row * 5.0), 12)
+			kit.sphere("gold", p + Vector3(0, 0.2, 0.02), 0.012, 6)
+	for s: float in [-1.0, 1.0]:
+		for i in 8:
+			_face(kit, Transform3D(Basis(Vector3.UP, -s * PI * 0.5), Vector3(MX + s * 6.24, 2.0 + 0.7 * (i % 2), -17.4 + i * 0.95)), 1.3, cos(i * 2.0), 12)
+	# The mould all faces are cast from: large, dark, exact.
+	kit.box("walnut", MeshKit.at(Vector3(MX, 2.45, -18.44)), Vector3(1.9, 2.5, 0.1), 0.03)
+	kit.box("cloth_wine", MeshKit.at(Vector3(MX, 2.45, -18.38)), Vector3(1.66, 2.26, 0.03))
+	_face(kit, MeshKit.at(Vector3(MX, 2.6, -18.36)), 7.0, 0.0, 28)
+	kit.box("gold", MeshKit.at(Vector3(MX, 1.42, -18.34)), Vector3(0.9, 0.14, 0.02), 0.005)
+	_sign("DER ABDRUCK. Herkunft unbekannt.", MeshKit.at(Vector3(MX, 1.42, -18.325)), 0.05, Color(0.1, 0.05, 0.02))
+	# Counter with the three faces on offer.
+	kit.block("walnut", MeshKit.at(Vector3(MX, 0.55, -14.6)), Vector3(5.0, 1.0, 0.8), "wood", 0.03)
+	kit.box("marble", MeshKit.at(Vector3(MX, 1.07, -14.6)), Vector3(5.2, 0.06, 0.95), 0.02)
+	kit.panelling(X, -14.2, 1.0, MX - 2.5, MX + 2.5, [], 0.95, "walnut")
+	for i in 3:
+		var stand := _add(Node3D.new(), "Face%d" % i, MeshKit.at(Vector3(MX - 1.3 + i * 1.3, 1.1, -14.5)))
+		var k := kit.part(stand)
+		k.lathe("gold", MeshKit.at(Vector3.ZERO), [Vector2(0.13, 0), Vector2(0.11, 0.03), Vector2(0.02, 0.06), Vector2(0.018, 0.2)], 16)
+		_face(k, MeshKit.at(Vector3(0, 0.34, 0.0), Vector3(-8, 0, 0)), 1.25, [1.0, 0.3, -0.4][i], 24)
+		k.flush()
+		city.faces.append(_spot("Body", MeshKit.at(Vector3(0, 0.28, 0.05)), Vector3(0.42, 0.62, 0.35), ["Das zufriedene Gesicht aufsetzen", "Das dankbare Gesicht aufsetzen", "Das fraglose Gesicht aufsetzen"][i], stand))
+		_sign(["zufrieden", "dankbar", "fraglos"][i], MeshKit.at(Vector3(MX - 1.3 + i * 1.3, 0.93, -14.16)), 0.08, Color(1.0, 0.82, 0.48))
+	_paper(Vector3(MX + 2.2, 1.1, -14.5), 185.0, "mask_prices")
+	# Workbench: slip, brushes, blanks without eyes.
+	kit.block("floorboards", MeshKit.at(Vector3(MX + 5.2, 0.86, -15.6)), Vector3(1.5, 0.08, 3.6), "wood", 0.02)
+	kit.solid("wood", MeshKit.at(Vector3(MX + 5.2, 0.45, -15.6)), Vector3(1.4, 0.9, 3.5))
+	for z: float in [-17.2, -14.0]:
+		for x: float in [4.6, 5.8]:
+			kit.box("wood", MeshKit.at(Vector3(MX + x, 0.42, z)), Vector3(0.09, 0.84, 0.09), 0.01)
+	for i in 5:
+		kit.lathe("porcelain", MeshKit.at(Vector3(MX + 5.0 + 0.4 * (i % 2), 0.9, -17.0 + i * 0.35)), [Vector2(0.07, 0), Vector2(0.09, 0.13), Vector2(0.08, 0.14), Vector2(0.075, 0.03), Vector2(0, 0.03)], 14)
+	_face(kit, MeshKit.at(Vector3(MX + 5.1, 0.92, -14.9), Vector3(-82, 20, 0)), 1.2, 0.0)
+	_face(kit, MeshKit.at(Vector3(MX + 5.35, 0.92, -14.4), Vector3(-80, -50, 0)), 1.2, 0.0)
+	_recorder(Vector3(MX + 5.2, 0.9, -15.3), -90.0, "lobwein")
+	for x: float in [-3.2, 3.2]:
+		kit.tube("gold", [Vector3(MX + x, 4.3, -13.2), Vector3(MX + x, 3.5, -13.2)], 0.02, 6)
+		_vessel_lamp(kit, Vector3(MX + x, 2.95, -13.2), 0.24, false)
+		_glow(Vector3(MX + x, 2.9, -13.0), Color(1.0, 0.72, 0.42), 2.6, 8.0, x > 0.0)
+	_glow(Vector3(MX, 3.6, -16.4), Color(1.0, 0.66, 0.4), 1.5, 5.0)
+	_zone("ZoneMasks", Vector3(MX, 2.2, -14), Vector3(12.6, 4.2, 9), &"ReverbRoom", 0.25)
+	_probe(Vector3(MX, 2.2, -14), Vector3(13.0, 4.4, 9.4), Color(0.16, 0.12, 0.09))
+
+
+# --- café ---------------------------------------------------------------------------------------
+
+func _cafe_table(p: Vector3, umbrella: bool) -> void:
+	kit.lathe("copper", MeshKit.at(p), [Vector2(0.28, 0), Vector2(0.24, 0.04), Vector2(0.04, 0.1), Vector2(0.035, 0.7)], 16)
+	kit.cylinder("marble", MeshKit.at(p + Vector3.UP * 0.73), 0.46, 0.04, 32, 0.012)
+	kit.solid("stone", MeshKit.at(p + Vector3.UP * 0.4), Vector3(0.6, 0.8, 0.6))
+	for i in 2:
+		var q := p + _polar(70.0 + i * 170.0, 0.24, 0.75)
+		kit.lathe("porcelain", MeshKit.at(q), [Vector2(0.075, 0), Vector2(0.08, 0.012), Vector2(0.03, 0.012), Vector2(0.045, 0.06), Vector2(0.04, 0.06), Vector2(0, 0.045)], 16)
+	if umbrella:
+		kit.tube("gold", [p + Vector3.UP * 0.7, p + Vector3.UP * 2.75], 0.022, 8)
+		for i in 8:
+			var a := _polar(i * 45.0, 1.5, 2.25)
+			var b := _polar(i * 45.0 + 45.0, 1.5, 2.25)
+			var mat := "sail_red" if i % 2 else "sailcloth"
+			var n := _polar(i * 45.0 + 22.5, 0.4, 1.0)
+			kit.triangle(mat, p + a, p + b, p + Vector3.UP * 2.75, n, n, n)
+			kit.triangle(mat, p + a, p + b, p + Vector3.UP * 2.75, -n, -n, -n)
+
+
+func _cafe() -> void:
+	kit.chunk = "cafe"
+	const CX := 107.0
+	var openings: Array[Rect2] = [Rect2(-5.6, 0.0, 3.2, 3.1), Rect2(-1.6, 0.0, 3.2, 3.1), Rect2(2.4, 0.0, 3.2, 3.1)]
+	_open_house(CX, SOUTH, 13.6, 4, "rose", "tiles", openings)
+	for o in openings:
+		kit.casing("walnut", X, 9.25, Rect2(o.position + Vector2(CX, 0), o.size), 0.66, 0.16)
+	kit.box("walnut", MeshKit.at(Vector3(CX, 3.75, 8.85)), Vector3(11.8, 0.8, 0.3), 0.03)
+	_sign("CAFÉ ABENDROT", MeshKit.at(Vector3(CX, 3.78, 8.68), Vector3(0, 180, 0)), 0.5, Color(1.0, 0.82, 0.48))
+	_awning(MeshKit.at(Vector3(CX, 0.0, 9.0), Vector3(0, 180, 0)), 12.0, "sail_red", 1.9)
+	kit.block("walnut", MeshKit.at(Vector3(CX, 0.58, 16.4)), Vector3(8.0, 1.06, 0.8), "wood", 0.03)
+	kit.box("marble", MeshKit.at(Vector3(CX, 1.13, 16.4)), Vector3(8.3, 0.07, 1.0), 0.02)
+	kit.panelling(X, 16.0, -1.0, CX - 4.0, CX + 4.0, [], 1.0, "walnut")
+	for shelf in 4:
+		kit.box("walnut", MeshKit.at(Vector3(CX, 1.3 + shelf * 0.62, 18.32)), Vector3(9.0, 0.05, 0.34), 0.01)
+		for i in 30:
+			var h := 0.24 + 0.1 * absf(sin(i * 2.3 + shelf))
+			kit.lathe(["vessel", "book_b", "copper", "window_lit"][(i * 7 + shelf) % 4] if (i + shelf) % 5 else "porcelain", MeshKit.at(Vector3(CX - 4.3 + i * 0.297, 1.33 + shelf * 0.62, 18.32)),
+					[Vector2(0.055, 0), Vector2(0.06, h * 0.6), Vector2(0.02, h * 0.75), Vector2(0.02, h)], 8)
+	kit.lathe("gold", MeshKit.at(Vector3(CX + 2.6, 1.16, 16.4)), [Vector2(0.22, 0), Vector2(0.24, 0.1), Vector2(0.2, 0.5), Vector2(0.24, 0.56), Vector2(0.1, 0.75), Vector2(0.03, 0.9)], 24)
+	kit.sphere("copper", Vector3(CX + 2.6, 2.1, 16.4), 0.06, 10)
+	for t: Array in [[Vector3(CX - 4.0, 0.05, 12.6), false], [Vector3(CX + 3.8, 0.05, 12.8), false], [Vector3(CX - 3.6, 0.08, 6.9), true], [Vector3(CX + 0.6, 0.0, 5.3), true], [Vector3(CX + 4.4, 0.08, 6.8), true]]:
+		_cafe_table(t[0], t[1])
+	for s: Array in [[Vector3(CX - 4.0, 0.05, 13.5), 180.0], [Vector3(CX - 4.0, 0.05, 11.7), 0.0], [Vector3(CX + 3.8, 0.05, 13.7), 180.0], [Vector3(CX + 4.7, 0.05, 12.8), -90.0],
+			[Vector3(CX - 4.5, 0.08, 6.9), 90.0], [Vector3(CX - 2.7, 0.08, 6.9), -90.0], [Vector3(CX + 1.5, 0.0, 5.3), -90.0], [Vector3(CX + 5.3, 0.08, 6.8), -90.0], [Vector3(CX + 3.5, 0.08, 6.8), 90.0]]:
+		_chair(MeshKit.at(s[0], Vector3(0, s[1], 0)))
+	_paper(Vector3(CX + 3.8, 0.81, 12.7), 30.0, "evening_paper")
+	for x: float in [-3.6, 3.6]:
+		kit.tube("gold", [Vector3(CX + x, 4.3, 13.6), Vector3(CX + x, 3.4, 13.6)], 0.02, 6)
+		_vessel_lamp(kit, Vector3(CX + x, 2.85, 13.6), 0.24, false)
+		_glow(Vector3(CX + x, 2.8, 13.4), Color(1.0, 0.6, 0.32), 2.4, 8.0, x < 0.0)
+	_glow(Vector3(CX, 2.6, 17.4), Color(1.0, 0.55, 0.25), 1.2, 5.0)
+	_zone("ZoneCafe", Vector3(CX, 2.2, 14), Vector3(12.6, 4.2, 9), &"ReverbRoom", 0.3)
+	_probe(Vector3(CX, 2.2, 14), Vector3(13.0, 4.4, 9.4), Color(0.17, 0.1, 0.075))
+
+
+# --- house number nine --------------------------------------------------------------------------
+
+func _house_nine() -> void:
+	kit.chunk = "house_nine"
+	const HX := 76.0
+	var openings: Array[Rect2] = [Rect2(-0.55, 0.0, 1.1, 2.3), Rect2(-4.9, 1.0, 1.8, 2.0), Rect2(3.1, 1.0, 1.8, 2.0)]
+	_open_house(HX, SOUTH, 13.6, 4, "wallpaper", "floorboards", openings)
+	for o in openings:
+		var there := Rect2(o.position + Vector2(HX, 0), o.size)
+		if o.position.y > 0.0:
+			kit.window(X, 9.25, there, 2, 3)
+		else:
+			kit.casing("marble", X, 9.25, there, 0.66, 0.18)
+	_door("HouseNineDoor", MeshKit.at(Vector3(HX - 0.55, 0.05, 9.25)), Vector2(1.1, 2.25), "walnut")
+	kit.cylinder("porcelain", MeshKit.at(Vector3(HX + 1.05, 1.9, 8.96), Vector3(90, 0, 0)), 0.17, 0.03, 24)
+	_sign("9", MeshKit.at(Vector3(HX + 1.05, 1.9, 8.93), Vector3(0, 180, 0)), 0.24, Color(0.08, 0.1, 0.3))
+	# Partition to the room that is not on any list.
+	kit.wall(X, 15.6, HX - 6.3, HX + 6.3, 0.05, 4.3, "wallpaper", "plaster", [Rect2(HX + 2.0, 0.05, 1.0, 2.1)], 0.24)
+	kit.panelling(X, 15.48, -1.0, HX - 6.3, HX + 6.3, [Vector2(HX + 1.9, HX + 3.1)])
+	kit.panelling(Z, HX - 6.3, 1.0, 9.5, 15.5)
+	kit.panelling(Z, HX + 6.3, -1.0, 9.5, 15.5)
+	# The standing clock in front of it.
+	var clock := _add(SecretShelf.new(), "StandingClock", MeshKit.at(Vector3(HX + 2.5, 0.05, 15.27), Vector3(0, 180, 0))) as SecretShelf
+	var body := _add(AnimatableBody3D.new(), "Body", Transform3D.IDENTITY, clock) as AnimatableBody3D
+	_shape(body, Vector3(1.25, 2.6, 0.4), Vector3(0, 1.3, 0))
+	var k := kit.part(body)
+	k.box("walnut", MeshKit.at(Vector3(0, 0.3, 0)), Vector3(1.25, 0.6, 0.4), 0.03)
+	k.box("walnut", MeshKit.at(Vector3(0, 1.15, 0)), Vector3(1.05, 1.2, 0.32), 0.03)
+	k.box("walnut", MeshKit.at(Vector3(0, 2.15, 0)), Vector3(1.2, 0.95, 0.4), 0.03)
+	k.box("window_dark", MeshKit.at(Vector3(0, 1.15, 0.165)), Vector3(0.6, 0.95, 0.01))
+	k.tube("gold", [Vector3(0.05, 1.6, 0.18), Vector3(0.1, 0.95, 0.18)], 0.012, 6)
+	k.cylinder("gold", MeshKit.at(Vector3(0.11, 0.9, 0.18), Vector3(90, 0, 0)), 0.11, 0.03, 24, 0.01)
+	var dial := MeshKit.at(Vector3(0, 2.18, 0.21), Vector3(90, 0, 0))
+	k.cylinder("dial", dial, 0.34, 0.02, 36)
+	k.torus("gold", dial, 0.35, 0.025, 36, 8)
+	for i in 12:
+		k.box("black", dial * MeshKit.at(_polar(i * 30.0, 0.28, 0.012), Vector3(0, i * 30.0, 0)), Vector3(0.015, 0.005, 0.06))
+	k.box("black", dial * MeshKit.at(Vector3(0, 0.016, 0), Vector3(0, 142, 0)) * MeshKit.at(Vector3(0, 0, 0.09)), Vector3(0.02, 0.005, 0.2))
+	k.box("black", dial * MeshKit.at(Vector3(0, 0.02, 0), Vector3(0, 20, 0)) * MeshKit.at(Vector3(0, 0, 0.13)), Vector3(0.014, 0.005, 0.28))
+	k.flush()
+	clock.body = body
+	clock.trigger = _spot("Pendulum", MeshKit.at(Vector3(0, 1.3, 0.24)), Vector3(0.6, 0.9, 0.1), "Das stehende Pendel anstoßen", body)
+	clock.slide = Vector3(1.35, 0, 0)
+	for i in 5:
+		kit.box("black", MeshKit.at(Vector3(HX + 1.5, 0.053, 15.1 + i * 0.07)), Vector3(1.5 - i * 0.12, 0.003, 0.007))
+	# Living room: laid for two, one chair pushed to the wall.
+	kit.cylinder("walnut", MeshKit.at(Vector3(HX - 2.6, 0.78, 12.4)), 0.75, 0.05, 40, 0.015)
+	kit.lathe("walnut", MeshKit.at(Vector3(HX - 2.6, 0.05, 12.4)), [Vector2(0.35, 0), Vector2(0.3, 0.06), Vector2(0.07, 0.15), Vector2(0.09, 0.7)], 20)
+	kit.solid("wood", MeshKit.at(Vector3(HX - 2.6, 0.4, 12.4)), Vector3(1.0, 0.8, 1.0))
+	_chair(MeshKit.at(Vector3(HX - 3.7, 0.05, 12.4), Vector3(0, 90, 0)))
+	_chair(MeshKit.at(Vector3(HX - 1.5, 0.05, 12.4), Vector3(0, -90, 0)))
+	_chair(MeshKit.at(Vector3(HX - 5.7, 0.05, 14.6), Vector3(0, 90, 0)) * MeshKit.at(Vector3.ZERO, Vector3(0, 0, 0)))
+	kit.box("walnut", MeshKit.at(Vector3(HX - 2.45, 0.87, 12.3), Vector3(0, 20, 0)), Vector3(0.36, 0.13, 0.26), 0.015)
+	kit.box("walnut", MeshKit.at(Vector3(HX - 2.4, 1.0, 12.16), Vector3(-65, 20, 0)), Vector3(0.36, 0.025, 0.26), 0.008)
+	kit.cylinder("gold", MeshKit.at(Vector3(HX - 2.52, 0.95, 12.3)), 0.05, 0.05, 16)
+	_paper(Vector3(HX - 2.75, 0.81, 12.75), 200.0, "house_nine")
+	for i in 5:  # Portraits: every third face has been cut out.
+		var p := Vector3(HX - 5.0 + i * 1.15, 2.2 + 0.15 * (i % 2), 15.44)
+		kit.box("gold", MeshKit.at(p), Vector3(0.62, 0.8, 0.05), 0.015)
+		kit.box("book_c", MeshKit.at(p + Vector3(0, 0, -0.026)), Vector3(0.5, 0.68, 0.01))
+		kit.box("linen_flat", MeshKit.at(p + Vector3(-0.1, -0.16, -0.032)), Vector3(0.17, 0.3, 0.005))
+		kit.cylinder("porcelain", MeshKit.at(p + Vector3(-0.1, 0.07, -0.034), Vector3(90, 0, 0)), 0.062, 0.006, 20)
+		kit.box("cloth_wine", MeshKit.at(p + Vector3(0.12, -0.2, -0.032)), Vector3(0.13, 0.22, 0.005))
+		kit.cylinder("black", MeshKit.at(p + Vector3(0.12, -0.02, -0.034), Vector3(90, 0, 0)), 0.066, 0.006, 20)
+	kit.tube("walnut", [Vector3(HX + 5.4, 0.05, 10.3), Vector3(HX + 5.4, 1.9, 10.3)], 0.03, 8)
+	kit.lathe("cloth_wine", MeshKit.at(Vector3(HX + 5.4, 0.55, 10.3)), [Vector2(0.3, 0), Vector2(0.24, 0.7), Vector2(0.2, 1.05), Vector2(0.06, 1.2)], 18)
+	kit.box("cloth_red", MeshKit.at(Vector3(HX - 2.4, 0.06, 12.4)), Vector3(3.6, 0.02, 3.0))
+	kit.tube("gold", [Vector3(HX - 2.6, 4.3, 12.4), Vector3(HX - 2.6, 3.2, 12.4)], 0.02, 6)
+	_vessel_lamp(kit, Vector3(HX - 2.6, 2.65, 12.4), 0.24, false)
+	_glow(Vector3(HX - 2.4, 2.5, 12.2), Color(1.0, 0.64, 0.36), 2.2, 7.5, true)
+	# Jonas' room.
+	kit.chunk = "jonas"
+	kit.block("walnut", MeshKit.at(Vector3(HX - 1.2, 0.3, 17.6)), Vector3(1.9, 0.5, 0.95), "wood", 0.03)
+	kit.box("sailcloth", MeshKit.at(Vector3(HX - 1.2, 0.6, 17.6)), Vector3(1.8, 0.14, 0.88), 0.05)
+	kit.box("book_d", MeshKit.at(Vector3(HX - 1.5, 0.66, 17.6)), Vector3(1.2, 0.1, 0.92), 0.04)
+	kit.box("sailcloth", MeshKit.at(Vector3(HX - 0.5, 0.72, 17.6), Vector3(0, 8, 0)), Vector3(0.34, 0.12, 0.6), 0.05)
+	for i in 9:  # Paper boats on their way to the door.
+		var p := MeshKit.at(Vector3(HX + 0.2 + i * 0.36, 0.055, 16.6 + 0.3 * sin(i * 1.6)), Vector3(0, 60 + i * 13, 0))
+		for s: float in [-1.0, 1.0]:
+			kit.quad("paper", p * Vector3(-0.12, 0.08, s * 0.045), p * Vector3(0.12, 0.08, s * 0.045), p * Vector3(0.07, 0, 0), p * Vector3(-0.07, 0, 0), p.basis * Vector3(0, -0.3, s))
+			kit.triangle("paper", p * Vector3(-0.05, 0.04, s * 0.004), p * Vector3(0.05, 0.04, s * 0.004), p * Vector3(0, 0.15, 0), p.basis * Vector3(0, 0, s), p.basis * Vector3(0, 0, s), p.basis * Vector3(0, 0, s))
+	for d: Array in [[-3.4, 1.7, "JONAS\nich"], [-2.3, 1.9, "MAMA\n(vor der Waage)"], [-1.1, 1.65, "das Meer"], [0.2, 1.85, "Onkel\nkommt mit\nder Rakete"], [1.4, 1.6, "wieder"]]:
+		var p := Vector3(HX + d[0], d[1], 18.47)
+		kit.box("paper", MeshKit.at(p, Vector3(0, 0, sin(d[0] * 9.0) * 5.0)), Vector3(0.62, 0.46, 0.01))
+		_sign(d[2], MeshKit.at(p + Vector3(0, 0, -0.012), Vector3(0, 180, sin(d[0] * 9.0) * -5.0)), 0.085, Color(0.1, 0.12, 0.4))
+	kit.block("walnut", MeshKit.at(Vector3(HX + 1.2, 0.35, 18.0)), Vector3(0.6, 0.6, 0.5), "wood", 0.02)
+	var jam := _take("PlumJar", MeshKit.at(Vector3(HX + 1.2, 0.66, 18.0)), Vector3(0.14, 0.2, 0.14), "Pflaumenmus, mit Schleife", "health", 20.0, "Mehr Leben: +20. Auf dem Schild steht »Für dich, wenn du dich erinnerst«.")
+	var j := kit.part(jam)
+	j.lathe("plum", MeshKit.at(Vector3.ZERO), [Vector2(0.065, 0), Vector2(0.07, 0.02), Vector2(0.07, 0.12), Vector2(0.055, 0.145)], 18)
+	j.lathe("sailcloth", MeshKit.at(Vector3.ZERO), [Vector2(0.085, 0.13), Vector2(0.06, 0.155), Vector2(0.055, 0.17), Vector2(0, 0.172)], 18)
+	j.flush()
+	kit.lathe("glow_soft", MeshKit.at(Vector3(HX - 0.0, 0.75, 18.1)), [Vector2(0.03, 0), Vector2(0.05, 0.05), Vector2(0.02, 0.12)], 12)
+	_glow(Vector3(HX - 0.4, 1.4, 17.2), Color(1.0, 0.6, 0.28), 1.6, 5.0, true)
+	_zone("ZoneNine", Vector3(HX, 2.2, 14), Vector3(12.6, 4.2, 9), &"ReverbRoom", 0.2)
+	_probe(Vector3(HX, 2.2, 12.5), Vector3(13.0, 4.4, 6.2), Color(0.13, 0.1, 0.08))
+	_probe(Vector3(HX, 2.2, 17.1), Vector3(13.0, 4.4, 2.9), Color(0.1, 0.08, 0.07))
+
+
+# --- bridge square and belvedere ----------------------------------------------------------------
+
+func _bridge_square() -> void:
+	kit.chunk = "bridge_square"
+	for ring: Vector2 in [Vector2(5.2, 0.3), Vector2(3.0, 0.2)]:
+		kit.lathe("copper", MeshKit.at(Vector3(107, 0.01, -13.5)), [Vector2(ring.x + ring.y, 0), Vector2(ring.x, 0)], 48)
+	_parapet(Vector3(98.6, 0, -21.6), Vector3(103.4, 0, -21.6))
+	_parapet(Vector3(110.6, 0, -21.6), Vector3(115.4, 0, -21.6))
+	for x: float in [103.4, 110.6]:
+		kit.block("marble", MeshKit.at(Vector3(x, 2.0, -21.2)), Vector3(1.0, 4.0, 1.0), "stone", 0.05)
+		_vessel_lamp(kit, Vector3(x, 4.0, -21.2), 0.42)
+	for s: float in [-1.0, 1.0]:  # Bare flanks of the neighbouring houses.
+		var x := 107.0 + s * 8.3
+		for z: float in [-17.6, -13.8]:
+			_tub_tree(Vector3(107.0 + s * 6.9, 0, z))
+		kit.box("cloth_wine", MeshKit.at(Vector3(x - s * 0.1, 6.4, -14.0)), Vector3(0.05, 5.0, 2.4))
+		kit.torus("gold", MeshKit.at(Vector3(x - s * 0.14, 6.9, -14.0), Vector3(0, 0, 90)), 0.7, 0.05, 32, 6)
+	# Barrier: a gilded grille that swings up for proper faces.
+	var barrier := _add(AnimatableBody3D.new(), "Barrier", MeshKit.at(Vector3(104.1, 0.1, -20.6))) as AnimatableBody3D
+	_shape(barrier, Vector3(5.8, 2.6, 0.16), Vector3(2.9, 1.3, 0))
+	var k := kit.part(barrier)
+	for y: float in [0.35, 1.2]:
+		k.box("gold", MeshKit.at(Vector3(2.9, y, 0)), Vector3(5.8, 0.09, 0.09), 0.02)
+	for i in 20:
+		k.cylinder("gold", MeshKit.at(Vector3(0.15 + i * 0.29, 0.8, 0)), 0.016, 1.0, 6)
+		k.sphere("gold", Vector3(0.15 + i * 0.29, 1.35, 0), 0.035, 8)
+	k.box("sail_red", MeshKit.at(Vector3(2.9, 0.78, 0.03)), Vector3(1.9, 0.5, 0.02))
+	_sign("NUR MIT GESICHT", MeshKit.at(Vector3(2.9, 0.78, 0.05)), 0.16, Color(1.0, 0.85, 0.55), barrier)
+	k.flush()
+	city.barrier = barrier
+	city.bridge_zone = _zone("BridgeZone", Vector3(107, 1.5, -18.0), Vector3(7.5, 3.0, 4.6), &"ReverbHall", 0.02)
+
+
+func _belvedere() -> void:
+	kit.chunk = "belvedere"
+	_parapet(Vector3(155.4, 0, -21.4), Vector3(155.4, 0, -4.6))
+	_parapet(Vector3(155.4, 0, 4.6), Vector3(155.4, 0, 21.4))
+	_parapet(Vector3(145.6, 0, -21.4), Vector3(155.4, 0, -21.4))
+	_parapet(Vector3(145.6, 0, 21.4), Vector3(155.4, 0, 21.4))
+	# Gate to the Crown, closed for everybody who is still somebody.
+	for z: float in [-4.6, 4.6]:
+		kit.block("marble", MeshKit.at(Vector3(155.2, 3.4, z)), Vector3(1.8, 6.8, 1.8), "stone", 0.06)
+		c.bell(Vector3(155.2, 6.8, z), 1.1, 4.2)
+	kit.solid("metal", MeshKit.at(Vector3(155.4, 3.0, 0)), Vector3(0.3, 6.0, 7.6))
+	for i in 21:
+		var z := (i - 10) * 0.36
+		var top := 3.4 + 1.6 * cos(z * 0.42)
+		kit.cylinder("gold", MeshKit.at(Vector3(155.4, top * 0.5, z)), 0.03, top, 8)
+		kit.sphere("gold", Vector3(155.4, top + 0.08, z), 0.07, 8)
+	for y: float in [0.3, 2.4]:
+		kit.box("gold", MeshKit.at(Vector3(155.4, y, 0)), Vector3(0.09, 0.11, 7.4), 0.02)
+	kit.box("sail_red", MeshKit.at(Vector3(155.25, 1.6, 0)), Vector3(0.03, 0.9, 2.6))
+	_sign("ZUR KRONE\nZutritt nur für Leichte", MeshKit.at(Vector3(155.22, 1.6, 0), Vector3(0, -90, 0)), 0.24, Color(1.0, 0.85, 0.55))
+	c.island(Vector3(171, 0, 0), 10.0, 17.0, 4)
+	kit.box("paving", MeshKit.at(Vector3(159.5, -0.3, 0)), Vector3(8.0, 0.6, 7.6))
+	kit.box("marble", MeshKit.at(Vector3(159.5, -1.0, 0)), Vector3(8.0, 1.0, 8.4))
+	c.bell(Vector3(171, 0.0, 6.5), 1.4, 5.5)
+	c.bridge(Vector3(172, 0, -8), Vector3(270, 34, -278), 12.0, 9, 9.0)
+	# Street organ.
+	var organ := MeshKit.at(Vector3(148.2, 0, -12.5), Vector3(0, 20, 0))
+	kit.block("walnut", organ * MeshKit.at(Vector3(0, 1.0, 0)), Vector3(1.9, 1.3, 0.8), "wood", 0.04)
+	kit.box("cloth_wine", organ * MeshKit.at(Vector3(0, 1.0, 0.41)), Vector3(1.6, 1.0, 0.02))
+	for i in 13:
+		var h := 0.5 + 0.45 * sin(PI * (i + 0.5) / 13.0)
+		kit.cylinder("gold", organ * MeshKit.at(Vector3((i - 6) * 0.135, 1.65 + h * 0.5, 0.18)), 0.05, h, 10)
+	for x: float in [-0.7, 0.7]:
+		kit.torus("walnut", organ * MeshKit.at(Vector3(x, 0.36, 0), Vector3(90, 0, 0)), 0.34, 0.04, 24, 6)
+	kit.torus("gold", organ * MeshKit.at(Vector3(1.05, 1.1, 0), Vector3(0, 0, 90)), 0.2, 0.02, 20, 6)
+	var sound := AudioStreamPlayer3D.new()
+	sound.stream = load("res://assets/audio/organ.res")
+	sound.autoplay = true
+	sound.volume_db = -13.0
+	sound.unit_size = 7.0
+	sound.max_distance = 95.0
+	sound.bus = &"SFX"
+	sound.area_mask = 16
+	_add(sound, "Organ", organ * MeshKit.at(Vector3(0, 1.6, 0)))
+	# Telescope at the south-eastern corner, aimed at the Great Scale.
+	var scope := _add(Telescope.new(), "Telescope", MeshKit.at(Vector3(147.4, 0, -20.2))) as Telescope
+	kit.lathe("copper", MeshKit.at(Vector3(147.4, 0, -20.2)), [Vector2(0.3, 0), Vector2(0.24, 0.1), Vector2(0.07, 0.25), Vector2(0.06, 1.2), Vector2(0.12, 1.3)], 18)
+	var aim := Transform3D(Basis.looking_at(Vector3(-1, 0.02, -0.75)), Vector3(147.4, 1.45, -20.2))
+	kit.cylinder("gold", aim * MeshKit.at(Vector3.ZERO, Vector3(90, 0, 0)), 0.09, 0.9, 20, 0.01)
+	kit.cylinder("walnut", aim * MeshKit.at(Vector3(0, 0, 0.55), Vector3(90, 0, 0)), 0.05, 0.3, 16, 0.01)
+	kit.torus("gold", aim * MeshKit.at(Vector3(0, 0, -0.45), Vector3(90, 0, 0)), 0.1, 0.015, 24, 6)
+	kit.solid("metal", MeshKit.at(Vector3(147.4, 0.7, -20.2)), Vector3(0.4, 1.4, 0.4))
+	scope.interactable = _spot("Body", MeshKit.at(Vector3(0, 1.4, 0)), Vector3(0.6, 0.6, 0.9), "Durchs Fernrohr sehen", scope)
+	scope.sight = Vector3(-330, 60, -440)
+	scope.lines = PackedStringArray(["Die Große Waage. Links die Stadt, rechts alles, was sie abgegeben hat. Die rechte Schale steht tiefer.",
+			"In der rechten Schale brennt Licht. Dort wohnt laut Stadtplan niemand."])
+
+
+# --- people -------------------------------------------------------------------------------------
+
+func _avenue_people() -> void:
+	city.mask_maker = _resident("MaskMaker", "woman", Vector3(91.5, 0.05, -15.9), 180.0, Color(0.5, 0.55, 0.66), "FRAU LOBWEIN",
+			["Drei Gesichter habe ich für Sie bereit. Das zufriedene, das dankbare, das fraglose. Alle kosten nichts, was Sie bemerken werden.",
+			"Halten Sie still. Man sieht Ihnen an, dass Sie etwas denken.", "Ihre Maße? Die habe ich noch. Vom letzten Mal."], [],
+			["Nicht dran kratzen. Darunter ist es genau wie vorher, nur wärmer."])
+	city.mask_maker.bows = true
+	city.guard = _resident("Guard", "man", Vector3(111.4, 0, -19.2), 110.0, Color(0.72, 0.2, 0.2), "BRÜCKENWART",
+			["Mit bloßem Gesicht kommt hier niemand durch. Die Maskenmacherin ist gleich dort drüben, »Gesichter nach Maß«."], [],
+			["Guten Weg. In den Gärten bitte an nichts Bestimmtes denken. Die Pflanzen merken das."])
+	city.weeper = _resident("Weeper", "man", Vector3(97.6, 0.08, -7.4), 180.0, Color(0.35, 0.33, 0.3), "WEINENDER MANN",
+			["Kennen Sie mich? Bitte. Irgendjemand hier muss mich doch kennen. Ich habe zwanzig Jahre in Nummer vierzehn gewohnt.",
+			"Meine Frau hat mich heute gesiezt. Sie war gestern auf der Waage.", "Ich gebe es nicht ab. Hören Sie? Es ist meins. Es tut weh, und es ist meins."],
+			["Wie hieß sie. Wie hieß sie. Mit M. Es war mit M.", "Ich war hier. Ich habe hier gewohnt.", "Seht doch her. Seht doch einmal her."])
+	city.weeper.bows = false
+	var shoes := _add(Node3D.new(), "Shoes", MeshKit.at(Vector3(97.6, 0.08, -7.4)))
+	var k := kit.part(shoes)
+	for s: float in [-1.0, 1.0]:
+		_shoe(k, MeshKit.at(Vector3(s * 0.11, 0, 0), Vector3(0, s * 5.0, 0)))
+	k.lathe("linen_flat", MeshKit.at(Vector3(0.5, 0.0, 0.12)), [Vector2(0.16, 0), Vector2(0.16, 0.01), Vector2(0.1, 0.012), Vector2(0.098, 0.09), Vector2(0, 0.095)], 24)
+	k.flush()
+	_sign("Nr. 14: frei", MeshKit.at(Vector3(0, 0.004, 0.42), Vector3(-90, 0, 0)), 0.07, Color(0.2, 0.05, 0.04), shoes)
+	city.weeper_shoes = shoes
+	_resident("PlumSeller", "woman", Vector3(121.0, 0, -5.2), 180.0, Color(0.6, 0.42, 0.66), "PFLAUMENFRAU",
+			["Nehmen Sie, nehmen Sie. Früher kam ein Junge, jeden Abend, immer mit nassen Händen. Dann hat seine Mutter mich gefragt, welcher Junge.",
+			"Ich verkaufe sie nicht. Ich stelle sie nur hin. Falls er wiederkommt."])
+	_resident("Pram", "woman", Vector3(87.2, 0, 1.8), -70.0, Color(0.92, 0.78, 0.8), "DAME MIT KINDERWAGEN",
+			["Psst. Er schläft.", "Nein, bitte nicht hineinsehen. Ich sehe auch nie hinein."])
+	_pram(MeshKit.at(Vector3(88.3, 0, 1.4), Vector3(0, 20, 0)))
+	_resident("GossipA", "woman", Vector3(128.8, 0, 3.4), -80.0, Color(0.55, 0.75, 0.72), "DAME IN GRÜN",
+			["Wir unterhalten uns nur. Es geht um nichts. Darin sind wir sehr geübt."],
+			["Haben Sie den in Nummer vierzehn gesehen? Der weint. Auf offener Straße.", "Mein Mann ist jetzt ganz leicht. Er grüßt sogar.", "Heute sind wir wieder ein Stück gesunken. Ich meine: Heute ist ein schöner Abend."])
+	_resident("GossipB", "man", Vector3(130.1, 0, 3.2), 95.0, Color(0.85, 0.72, 0.5), "HERR MIT WESTE",
+			["Sinken? Wer sagt sinken? Wir nähern uns lediglich."], ["Man hört, der Besuch ist wieder da. Der Elfte.", "Nicht hinsehen. Einfach lächeln. Das macht ja schon das Gesicht."])
+	var waiter := _resident("Waiter", "man", Vector3(107, 0.05, 17.4), 0.0, Color(0.95, 0.95, 0.92), "KELLNER",
+			["Einmal wie immer? Verzeihung. Ich sollte nicht wissen, was Sie immer nehmen.", "Unser Kaffee ist aus Erinnerung. Aus der an Kaffee."])
+	waiter.interactable.prompt = "Bestellen"
+	for seat: Array in [["GuestA", Vector3(102.5, 0.08, 6.9), -90.0, Color(0.62, 0.7, 0.85), "ZEITUNGSLESER", ["Hier steht, alles ist gut. Es steht jeden Tag hier. Das beruhigt mich jeden Tag."], ["Alles ist gut. Seite eins. Alles ist gut."]],
+			["GuestB", Vector3(112.3, 0.08, 6.8), 90.0, Color(0.8, 0.5, 0.42), "HERR AM TISCH", ["Ich sitze hier, bis mir einfällt, auf wen ich warte."], []],
+			["GuestC", Vector3(103.0, 0.05, 13.5), 0.0, Color(0.5, 0.52, 0.45), "STAMMGAST", ["Früher haben wir hier gesungen. Dann hat jemand das Lied abgegeben."], ["Mmh, mh, mhh... nein. Weg."]],
+			["GuestD", Vector3(110.8, 0.05, 13.7), 0.0, Color(0.7, 0.66, 0.8), "HERR MIT TASSE", ["Die Tasse ist leer, seit ich hier bin. Ich möchte niemanden stören."], []]]:
+		var guest := _resident(seat[0], "man", seat[1], seat[2], seat[3], seat[4], seat[5], seat[6])
+		guest.pose = "sit"
+	_resident("OrganGrinder", "man", Vector3(149.6, 0, -13.0), 200.0, Color(0.5, 0.2, 0.22), "LEIERKASTENMANN",
+			["Ein Walzer. Der einzige, den ich noch habe. Die anderen musste ich abgeben, sie waren in Moll."])
+	_resident("CrownGazer", "woman", Vector3(153.4, 0, 9.5), -110.0, Color(0.85, 0.85, 0.95), "FRAU AM GELÄNDER",
+			["Dort oben in der Krone wohnen die ganz Leichten. Man sieht sie nie. Man hört sie auch nie.", "Mein Sohn ist dort. Falls ich einen Sohn habe."])
+	for w: Array in [["WalkA", "man", 0.55, [Vector3(74, 0, 3.6), Vector3(100, 0, 3.2), Vector3(126, 0, 0.4)]], ["WalkB", "woman", 0.02, [Vector3(142, 0, -2.6), Vector3(112, 0, -3.0), Vector3(94, 0, -2.4)]],
+			["WalkC", "woman", 0.3, [Vector3(118, 0, 0.0), Vector3(136, 0, 1.2), Vector3(150, 0, 2.0), Vector3(148, 0, -6.0)]], ["WalkD", "man", 0.12, [Vector3(106, 0, -11), Vector3(106, 0, -2), Vector3(84, 0, -1)]]]:
+		var stroller := _resident(w[0], w[1], w[3][0], 0.0, Color.from_hsv(w[2], 0.28, 0.85), "SPAZIERGÄNGER" if w[1] == "man" else "SPAZIERGÄNGERIN",
+				[["Guten Abend. Guten Abend. Das ist alles, was ich noch kann.", "Ein wunderbarer Abend. Der wievielte? Der erste, natürlich.", "Ich gehe nur. Ankommen macht schwer.", "Entschuldigung, wohne ich hier?"][int(w[2] * 100.0) % 4]])
+		stroller.route.assign(w[3])
+
+
+func _shoe(k: MeshKit, xf: Transform3D) -> void:
+	k.lathe("leather", xf * MeshKit.at(Vector3(0, 0.045, 0.1)) * Transform3D(Basis.from_scale(Vector3(1, 0.9, 2.2)), Vector3.ZERO), [Vector2(0.045, -0.045), Vector2(0.05, -0.01), Vector2(0.035, 0.03), Vector2(0, 0.036)], 14)
+	k.lathe("leather", xf * MeshKit.at(Vector3(0, 0.0, 0.0)) * Transform3D(Basis.from_scale(Vector3(1, 1, 1.35)), Vector3.ZERO), [Vector2(0.044, 0), Vector2(0.046, 0.05), Vector2(0.038, 0.1), Vector2(0.032, 0.1), Vector2(0.03, 0.04), Vector2(0, 0.03)], 14)
+
+
+func _pram(xf: Transform3D) -> void:
+	kit.box("book_d", xf * MeshKit.at(Vector3(0, 0.62, 0)), Vector3(0.95, 0.34, 0.48), 0.09)
+	kit.lathe("book_d", xf * MeshKit.at(Vector3(0.24, 0.76, 0), Vector3(90, 0, 0)), [Vector2(0.36, -0.24), Vector2(0.36, 0.24)], 14, false, 0.0, 180.0)
+	kit.box("sailcloth", xf * MeshKit.at(Vector3(-0.1, 0.8, 0)), Vector3(0.6, 0.05, 0.4), 0.02)
+	kit.tube("gold", [xf * Vector3(-0.45, 0.7, -0.2), xf * Vector3(-0.8, 1.02, -0.2), xf * Vector3(-0.8, 1.02, 0.2), xf * Vector3(-0.45, 0.7, 0.2)], 0.018, 8)
+	for x: float in [-0.33, 0.33]:
+		for z: float in [-0.27, 0.27]:
+			kit.torus("gold", xf * MeshKit.at(Vector3(x, 0.24, z), Vector3(90, 0, 0)), 0.22, 0.016, 24, 6)
+	kit.solid("metal", xf * MeshKit.at(Vector3(0, 0.5, 0)), Vector3(1.3, 1.0, 0.6))

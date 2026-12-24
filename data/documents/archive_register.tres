@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Annahmebuch, Band I"
+date = "Seite 1"
+body = "Lfd. Nr. 1. Inhalt: ein Gewitter, Triest, Sommer 1911. Hafenmauer, zwei Personen, eine kam zurück.
+Abgegeben von: (die Zeile ist ausgekratzt, das Papier ist an dieser Stelle dünn vom vielen Radieren).
+Standort: Reihe 7, Schrank 3, Fach 1.
+
+Randnotiz, andere Tinte: Teilstück 0417 ausgeliehen an die Annahmestelle Kaltenhorn. Damit der Abgeber den Weg zurückfindet.
+Zweite Randnotiz: Findet ihn jedes Mal."
+signature = "Alle weiteren Gefäße der Stadt sind Kopien dieses Verfahrens."

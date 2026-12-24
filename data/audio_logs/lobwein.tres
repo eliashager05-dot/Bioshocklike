@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AudioLogData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/audio_log_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Lobwein, Werkstattband"
+speaker = "L. LOBWEIN"
+transcript = "Kundin Nummer viertausend. Sie wollte ein Gesicht, das nicht nach ihrer Schwester aussieht.
+Ich forme sie alle nach demselben Abdruck. Das weiß niemand. Der Abdruck lag schon hier, als ich den Laden bekam.
+Ich habe ihn heute einem Reisenden angehalten. Er passte. Ich habe nichts gesagt. Man soll die Kundschaft nicht erschrecken."

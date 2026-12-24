@@ -1,13 +1,16 @@
 # Aufgaben
 
-## Hoch (Meilenstein 5)
+## Hoch (Meilenstein 6)
 - [ ] Rückmeldung zu Schwierigkeit, Trefferstärke, Mausgefühl, Klang und Helligkeit einarbeiten
 - [ ] Start, Flug und Anflug mit menschlichem Eindruck abstimmen (Dauer, Wackeln, Lautstärke)
-- [ ] Durch das Tor: Wiegeamt und erste Straße mit Innenräumen
+- [ ] Flucht aus dem Archiv: Wieger greifen an, Waffen zurück in die Hand
+- [ ] Kampf und Fähigkeiten in den Bezirken einsetzbar machen, neue Gegner
+- [ ] Klänge und Lautstärke der Stadt abhören (Glocke, Leierkasten, Gärten)
 - [ ] Zweite Hälfte der Geschichte festlegen (Namen und Grundidee von Elias bestätigen lassen)
-- [ ] Bezirke nachladen, statt alles in einer Szene zu halten
 
 ## Mittel
+- [ ] Weitere begehbare Häuser, Bewohner mit Tagesablauf
+- [ ] Bezirke nachladen, falls die Szene weiter wächst
 - [ ] Bildzeit während eines Kampfes messen
 - [ ] Mehrere Speicherstände, Leichen und Beute mitspeichern
 - [ ] Weitere Aufrüstungen, auch für Fähigkeiten

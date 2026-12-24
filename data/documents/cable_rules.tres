@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Seilbahn zum Archiv"
+date = "Beförderungsbedingungen"
+body = "Die Kabine fährt nur im Gleichgewicht. Ihr Übergewicht steht auf dem Besucherschein.
+
+Legen Sie dasselbe Gewicht auf die Schale. Die Stücke im Regal sind abgegebene Erinnerungen. Ihr Gewicht steht auf dem Schild.
+
+Es wird nicht gefragt, wem sie gehören. Fragen Sie bitte auch nicht."
+signature = "Waagenamt, Abteilung Verkehr"

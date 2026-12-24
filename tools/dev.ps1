@@ -8,8 +8,8 @@ switch ($Task) {
     "play"    { & $godot --path . }
     "edit"    { & $godot --path . --editor }
     "test"    { & $godot --headless --path . --fixed-fps 60 res://tests/run_tests.tscn }
-    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_ascent.tscn }
-    "level"   { & $godot --headless --path . res://tools/build_station.tscn; & $godot --headless --path . res://tools/build_ascent.tscn }
+    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_ascent.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_city.tscn }
+    "level"   { foreach ($s in "skyline", "station", "ascent", "city") { & $godot --headless --path . "res://tools/build_$s.tscn" } }
     "models"  {
         $blender = if ($env:BLENDER) { $env:BLENDER } else { "blender" }
         foreach ($s in "viewmodels", "collector", "citizen", "cabin") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }

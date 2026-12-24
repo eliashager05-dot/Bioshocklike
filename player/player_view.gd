@@ -18,6 +18,8 @@ var _dip_velocity := 0.0
 var _trauma := 0.0
 var _kick := Vector2.ZERO
 var _kick_velocity := Vector2.ZERO
+var zoom := 0.0  ## 1 = looking through a telescope.
+
 var _fov_boost := 0.0
 var _lamp_basis := Basis.IDENTITY
 var _noise := FastNoiseLite.new()
@@ -124,7 +126,7 @@ func _follow(delta: float) -> void:
 
 	var boost := cfg.sprint_fov_boost if player.is_sprinting and speed > cfg.walk_speed else 0.0
 	_fov_boost = lerpf(_fov_boost, boost, 1.0 - exp(-7.0 * delta))
-	camera.fov = Settings.fov + _fov_boost
+	camera.fov = lerpf(Settings.fov + _fov_boost, 9.0, zoom)
 
 	# The lamp trails the view slightly, which reads as a hand-held light.
 	_lamp_basis = _lamp_basis.orthonormalized().slerp(camera.global_basis.orthonormalized(),

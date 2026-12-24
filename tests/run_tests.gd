@@ -13,12 +13,20 @@ var _busy := false  ## The arsenal tests stage their enemies themselves.
 
 func _ready() -> void:
 	get_tree().set_meta("automation", true)
+	if "city" in OS.get_cmdline_user_args():  # Only the last level.
+		get_tree().set_meta("start_level", "res://world/city.scn")
 	main = (load("res://world/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	get_tree().current_scene = self
 	await _ticks(30)
 	player = main.get("player")
-	level = main.get("level")
+	level = main.get("level") as WeatherStation
+	if "city" in OS.get_cmdline_user_args():
+		_busy = true
+		await _city(player.weapons.owned.size())
+		print("\n%d checks, %d failed" % [checks, failures])
+		get_tree().quit(failures)
+		return
 	await _test_movement()
 	await _test_menu()
 	await _test_combat()
@@ -896,11 +904,10 @@ func _test_journey() -> void:
 	if ascent == null:
 		return
 	_check(player.weapons.owned.size() == weapons, "still owns the weapons")
-	var title := [false]
-	Events.title_requested.connect(func(_a: String, _b: String) -> void: title[0] = true)
 	var way := await _walk_to(Vector3(24, 0, 5)) and await _walk_to(Vector3(46, 0, 5), 20.0) and await _walk_to(Vector3(57, 0, 0), 15.0) and await _walk_to(Vector3(60.5, 0, 0), 8.0, 0.8)
 	_check(way, "crosses the square to the gate")
-	_check(await _until(func() -> bool: return title[0], 8.0), "the scale closes the milestone")
+	_check(await _until(func() -> bool: return ascent.get("_weighed"), 15.0), "the scale weighs the visitor and the gate opens")
+	await _ticks(220)
 	# Nobody falls off: run against the balustrade all round.
 	var safe := true
 	for deg: float in [120.0, 150.0, 180.0, 210.0, 240.0]:
@@ -912,4 +919,151 @@ func _test_journey() -> void:
 		Input.action_release("jump")
 		safe = safe and player.global_position.y > -0.5
 	_check(safe, "the balustrade keeps the player on the square")
+	await _place(Vector3(58, 0.05, 0))
+	await _walk_to(Vector3(67.0, 0, 0), 12.0, 0.5)
+	await _city(weapons)
 	_busy = false
+
+
+# --- milestone 5 --------------------------------------------------------------------------------
+
+func _spot_of(use: Interactable) -> Vector3:
+	return (use.get_parent() as Node3D).global_position
+
+
+func _load_city() -> City:
+	var deadline := Time.get_ticks_msec() + 30000
+	while not main.get("level") is City and Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+	await _ticks(60)
+	return main.get("level") as City
+
+
+func _city(weapons: int) -> void:
+	print("-- city")
+	var city := await _load_city()
+	_check(city != null, "the gate leads into the city")
+	if city == null:
+		return
+	await _ticks(90)
+	_check(player.is_on_floor() and player.stowed and player.weapons.owned.size() == weapons, "arrives on the avenue, weapons put away but kept")
+	_check(city.stage == City.Stage.ARRIVED and not Citizen.player_masked, "arrives without an evening face")
+	# The barrier is shut without a face.
+	await _place(Vector3(107, 0.05, -14))
+	await _walk_to(Vector3(107, 0, -30), 4.0)
+	_check(player.global_position.z > -21.5, "nobody crosses the bridge without a face")
+	await _place(Vector3(71.5, 0.05, 0))
+	# On foot into the shop.
+	var way := await _walk_to(Vector3(91.5, 0, -2), 12.0) and await _walk_to(Vector3(91.5, 0, -11.0), 8.0) and await _walk_to(Vector3(91.5, 0, -13.2), 5.0)
+	_check(way, "walks down the avenue into the mask shop")
+	await _use(_spot_of(city.faces[1]))
+	_check(await _until(func() -> bool: return city.stage == City.Stage.MASKED, 15.0), "puts on an evening face")
+	_check(Citizen.player_masked and not player.controls_locked, "wears the face and can move again")
+	_check(await _until(func() -> bool: return city.bell_left > 0.0, 20.0), "the bell tolls")
+	await _until(func() -> bool: return city.bell_left <= 0.0, 12.0)
+	_check(await _until(func() -> bool: return city.get("_taken"), 5.0) and city.weeper_shoes.visible, "after the bell only his shoes are left")
+	# House number 9: the room behind the clock.
+	way = await _walk_to(Vector3(91.5, 0, -11.0), 6.0) and await _walk_to(Vector3(91.5, 0, 0), 10.0) and await _walk_to(Vector3(76, 0, 3), 12.0)
+	_check(way, "leaves the shop")
+	await _walk_to(Vector3(76, 0, 8.1), 6.0)
+	await _use(Vector3(76.2, 1.15, 9.25))
+	await _ticks(70)
+	_check(await _walk_to(Vector3(76.0, 0, 11.5), 6.0), "enters house number 9")
+	await _walk_to(Vector3(78.5, 0, 14.0), 6.0)
+	await _use(Vector3(78.5, 1.35, 15.0))
+	await _ticks(180)
+	_check(await _walk_to(Vector3(78.5, 0, 16.8), 6.0), "finds the room behind the clock")
+	var health := player.health.current
+	player.health.current = 50.0
+	await _walk_to(Vector3(77.6, 0, 17.4), 4.0)
+	await _use(Vector3(77.2, 0.72, 18.0))
+	_check(player.health.current > 50.0, "takes the jar that was left for the player")
+	player.health.current = health
+	# Across the bridge.
+	await _place(Vector3(107, 0.05, -10))
+	way = await _walk_to(Vector3(107, 0, -18.2), 5.0)
+	await _ticks(150)
+	_check(way and await _walk_to(Vector3(107, 0, -44), 10.0) and await _walk_to(Vector3(107, 0, -68), 12.0), "the guard opens; walks over the bridge into the gardens")
+	_check(city.stage == City.Stage.GARDENS, "the errand moves on to the gardens")
+	var station := Vector3(107, 2, -141)
+	_check(not city.car.enabled, "the cable car is locked")
+	# Way through the gardens: around the glass house on foot.
+	way = await _walk_to(Vector3(107, 0, -84.5), 8.0)
+	for deg: float in [45.0, 90.0, 135.0, 180.0]:
+		way = way and await _walk_to(Vector3(107, 0, -100) + Vector3(sin(deg_to_rad(deg)), 0, cos(deg_to_rad(deg))) * 15.5, 8.0)
+	way = way and await _walk_to(Vector3(107, 0, -131), 12.0) and await _walk_to(Vector3(107, 0, -139.5), 8.0)
+	_check(way, "walks around the palm house to the station")
+	for kilos: int in [20, 5]:
+		var weight := city.find_child("Weight%d" % kilos, true, false) as Carryable
+		var there := weight.global_position
+		await _walk_to(Vector3(there.x, 0, station.z - 0.9), 8.0)
+		await _use(there)
+		_check(player.get_node("Interactor").get("carried") == weight, "lifts the memory of %d" % kilos)
+		await _walk_to(station + Vector3(-4.7 + (0.4 if kilos == 5 else -0.3), 0, 0.25), 10.0, 0.15)
+		player.view.yaw = 0.0
+		player.view.pitch = deg_to_rad(-12.0)
+		await _ticks(50)
+		await _hold("interact", 3)
+		await _ticks(90)
+		_check(not city.car.enabled if kilos == 20 else city.pan.load_now == 25.0, "the scale shows %d" % int(city.pan.load_now))
+	_check(await _until(func() -> bool: return city.car.enabled, 5.0) and city.stage == City.Stage.RIDE, "balanced: the cable car opens")
+	await _walk_to(station + Vector3(1.2, 0, -3.2), 10.0)
+	await _use(_spot_of(city.car.boardings[0]))
+	await _ticks(60)
+	_check(player.is_seated() and city.car.riding, "takes a seat in the gondola")
+	_check(await _until(func() -> bool: return not city.car.riding, 40.0) and not player.is_seated(), "rides to the archive")
+	await _ticks(60)
+	_check(player.is_on_floor() and player.global_position.y > 11.8 and city.stage == City.Stage.ARCHIVE, "steps out in front of the archive")
+	await _restart(true)
+	city = await _load_city()
+	_check(city != null and city.stage == City.Stage.ARCHIVE and city.car.far and Citizen.player_masked, "continuing returns to the archive with the face on")
+	if city == null:
+		return
+	_check(player.is_on_floor() and player.global_position.distance_to(Vector3(107, 12, -250)) < 8.0, "stands where the game was saved")
+	way = await _walk_to(Vector3(107, 0, -262), 8.0) and await _walk_to(Vector3(107, 0, -290), 14.0) and await _walk_to(Vector3(107, 0, -307.6), 12.0)
+	_check(way, "walks through the hall to the machine")
+	var machine := city.machine
+	await _walk_to(Vector3(107, 0, -308.8), 4.0)
+	await _use(_spot_of(machine.lever))
+	await _ticks(90)
+	_check(not machine.solved, "a wrong shelf mark stays empty")
+	for i in 3:
+		for n in machine.code[i]:
+			await _use(_spot_of(machine.knobs[i]))
+	_check(machine.digits == machine.code, "dials the shelf mark from the register")
+	await _use(_spot_of(machine.lever))
+	_check(await _until(func() -> bool: return machine.vessel_use.enabled, 15.0), "the crane brings the vessel")
+	await _walk_to(Vector3(109.6, 0, -309.4), 5.0)
+	await _walk_to(Vector3(109.4, 0, -312.4), 5.0)
+	await _walk_to(Vector3(108.2, 0, -312.6), 4.0, 0.3)
+	await _use(_spot_of(machine.vessel_use), 110)
+	_check(await _until(func() -> bool: return city.stage == City.Stage.REVEALED, 45.0), "opens the vessel and remembers")
+	_check(await _until(func() -> bool: return not city.get("_busy"), 12.0) and not player.controls_locked and not Citizen.player_masked, "the face breaks, the player is free")
+	await _ticks(30)
+	await _restart(true)
+	city = await _load_city()
+	_check(city != null and city.stage == City.Stage.REVEALED and not city.machine.vessel_use.enabled, "the ending survives saving and loading")
+	if city == null:
+		return
+	# Nobody falls off anywhere.
+	var lost: Array[Vector3] = []
+	for run: Array in [
+			[Vector3(100, 0.05, -14), 0.0], [Vector3(114, 0.05, -14), 0.0], [Vector3(150, 0.05, 6), -90.0], [Vector3(150, 0.05, 6), 180.0], [Vector3(150, 0.05, -10), 0.0], [Vector3(148, 0.05, 0), -90.0],
+			[Vector3(107, 2.6, -40), 90.0], [Vector3(107, 2.6, -40), -90.0],
+			[Vector3(75, 2.1, -100), 90.0], [Vector3(80, 2.1, -124), 45.0], [Vector3(132, 2.1, -76), -135.0], [Vector3(134, 2.1, -122), -45.0], [Vector3(82, 2.1, -76), 135.0],
+			[Vector3(147.6, 2.1, -100), -90.0], [Vector3(147.6, 2.1, -100), 0.0], [Vector3(148.6, -5.0, -80), -90.0], [Vector3(146, -5.0, -79), 180.0], [Vector3(145, -5.0, -80), 90.0],
+			[Vector3(101, 2.1, -141), 90.0], [Vector3(113, 2.1, -141), -90.0], [Vector3(107, 2.1, -143), 0.0],
+			[Vector3(101, 12.1, -250), 90.0], [Vector3(113, 12.1, -250), -90.0], [Vector3(107, 12.1, -247), 180.0],
+			[Vector3(85, 12.1, -274), 90.0], [Vector3(129, 12.1, -274), -90.0], [Vector3(80, 12.1, -300), 60.0], [Vector3(130, 12.1, -312), -40.0]]:
+		await _place(run[0], run[1])
+		var floor_y: float = run[0].y
+		player.view.yaw = deg_to_rad(run[1])
+		Input.action_press("sprint")
+		Input.action_press("jump")
+		await _hold("move_forward", 150)
+		Input.action_release("jump")
+		Input.action_release("sprint")
+		if player.global_position.y < floor_y - 1.2:
+			lost.append(run[0])
+			print("      fell at %v, now %v" % [run[0], player.global_position])
+	_check(lost.is_empty(), "every parapet of the city holds")

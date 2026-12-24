@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 4 abgeschlossen (24.12.2026).
+**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 5 abgeschlossen (24.12.2026).
 
 ## Befehle
 
@@ -12,7 +12,7 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 | `... dev.ps1 test` | Automatischer Durchlauf ohne Fenster (Exitcode = Fehlerzahl) |
 | `... dev.ps1 capture` | Kontrollbilder nach `%APPDATA%\Godot\app_userdata\Vesperine\capture` |
 | `... dev.ps1 models` | Blender-Modelle neu erzeugen (`$env:BLENDER` = Pfad zu blender.exe) |
-| `... dev.ps1 level` | Level neu erzeugen (überschreibt `weather_station.scn` und `ascent.scn`) |
+| `... dev.ps1 level` | Level neu erzeugen (überschreibt `skyline.scn`, `weather_station.scn`, `ascent.scn` und `city.scn`) |
 | `... dev.ps1 pack` | Spieldaten als `build/vesperine.pck` |
 | `... dev.ps1 export` | Eigenständige EXE (braucht die Godot-Export-Templates) |
 
@@ -84,13 +84,31 @@ E benutzen, F Lampe.
 - 137 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zur Torwaage in Vesperine.
 - Bildzeit in 1920x1080 auf der RTX 2080: 4 bis 11 ms an 30 festen Blickpunkten der Reise
 
+## Meilenstein 5: fertig
+
+- **Durch das Tor:** Die Waage wiegt die Figur ("Fünfundzwanzig zu schwer. Das macht nichts."), das Gitter versinkt, dahinter liegt
+  die Stadt. Eine Aufgabenzeile oben links führt durch den Bezirk, sie steht auch in der Tasche.
+- **Abendallee:** Einkaufsstraße mit Maskenladen, Café Abendrot, Haus Nummer 9, Pflaumenwagen, Leierkasten und Aussichtspunkt mit
+  Fernrohr. Ohne Porzellangesicht kommt niemand über die Brücke. Mit Gesicht sieht man die Stadt durch dessen Augenlöcher, und die Leute reden anders.
+- **Die Glocke:** Alle paar Minuten verneigen sich alle Bewohner neun Sekunden lang. Danach ist der weinende Mann verschwunden, nur seine Schuhe stehen noch da.
+- **Hängende Gärten:** Wiesen, Palmenhaus mit einem Baum, der Namen flüstert, Seerosenteich, Geräteschuppen und eine Treppe unter die Insel, wo der Ballast hängt.
+- **Seilbahn:** fährt nur mit Gegengewicht. Auf der Waage müssen abgegebene Erinnerungen im Wert von genau 25 liegen, es gibt zwei Lösungen.
+- **Archiv:** Halle mit über 4000 Gefäßen, Annahmebuch, Abrufmaschine mit drei Zifferntrommeln und Wiegern, die sich nur bewegen, solange man wegsieht.
+- **Wendung:** Das gesuchte Gefäß gehört der Spielfigur. Danach bricht das Porzellangesicht.
+- **Geheimnisse:** Raum hinter der Standuhr, Unterseite der Gärten, dazu neun Schriftstücke und vier Aufnahmen.
+- Kein Kampf in diesem Abschnitt, wie im Konzept vorgesehen. Die Wieger im Archiv drohen nur.
+- 172 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zur Wendung und läuft gegen 28 Stellen der Brüstungen.
+- Bildzeit in 1920x1080 auf der RTX 2080: 5 bis 10 ms an 37 festen Blickpunkten der Stadt
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.
 - Während des Flugs wird nicht gespeichert. Wer dort aufhört, beginnt wieder in der Kabine vor dem Start.
+- Bewohner gehen feste Runden, sie haben noch keinen Tagesablauf.
+- Nach der Wendung im Archiv endet die Handlung vorerst. Die Stadt bleibt begehbar.
 - Aus Vesperine führt kein Weg zurück zur Station. Was dort liegen blieb, ist verloren.
 - Spielstände aus Meilenstein 3 werden nicht übernommen (neue Version des Formats).
-- Die Fassaden am Platz sind nicht begehbar. Bewohner haben starre Gesichter (Porzellanmasken, Teil der Geschichte).
+- Begehbar sind Maskenladen, Café, Haus Nummer 9, Palmenhaus, Schuppen und Archiv. Alle anderen Fassaden sind geschlossen. Bewohner haben starre Gesichter (Porzellanmasken, Teil der Geschichte).
 - Schwierigkeit ist nur mit dem Testskript abgestimmt, das sehr genau zielt. Menschliches Spielgefühl ist ungeprüft.
 - Der Umhang und der Mantel folgen den Knochen, es gibt keine Stoffsimulation. Bei nahen Schlägen ragt der Arm ins Bild.
 - Klänge und Musik sind synthetisch erzeugt und wurden noch nicht von einem Menschen abgehört.
@@ -108,6 +126,6 @@ E benutzen, F Lampe.
 2. **Gameplay-Prototyp**: fertig
 3. **Erweitertes Gameplay**: fertig
 4. **Eröffnung**: fertig
-5. **Himmelsstadt**: hinter dem Tor weiterspielen, Wiegeamt, Straßen und Innenräume, Bewohner mit Tagesablauf, erste Begegnungen
-6. **Volle Systeme**: weitere Gegner und Fähigkeiten, Aufrüstung, Rätsel, Begegnungen
+5. **Himmelsstadt**: fertig
+6. **Volle Systeme**: Flucht aus dem Archiv, Kampf in der Stadt, neue Gegner und Fähigkeiten, Aufrüstung, Rätsel, Begegnungen
 7. **Feinschliff**: Animation, Leistung, Klang, Stabilität

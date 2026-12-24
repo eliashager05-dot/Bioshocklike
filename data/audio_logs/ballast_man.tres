@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AudioLogData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/audio_log_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Ohne Namen, Unterseite"
+speaker = "BALLASTWÄRTER"
+transcript = "Man hört sie nicht aufschlagen. Das ist das Schlimme. Unten ist nur Wolke.
+Einmal hat einer gewinkt.
+Ich habe das Amt gefragt, ob die Stadt nicht einfach landen könne. Man hat mich angesehen, als hätte ich etwas Schweres gesagt."

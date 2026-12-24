@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "In der Spieluhr versteckt"
+date = "Haus Nummer 9"
+body = "Morgen gehe ich zur Waage. Man hat mir gesagt, ich trage ein Kind zu viel.
+Jonas schläft. Ich habe ihm sein Zimmer hinter der Uhr eingerichtet, damit sie ihn nicht auf die Liste setzen. Wenn ich zurückkomme und ihn nicht kenne, dann soll wenigstens das Haus ihn kennen.
+
+Liebe Frau, die du meinen Mantel trägst: Hinter der Standuhr ist eine Tür. Du hast sie selbst gebaut. Bitte mach auf."
+signature = "Deine Handschrift. Vergleiche sie."

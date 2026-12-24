@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Ballastbuch, Unterseite"
+date = "Letzte Einträge"
+body = "Montag: Stadt sinkt drei Handbreit. Zwölf Gefäße abgeworfen.
+Dienstag: fünf Handbreit. Zwanzig Gefäße.
+Mittwoch: Das Amt sagt, die Gefäße gehen aus. Es sagt, es gebe schwere Leute.
+Donnerstag: Sie kommen mit Schuhen in der Hand. Barfuß ist man leichter. Man merkt es ihnen an, dass sie die Luke für eine Tür halten.
+Freitag: Stadt steigt."
+signature = "Ich trage keine Namen ein. Es fragt auch niemand."

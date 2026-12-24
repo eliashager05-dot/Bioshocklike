@@ -1,0 +1,16 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_albedo.png" id="1_dytr3"]
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_normal.png" id="2_wc1lv"]
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_orm.png" id="3_vruds"]
+
+[resource]
+albedo_color = Color(0.42, 0.4, 0.52, 1)
+albedo_texture = ExtResource("1_dytr3")
+orm_texture = ExtResource("3_vruds")
+normal_enabled = true
+normal_texture = ExtResource("2_wc1lv")
+uv1_scale = Vector3(0.29761904, 0.29761904, 0.29761904)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 8.0
+texture_filter = 5

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AudioLogData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/audio_log_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Quint, Abendrunde"
+speaker = "OBERGÄRTNER QUINT"
+transcript = "Der große Baum hat heute gesprochen. Kein Wort, das ich kenne. Aber in der Stimme meiner Mutter.
+Ich habe ihr geantwortet. Das war ein Fehler. Seitdem weiß ich wieder, wie sie heißt, und die Bodenbretter knarren unter mir.
+Wenn man mich holt: Die Luke hinter dem Geräteschuppen ist offen. Seht nach, was unter den Blumen hängt."

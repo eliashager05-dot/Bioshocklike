@@ -24,3 +24,6 @@ signal ability_changed(ability: Ability)
 signal saved
 signal travel_requested(level_path: String)
 signal fade_requested(darkness: float, seconds: float)
+signal objective_changed(text: String)  ## Empty text clears it.
+signal bell_tolled(seconds: float)  ## Everyone in the city stops and bows.
+signal mask_changed(worn: float, cracked: float)  ## The evening face seen from inside.

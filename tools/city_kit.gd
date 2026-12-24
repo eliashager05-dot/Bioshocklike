@@ -251,9 +251,10 @@ func bridge(a: Vector3, b: Vector3, width: float, arches := 6, rise := 6.0) -> v
 		if i > 0:
 			for s: float in [-1.0, 1.0]:
 				var foot := p + side * s * width * 0.5
-				k.box("marble", MeshKit.at(foot + Vector3.UP * span * 0.18), Vector3(1.6, span * 0.42, 1.6))
-				k.sphere("vessel", foot + Vector3.UP * span * 0.42, 1.1, 10)
-				k.lathe("gold", MeshKit.at(foot + Vector3.UP * (span * 0.42 + 0.7)), [Vector2(1.0, 0), Vector2(0.5, 0.7), Vector2(0.05, 1.8)], 10)
+				var f := clampf(width / 11.0, 0.45, 1.0)  # Small bridges carry small lanterns.
+				k.box("marble", MeshKit.at(foot + Vector3.UP * span * 0.18), Vector3(1.6 * f, span * 0.42, 1.6 * f))
+				k.sphere("vessel", foot + Vector3.UP * (span * 0.38 + 1.1 * f), 1.1 * f, 14)
+				k.lathe("gold", MeshKit.at(foot + Vector3.UP * (span * 0.38 + 1.8 * f)), [Vector2(1.0 * f, 0), Vector2(0.5 * f, 0.7 * f), Vector2(0.05, 1.8 * f)], 14)
 				hanging_vessel(foot + Vector3.DOWN * span * 0.42, 1.2)
 	for i in arches:
 		for s: float in [-1.0, 1.0]:
@@ -310,14 +311,14 @@ func foliage(center: Vector3, r: float, leaves: int) -> void:
 	for i in 7:
 		lumps.append(Vector3(rng.randfn(), rng.randfn() * 0.7, rng.randfn()).normalized() * r * 0.5)
 	for lump in lumps:
-		k.sphere("hedge", center + lump, r * 0.5, 10)
+		k.sphere("hedge", center + lump, r * 0.44, 10)
 	for i in leaves:
 		var lump := lumps[rng.randi() % lumps.size()]
 		var out := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
-		var p := center + lump + out * r * rng.randf_range(0.48, 0.66)
+		var p := center + lump + out * r * rng.randf_range(0.42, 0.66)
 		var side := out.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized()
 		var tip := (out.cross(side) * 0.8 + out * 0.6).normalized()
-		var size := rng.randf_range(0.09, 0.15)
+		var size := rng.randf_range(0.11, 0.19)
 		var n := (p - center).normalized()
 		var a := p - side * size * 0.5
 		var b := p + tip * size * 1.7

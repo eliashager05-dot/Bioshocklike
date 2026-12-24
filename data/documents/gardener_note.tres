@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Pflegeplan Palmenhaus"
+date = "Obergärtner Quint"
+body = "Die Palmen nicht mit Wasser gießen. Wasser vertragen sie nicht mehr.
+Je Beet täglich ein kleines Gefäß Heimweh, montags Eifersucht. Der große Baum in der Mitte bekommt nur Trauer, und davon immer mehr.
+
+Er blüht, wenn jemand vor ihm steht, der etwas vermisst. Er hat noch nie so geblüht wie bei Ihrem letzten Besuch."
+signature = "Q."

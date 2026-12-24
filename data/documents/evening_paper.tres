@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Das Abendblatt"
+date = "Heute, wie jeden Tag"
+body = "WAAGE IM LOT. Das Waagenamt bestätigt auch heute vollkommenes Gleichgewicht. Wer eine Neigung der Großen Waage bemerkt, leidet an einer Neigung seiner selbst.
+
+STADT WIRD VIERZIG. Oder zwanzig, wie ein Leser schreibt. Der Leser hat sich inzwischen korrigieren lassen.
+
+KLEINANZEIGEN. Tausche Hochzeit gegen ruhigen Schlaf. Suche Hund, weiß nicht mehr welchen."
+signature = "Wetter: Abend."

@@ -23,6 +23,8 @@ def gown(co):
     return {"hips": 1 - legs, "thigh.R": legs * right, "thigh.L": legs * (1 - right)}
 
 
+# The sitting pose only suits trousers: the gown would need its own cloth rig.
+
 # --- clothes --------------------------------------------------------------------------------------
 if MAN:
     vent = lambda i, a: 1.0 + max(0, 4 - i) * 0.012 * math.cos(a * 6 + 0.4)
@@ -138,6 +140,12 @@ FOLD = {"upperarm.R": (22, 14, 0), "forearm.R": (62, 0, 34), "upperarm.L": (22, 
 SWAY = ((0, 0, 0), (25, 1.4, 1.6), (50, 0, 0.4), (75, 1.4, -1.6), (100, 0, 0))
 action("idle", {f: {**FOLD, "spine": (-1 - b, 0, 0), "chest": (b * 1.4, 0, s), "neck": (2 - b, 0, s), "head": (-1 + b, 2.0 + s * 1.4, s * 4),
                     "thigh.R": (1, -2, 0), "thigh.L": (-1, 2, 0), "root": (s * 0.003, 0, -0.003 - b * 0.002)} for f, b, s in SWAY})
+if MAN:
+    action("sit", {f: {**FOLD, "root": (0, 0, -0.47), "spine": (-4 - b, 0, 0), "chest": (b * 1.2 + 4, 0, s), "neck": (4, 0, s * 2), "head": (-2 + b, s, s * 5),
+                       "thigh.R": (86, -5, 0), "thigh.L": (84, 5, 0), "shin.R": (-84, 0, 0), "shin.L": (-88, 0, 0),
+                       "upperarm.R": (34, 6, 0), "forearm.R": (38, 0, 20), "upperarm.L": (30, -6, 0), "forearm.L": (44, 0, -20)} for f, b, s in SWAY})
+action("bow", {f: {"spine": (-5, 0, 0), "chest": (-7 + b * 0.4, 0, 0), "neck": (-14, 0, 0), "head": (-22, 0, 0), "root": (0, 0, -0.003),
+                    "upperarm.R": (2, 5, 0), "forearm.R": (4, 0, 0), "upperarm.L": (2, -5, 0), "forearm.L": (4, 0, 0)} for f, b, s in SWAY})
 walk = stride(36, 21 if MAN else 15, 34 if MAN else 24, 1, 0.016, 13 if MAN else 0, (4, 14, 14, 0))
 if not MAN:
     for p in walk.values():
@@ -156,7 +164,7 @@ if "--preview" in sys.argv:
     scene.collection.objects.link(cam)
     scene.camera = cam
     cam.data.type = "ORTHO"
-    for tag, clip, frame, scale, target, place in (("body", "idle", 0, 2.2, 0.98, (1.6, 3.2, 1.4)), ("walk", "walk", 9, 2.2, 0.98, (3.2, 1.0, 1.4)), ("face", "idle", 0, 0.42, 1.76, (0.6, 2.4, 1.85))):
+    for tag, clip, frame, scale, target, place in (("bow", "bow", 0, 2.2, 0.98, (3.2, 1.0, 1.4)), ("body", "idle", 0, 2.2, 0.98, (1.6, 3.2, 1.4)), ("walk", "walk", 9, 2.2, 0.98, (3.2, 1.0, 1.4)), ("face", "idle", 0, 0.42, 1.76, (0.6, 2.4, 1.85))):
         act = bpy.data.actions[clip]
         rig.animation_data.action = act
         if hasattr(rig.animation_data, "action_slot") and act.slots:

@@ -122,9 +122,10 @@ func sit(place: Node3D) -> void:
 	view.turn_to(place.global_rotation.y)
 
 
-func stand() -> void:
+## Gets up where the player sat down, or at `place` after a ride.
+func stand(place := Vector3.INF) -> void:
 	_seat = null
-	_change_place(_stand_at)
+	_change_place(_stand_at if place == Vector3.INF else place)
 
 
 func _change_place(target: Vector3) -> void:

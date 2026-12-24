@@ -73,6 +73,13 @@ tests/        Automatischer Spieldurchlauf und Bildaufnahmen
 `LevelBuilder` enthält gemeinsame Helfer. `build_station.gd` baut `world/weather_station.scn`, `build_ascent.gd` (mit `CityKit`) baut
 `world/ascent.scn`. Beide Szenen lassen sich normal im Editor öffnen. **Achtung:** Ein erneuter Lauf überschreibt Handarbeit darin. Pro Raum und Material entsteht ein Mesh.
 
+Die Stadt entsteht aus einer Kette: `SkylineBuilder` (Himmel, Wolken, Fernsicht), `CityAvenue`, `CityGardens`, `CityArchive`, zuletzt
+`build_city.gd`, das `world/city.scn` speichert. `build_skyline.gd` backt die Fernsicht einmal nach `world/skyline.scn`, die Flug und Stadt
+gemeinsam nutzen. Beide Level haben dieselben Koordinaten, deshalb passt der Blick vor und hinter dem Tor zusammen.
+
+`world/city.gd` führt durch die Stufen (`Stage`), läutet die Glocke und mischt Licht, Nebel und Klang je Bezirk. Viele gleiche Kleinteile
+(Gefäße, Wolken) liegen in `Scatter`. Ein einfaches MultiMesh verliert beim Backen ohne Fenster seine Positionen.
+
 `world/main.gd` hält Spieler und HUD am Leben und tauscht nur das Level. `Events.travel_requested(pfad)` blendet ab, lädt im
 Hintergrund und blendet wieder auf. Ein Level braucht `spawn` und kann `adopt(player)` anbieten.
 
@@ -116,6 +123,6 @@ keine geworfenen Gegenstände)
 | Risiko | Umgang |
 |---|---|
 | Figuren, Waffen und Animationen sind reine Handarbeit in Blender | Skripte tragen für maskierte Figuren und Waffen. Bewohner tragen Porzellangesichter, offene Gesichter brauchen CC0-Basismodelle oder Handarbeit |
-| Skyline der Himmelsstadt | Entfernte Bezirke als wenige große Meshes mit LOD, begehbare Bezirke streamen |
+| Skyline der Himmelsstadt | Entfernte Bezirke als wenige große Meshes mit LOD, begehbare Bezirke gezielt nachladen, falls die Bildzeit steigt (derzeit nicht nötig) |
 | Viele Lichter mit Schatten | Reichweiten-Ausblendung ist aktiv, Budget 8 Schattenlichter pro Bild |
 | Sprachaufnahmen fehlen | Untertitel tragen die Geschichte, `AudioLogData.voice` ist vorbereitet |

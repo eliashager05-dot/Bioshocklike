@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Preisliste"
+date = "Gesichter nach Maß, Inh. L. Lobwein"
+body = "Das zufriedene Gesicht: ein Geburtstag.
+Das dankbare Gesicht: ein Streit, der noch nicht beigelegt ist.
+Das fraglose Gesicht: ein Vorname.
+Kindergesichter: ohne Berechnung. Bitte früh beginnen, dann drückt es später nicht.
+
+Unter dem Gesicht darf geweint werden. Es läuft innen ab und wird monatlich geleert."
+signature = "Gefäße für den Ablauf bitte mitbringen."
