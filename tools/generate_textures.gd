@@ -1,0 +1,253 @@
+extends Node
+## Bakes the project's own tiling PBR textures (albedo, normal, ORM) into assets/textures.
+## Everything here is original and can later be replaced file by file with scanned or painted maps.
+## Run: godot --headless --path . res://tools/generate_textures.tscn
+
+const SIZE := 1024
+const DIR := "res://assets/textures/"
+
+var _noises: Dictionary[String, PackedByteArray] = {}
+var _albedo: PackedByteArray
+var _height: PackedFloat32Array
+var _orm: PackedByteArray
+
+
+func _ready() -> void:
+	_noise("large", 3, 0.004, 4)
+	_noise("medium", 11, 0.013, 4)
+	_noise("fine", 23, 0.05, 3)
+	_noise("grain", 31, 0.22, 2)
+	_noise("ridge", 47, 0.006, 5, FastNoiseLite.FRACTAL_RIDGED)
+	_bake("stone", _stone, 7.0)
+	_bake("plaster", _plaster, 3.5)
+	_bake("wood", _wood, 5.0)
+	_bake("floorboards", _floorboards, 5.0)
+	_bake("tiles", _tiles, 4.0)
+	_bake("iron", _iron, 3.0)
+	_bake("brass", _brass, 1.6)
+	_bake("snow", _snow, 9.0)
+	_bake("rock", _rock, 12.0)
+	_bake("concrete", _concrete, 4.0)
+	_bake("wallpaper", _wallpaper, 2.0)
+	get_tree().quit()
+
+
+func _noise(key: String, noise_seed: int, frequency: float, octaves: int,
+		fractal := FastNoiseLite.FRACTAL_FBM) -> void:
+	var n := FastNoiseLite.new()
+	n.seed = noise_seed
+	n.frequency = frequency
+	n.fractal_octaves = octaves
+	n.fractal_type = fractal
+	var image := n.get_seamless_image(SIZE, SIZE, false, false, 0.15)
+	image.convert(Image.FORMAT_L8)
+	_noises[key] = image.get_data()
+
+
+func _n(key: String, x: int, y: int) -> float:
+	return _noises[key][(y & (SIZE - 1)) * SIZE + (x & (SIZE - 1))] / 255.0
+
+
+func _bake(texture_name: String, painter: Callable, bump: float) -> void:
+	var started := Time.get_ticks_msec()
+	_albedo.resize(SIZE * SIZE * 3)
+	_orm.resize(SIZE * SIZE * 3)
+	_height.resize(SIZE * SIZE)
+	for y in SIZE:
+		for x in SIZE:
+			painter.call(x, y)
+	Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGB8, _albedo) \
+			.save_png(DIR + texture_name + "_albedo.png")
+	Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGB8, _orm) \
+			.save_png(DIR + texture_name + "_orm.png")
+	var normal := Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RF, _height.to_byte_array())
+	normal.bump_map_to_normal_map(bump)
+	normal.convert(Image.FORMAT_RGB8)
+	normal.save_png(DIR + texture_name + "_normal.png")
+	print("%s: %d ms" % [texture_name, Time.get_ticks_msec() - started])
+
+
+func _put(x: int, y: int, color: Color, height: float, ao: float, rough: float, metal := 0.0) -> void:
+	var i := y * SIZE + x
+	_albedo[i * 3] = int(clampf(color.r, 0.0, 1.0) * 255.0)
+	_albedo[i * 3 + 1] = int(clampf(color.g, 0.0, 1.0) * 255.0)
+	_albedo[i * 3 + 2] = int(clampf(color.b, 0.0, 1.0) * 255.0)
+	_orm[i * 3] = int(clampf(ao, 0.0, 1.0) * 255.0)
+	_orm[i * 3 + 1] = int(clampf(rough, 0.04, 1.0) * 255.0)
+	_orm[i * 3 + 2] = int(clampf(metal, 0.0, 1.0) * 255.0)
+	_height[i] = height
+
+
+static func _rand(a: int, b: int) -> float:
+	return fposmod(sin(a * 127.1 + b * 311.7) * 43758.5453, 1.0)
+
+
+## Hewn granite blocks in offset courses of uneven width.
+func _stone(x: int, y: int) -> void:
+	var wx := x + int((_n("medium", x, y) - 0.5) * 14.0)
+	var wy := y + int((_n("medium", x + 300, y) - 0.5) * 12.0)
+	var row := (wy & 1023) >> 8
+	var shifted := (wx + row * 171 + (row & 1) * 90) & 1023
+	var split := 400 + int(_rand(row, 7) * 180.0)
+	var column := 0 if shifted < split else 1
+	var left := shifted if column == 0 else shifted - split
+	var width := split if column == 0 else SIZE - split
+	var edge := minf(minf(left, width - left), minf(wy & 255, 255 - (wy & 255)))
+	var block := smoothstep(4.0, 17.0, edge)
+	var tone := 0.8 + _rand(row, column) * 0.32
+	var rough_noise := _n("fine", x, y)
+	var color := Color(0.33, 0.335, 0.35) * tone * (0.72 + rough_noise * 0.55)
+	color = color.lerp(Color(0.2, 0.19, 0.17), (1.0 - block) * 0.85)
+	color = color.lerp(Color(0.21, 0.23, 0.17), smoothstep(0.58, 0.8, _n("large", x, y)) * 0.45)
+	var h := block * (0.55 + _n("medium", x + 77, y) * 0.3) + rough_noise * 0.14
+	_put(x, y, color, h, 0.45 + block * 0.55, 0.82 + rough_noise * 0.15)
+
+
+## Old limewash: soft stains, hairline cracks, flaked patches.
+func _plaster(x: int, y: int) -> void:
+	var stain := _n("large", x, y)
+	var fine := _n("fine", x, y)
+	var crack := smoothstep(0.93, 0.985, _n("ridge", x, y))
+	var flake := smoothstep(0.76, 0.785, _n("medium", x, y) * 0.65 + stain * 0.35)
+	var color := Color(0.56, 0.54, 0.47) * (0.8 + stain * 0.35) * (0.94 + fine * 0.12)
+	color = color.lerp(Color(0.33, 0.29, 0.23), smoothstep(0.55, 0.85, 1.0 - stain) * 0.5)
+	color = color.lerp(Color(0.4, 0.37, 0.33) * (0.8 + fine * 0.4), flake)
+	color = color.lerp(Color(0.14, 0.13, 0.11), crack * 0.7)
+	_put(x, y, color, 0.6 - flake * 0.18 - crack * 0.25 + fine * 0.06, 1.0 - crack * 0.5,
+			0.86 + fine * 0.1)
+
+
+func _planks(x: int, y: int, count: int, dark: Color, light: Color, along_x: bool, wear: float) -> void:
+	var u := y if along_x else x
+	var v := x if along_x else y
+	var width := SIZE / count
+	var plank := u / width
+	var local := u % width
+	var offset := int(_rand(plank, 3) * 1024.0)
+	var grain_a := _noises["medium"][((u * 6 + plank * 131) & 1023) * SIZE + (((v + offset) >> 1) & 1023)] / 255.0
+	var grain_b := _noises["fine"][((u * 5 + plank * 67) & 1023) * SIZE + (((v + offset) >> 2) & 1023)] / 255.0
+	var edge := minf(local, width - 1 - local)
+	var gap := smoothstep(1.0, 5.0, edge)
+	var seam := absf(((v + offset) & 1023) - 512.0)
+	if along_x:
+		gap = minf(gap, smoothstep(1.0, 4.0, seam))
+	var tone := 0.78 + _rand(plank, 11) * 0.4
+	var color := dark.lerp(light, clampf(grain_a * 0.7 + grain_b * 0.45 - 0.1, 0.0, 1.0)) * tone
+	var scuff := smoothstep(0.5, 0.8, _n("large", x, y)) * wear
+	color = color.lerp(Color(0.3, 0.25, 0.19), scuff * 0.5) * (0.25 + gap * 0.75)
+	_put(x, y, color, gap * 0.6 + grain_b * 0.16, 0.35 + gap * 0.65,
+			0.42 + grain_b * 0.2 + scuff * 0.3)
+
+
+func _wood(x: int, y: int) -> void:
+	_planks(x, y, 8, Color(0.09, 0.05, 0.028), Color(0.28, 0.16, 0.085), false, 0.25)
+
+
+func _floorboards(x: int, y: int) -> void:
+	_planks(x, y, 8, Color(0.12, 0.075, 0.042), Color(0.31, 0.2, 0.115), true, 1.0)
+
+
+## Bone and ink checker with a small brass inlay at every fourth corner.
+func _tiles(x: int, y: int) -> void:
+	var cx := x >> 7
+	var cy := y >> 7
+	var lx := x & 127
+	var ly := y & 127
+	var edge := minf(minf(lx, 127 - lx), minf(ly, 127 - ly))
+	var face := smoothstep(1.0, 4.0, edge)
+	var corner := absf(((x + 128) & 255) - 128.0) + absf(((y + 128) & 255) - 128.0)
+	var vein := smoothstep(0.86, 0.97, _n("ridge", x + cx * 211, y + cy * 97))
+	var tone := 0.85 + _rand(cx, cy) * 0.22
+	var light := (cx + cy) & 1 == 0
+	var color := (Color(0.56, 0.52, 0.44) if light else Color(0.06, 0.068, 0.075)) * tone
+	color = color.lerp(Color(0.32, 0.29, 0.25) if light else Color(0.26, 0.27, 0.27), vein * 0.6)
+	var dirt := smoothstep(0.42, 0.75, _n("large", x, y))
+	color = color.lerp(Color(0.17, 0.15, 0.12), dirt * 0.45)
+	color = color.lerp(Color(0.12, 0.11, 0.1), 1.0 - face)
+	var metal := 0.0
+	if corner < 26.0:
+		color = Color(0.62, 0.45, 0.2) * (0.7 + _n("fine", x, y) * 0.4)
+		metal = 1.0
+	_put(x, y, color, face * 0.5 + _rand(cx, cy + 9) * 0.06, 0.5 + face * 0.5,
+			0.2 + dirt * 0.45 + _n("fine", x, y) * 0.12 + (1.0 - face) * 0.3, metal)
+
+
+## Painted machine steel: chipped green-black enamel over rust and bare metal.
+func _iron(x: int, y: int) -> void:
+	var fine := _n("fine", x, y)
+	var wear := _n("medium", x, y) * 0.6 + _n("large", x, y) * 0.3 + fine * 0.22
+	var chip := smoothstep(0.73, 0.77, wear)
+	var bare := smoothstep(0.78, 0.84, wear)
+	var paint := Color(0.105, 0.14, 0.135) * (0.8 + _n("large", x, y + 200) * 0.4)
+	var rust := Color(0.3, 0.14, 0.06) * (0.55 + fine * 0.9)
+	var color := paint.lerp(rust, chip).lerp(Color(0.38, 0.37, 0.35), bare * 0.5)
+	var streak := smoothstep(0.62, 0.9, _noises["fine"][((y >> 3) & 1023) * SIZE + x] / 255.0)
+	color = color.lerp(rust * 0.8, streak * 0.35)
+	_put(x, y, color, 0.6 - chip * 0.25 + fine * 0.08, 1.0,
+			0.42 + chip * 0.35 + fine * 0.1, 0.55 + bare * 0.4 - chip * 0.35)
+
+
+func _brass(x: int, y: int) -> void:
+	var brush := _noises["grain"][((y * 3) & 1023) * SIZE + ((x >> 5) & 1023)] / 255.0
+	var patina := smoothstep(0.5, 1.0, _n("large", x, y) * 0.6 + _n("medium", x, y) * 0.45)
+	var color := Color(0.7, 0.57, 0.33) * (0.85 + brush * 0.25)
+	color = color.lerp(Color(0.2, 0.17, 0.1), patina * 0.5)
+	_put(x, y, color, 0.5 + brush * 0.08 - patina * 0.05, 1.0,
+			0.24 + brush * 0.14 + patina * 0.32, 1.0 - patina * 0.35)
+
+
+func _snow(x: int, y: int) -> void:
+	var soft := _n("large", x, y) * 0.6 + _n("medium", x, y) * 0.3
+	var grain := _n("grain", x, y)
+	var color := Color(0.8, 0.85, 0.92) * (0.86 + soft * 0.14 + grain * 0.04)
+	_put(x, y, color, soft + grain * 0.045, 0.85 + soft * 0.15, 0.62 + grain * 0.3)
+
+
+func _rock(x: int, y: int) -> void:
+	var ridge := _n("ridge", x, y)
+	var strata := _noises["medium"][((y * 3) & 1023) * SIZE + ((x >> 1) & 1023)] / 255.0
+	var fine := _n("fine", x, y)
+	var h := (1.0 - ridge) * 0.45 + strata * 0.4 + fine * 0.15
+	_put(x, y, Color(0.2, 0.205, 0.225) * (0.45 + h * 0.95), h, 0.5 + h * 0.5, 0.85 + fine * 0.1)
+
+
+## Board-marked concrete with form ties and water runs.
+func _concrete(x: int, y: int) -> void:
+	var board := y >> 7
+	var ly := y & 127
+	var seam := smoothstep(0.0, 4.0, minf(ly, 127 - ly))
+	var fine := _n("fine", x, y)
+	var run := smoothstep(0.55, 0.9, _noises["medium"][((y >> 4) & 1023) * SIZE + ((x * 2) & 1023)] / 255.0)
+	var color := Color(0.32, 0.315, 0.3) * (0.86 + _rand(board, 5) * 0.2) * (0.8 + fine * 0.35)
+	color = color.lerp(Color(0.13, 0.12, 0.1), run * 0.5 + (1.0 - seam) * 0.45)
+	var hx := (x & 511) - 256
+	var hy := (y & 511) - 192
+	var hole := 1.0 - smoothstep(9.0, 13.0, sqrt(hx * hx + hy * hy))
+	color = color.lerp(Color(0.05, 0.05, 0.05), hole)
+	var pit := smoothstep(0.74, 0.8, _n("grain", x, y)) * 0.12
+	_put(x, y, color, 0.5 * seam + _rand(board, 9) * 0.12 + fine * 0.1 - hole * 0.6 - pit,
+			(0.6 + seam * 0.4) * (1.0 - hole * 0.7), 0.8 + fine * 0.15 - run * 0.2)
+
+
+## Fan pattern, gold on deep petrol: the first quiet trace of the city's ornament.
+func _wallpaper(x: int, y: int) -> void:
+	var row := y >> 7
+	var best := 0.0
+	for r in [row + 1, row]:
+		var cx := fposmod(x + (128 if r & 1 else 0), 256.0) - 128.0
+		var dy: float = r * 128.0 + 128.0 - y
+		var radius := sqrt(cx * cx + dy * dy)
+		if dy >= 0.0 and radius < 128.0:
+			var ring := absf(fposmod(radius, 32.0) - 16.0)
+			best = smoothstep(12.5, 14.5, ring)
+			if radius > 64.0 and radius < 112.0:
+				var ray := absf(fposmod(atan2(dy, cx) / PI * 9.0, 1.0) - 0.5)
+				best = maxf(best, smoothstep(0.43, 0.47, ray))
+			break
+	var age := _n("large", x, y)
+	var fine := _n("fine", x, y)
+	var gold := best * (0.55 + smoothstep(0.7, 0.35, _n("medium", x, y)) * 0.45)
+	var color := Color(0.045, 0.115, 0.125) * (0.75 + age * 0.5) * (0.9 + fine * 0.2)
+	color = color.lerp(Color(0.5, 0.37, 0.17), gold * 0.85)
+	color = color.lerp(Color(0.15, 0.12, 0.08), smoothstep(0.6, 0.85, age) * 0.5)
+	_put(x, y, color, gold * 0.3 + fine * 0.1, 1.0, 0.82 - gold * 0.42, gold * 0.6)

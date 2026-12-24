@@ -1,0 +1,1310 @@
+extends Node
+## Bakes world/weather_station.scn, the Kaltenhorn weather station.
+## The result is a normal scene you can open in the editor. Re-running this tool overwrites it.
+## Run: godot --headless --path . res://tools/build_station.tscn
+##
+## Layout (metres, player walks towards -Z):
+##   snow path z 72..19 > vestibule z 16..12 > hall z 12..-4 > north lock > silo centre z -20
+##   study west of the hall (secret room behind it), machine room east of the hall.
+
+const X := MeshKit.X
+const Z := MeshKit.Z
+const OUT := "res://world/weather_station.scn"
+const SILO := Vector3(0, 0, -20)
+
+var station: WeatherStation
+var kit: MeshKit
+var mats := {}
+var mains: PowerCircuit
+var battery: PowerCircuit
+var _noise := FastNoiseLite.new()
+
+
+func _ready() -> void:
+	_noise.seed = 9
+	_noise.frequency = 0.03
+	_make_materials()
+	station = WeatherStation.new()
+	station.name = "WeatherStation"
+	mains = _circuit("Mains", false)
+	battery = _circuit("Battery", true)
+	station.circuit = mains
+	kit = MeshKit.new(station, mats)
+
+	_environment()
+	_terrain()
+	_path_lanterns()
+	_shell()
+	_roofs()
+	_hall()
+	_gallery()
+	_orrery()
+	_study()
+	_secret_room()
+	_machine_room()
+	_north_lock()
+	_silo()
+	_audio()
+	kit.flush()
+
+	_own(station)
+	var packed := PackedScene.new()
+	packed.pack(station)
+	var err := ResourceSaver.save(packed, OUT, ResourceSaver.FLAG_COMPRESS)
+	print("station baked: %s, %d nodes" % [error_string(err), station.find_children("*", "", true, false).size()])
+	station.free()
+	get_tree().quit(err)
+
+
+func _own(node: Node) -> void:
+	for child in node.get_children():
+		child.owner = station
+		_own(child)
+
+
+# --- materials ----------------------------------------------------------------------------------
+
+func _make_materials() -> void:
+	for entry: Array in [["stone", 2.6], ["plaster", 3.2], ["wood", 1.5], ["floorboards", 1.7],
+			["tiles", 2.4], ["iron", 2.0], ["brass", 1.1], ["snow", 4.5], ["concrete", 3.4], ["wallpaper", 1.5]]:
+		for object_space: bool in [false, true]:
+			var m := ORMMaterial3D.new()
+			var base: String = "res://assets/textures/" + entry[0]
+			m.albedo_texture = load(base + "_albedo.png")
+			m.normal_enabled = true
+			m.normal_texture = load(base + "_normal.png")
+			m.orm_texture = load(base + "_orm.png")
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = not object_space
+			m.uv1_triplanar_sharpness = 8.0
+			m.uv1_scale = Vector3.ONE / float(entry[1])
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			_store(entry[0] + ("_obj" if object_space else ""), m)
+	var mountain := ShaderMaterial.new()
+	mountain.shader = load("res://assets/shaders/mountain.gdshader")
+	for key: String in ["snow", "rock"]:
+		mountain.set_shader_parameter(key + "_albedo", load("res://assets/textures/%s_albedo.png" % key))
+		mountain.set_shader_parameter(key + "_normal", load("res://assets/textures/%s_normal.png" % key))
+	_store("mountain", mountain)
+	_plain("paper", Color(0.72, 0.65, 0.5), 0.9)
+	_plain("black", Color(0.012, 0.013, 0.015), 0.35)
+	_plain("leather", Color(0.11, 0.045, 0.025), 0.5)
+	_plain("cloth_red", Color(0.16, 0.022, 0.025), 0.95)
+	_plain("cloth_gold", Color(0.36, 0.24, 0.09), 0.9)
+	_plain("book_a", Color(0.13, 0.03, 0.03), 0.65)
+	_plain("book_b", Color(0.03, 0.07, 0.06), 0.65)
+	_plain("book_c", Color(0.14, 0.09, 0.035), 0.65)
+	_plain("book_d", Color(0.035, 0.045, 0.09), 0.65)
+	_plain("dial", Color(0.75, 0.7, 0.58), 0.4)
+	_plain("hull", Color(0.33, 0.35, 0.34), 0.34, 0.85)
+	var glass := _plain("glass", Color(0.45, 0.6, 0.72, 0.16), 0.08)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_store("glass", glass)
+	for lamp: Array in [["bulb_warm", Color(1.0, 0.62, 0.28)], ["bulb_red", Color(1.0, 0.08, 0.03)],
+			["bulb_white", Color(0.75, 0.88, 1.0)], ["glow_amber", Color(1.0, 0.5, 0.15)]]:
+		var m := _plain(lamp[0], lamp[1], 0.4)
+		m.emission_enabled = true
+		m.emission = lamp[1]
+		m.emission_energy_multiplier = 5.0
+		_store(lamp[0], m)
+
+
+func _plain(key: String, color: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = roughness
+	m.metallic = metallic
+	return _store(key, m)
+
+
+func _store(key: String, m: Material) -> Material:
+	var path := "res://assets/materials/%s.tres" % key
+	ResourceSaver.save(m, path)
+	mats[key] = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_REPLACE)
+	return mats[key]
+
+
+# --- node helpers -------------------------------------------------------------------------------
+
+func _circuit(node_name: String, on: bool) -> PowerCircuit:
+	var c := PowerCircuit.new()
+	c.name = node_name
+	c.energized = on
+	station.add_child(c)
+	return c
+
+
+func _add(node: Node3D, node_name: String, xf := Transform3D.IDENTITY, parent: Node = null) -> Node3D:
+	node.name = node_name
+	node.transform = xf
+	(parent if parent else station).add_child(node, true)
+	return node
+
+
+func _shape(body: Node3D, size: Vector3, offset := Vector3.ZERO) -> void:
+	var node := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	node.shape = shape
+	node.position = offset
+	body.add_child(node, true)
+
+
+func _usable(parent: Node, prompt: String, hold := 0.0) -> Interactable:
+	var i := Interactable.new()
+	i.name = "Interactable"
+	i.prompt = prompt
+	i.hold_time = hold
+	parent.add_child(i)
+	return i
+
+
+func _lamp(pos: Vector3, circuit: PowerCircuit, energy: float, reach: float, color: Color, delay := 0.0,
+		shadows := false, bulb := "bulb_warm", radius := 0.06, unstable := false) -> PoweredLight:
+	var lamp := _add(PoweredLight.new(), "Lamp", MeshKit.at(pos)) as PoweredLight
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.omni_range = reach
+	light.omni_attenuation = 1.2
+	light.light_size = 0.05
+	light.shadow_enabled = shadows
+	light.shadow_bias = 0.06
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 45.0
+	light.distance_fade_shadow = 30.0
+	_add(light, "Light", Transform3D.IDENTITY, lamp)
+	var mesh := SphereMesh.new()
+	mesh.radius = radius
+	mesh.height = radius * 2.0
+	mesh.radial_segments = 16
+	mesh.rings = 8
+	var bulb_node := MeshInstance3D.new()
+	bulb_node.mesh = mesh
+	bulb_node.set_surface_override_material(0, mats[bulb])
+	bulb_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add(bulb_node, "Bulb", Transform3D.IDENTITY, lamp)
+	lamp.circuit = circuit
+	lamp.light = light
+	lamp.bulb = bulb_node
+	lamp.energy = energy
+	lamp.delay = delay
+	lamp.unstable = unstable
+	return lamp
+
+
+## Brass wall sconce; `out` points away from the wall.
+func _sconce(pos: Vector3, out: Vector3, delay: float, shadows := false, unstable := false) -> void:
+	var basis := Basis.looking_at(-out, Vector3.UP)
+	kit.box("brass", Transform3D(basis, pos + out * 0.02), Vector3(0.16, 0.42, 0.04), 0.015)
+	kit.tube("brass", [pos + out * 0.03, pos + out * 0.16 + Vector3.DOWN * 0.06, pos + out * 0.2 + Vector3.UP * 0.04], 0.014, 8)
+	kit.lathe("brass", MeshKit.at(pos + out * 0.2), [Vector2(0.02, 0.0), Vector2(0.09, 0.05), Vector2(0.1, 0.09)], 16)
+	_lamp(pos + out * 0.2 + Vector3.UP * 0.12, mains, 1.7, 8.5, Color(1.0, 0.7, 0.42), delay, shadows, "bulb_warm", 0.06, unstable)
+
+
+## Hanging lamp with an enamel shade.
+func _pendant(pos: Vector3, ceiling: float, circuit: PowerCircuit, energy: float, reach: float, delay := 0.0,
+		color := Color(1.0, 0.74, 0.46), size := 1.0) -> void:
+	kit.tube("black", [Vector3(pos.x, ceiling, pos.z), pos + Vector3.UP * 0.12 * size], 0.012, 6)
+	kit.lathe("iron", MeshKit.at(pos), [Vector2(0.0, 0.16 * size), Vector2(0.06 * size, 0.14 * size),
+			Vector2(0.28 * size, 0.0), Vector2(0.29 * size, -0.02 * size)], 24)
+	kit.lathe("dial", MeshKit.at(pos), [Vector2(0.05 * size, 0.12 * size), Vector2(0.27 * size, -0.01 * size)], 24, true)
+	_lamp(pos + Vector3.DOWN * 0.06, circuit, energy, reach, color, delay, true, "bulb_warm", 0.055 * size)
+
+
+func _door(node_name: String, xf: Transform3D, size: Vector2, mat := "wood") -> HingedDoor:
+	var door := _add(HingedDoor.new(), node_name, xf) as HingedDoor
+	var leaf := _add(AnimatableBody3D.new(), "Leaf", Transform3D.IDENTITY, door) as AnimatableBody3D
+	leaf.set_meta("surface", "wood")
+	_shape(leaf, Vector3(size.x, size.y, 0.07), Vector3(size.x * 0.5, size.y * 0.5, 0))
+	var k := kit.part(leaf)
+	k.box(mat, MeshKit.at(Vector3(size.x * 0.5, size.y * 0.5, 0)), Vector3(size.x - 0.012, size.y - 0.015, 0.05), 0.008)
+	for side: float in [-1.0, 1.0]:
+		for panel: Vector2 in [Vector2(0.24, 0.32), Vector2(0.68, 0.46)]:
+			for edge: Array in [[Vector3(0, 1, 0), 0], [Vector3(0, -1, 0), 0], [Vector3(1, 0, 0), 1], [Vector3(-1, 0, 0), 1]]:
+				var half := Vector2(size.x * 0.34, size.y * panel.y * 0.46)
+				var p: Vector3 = Vector3(size.x * 0.5, size.y * panel.x, side * 0.03) + edge[0] * Vector3(half.x, half.y, 0)
+				k.box(mat, MeshKit.at(p), Vector3(half.x * 2 + 0.05, 0.05, 0.03) if edge[1] == 0
+						else Vector3(0.05, half.y * 2 + 0.05, 0.03), 0.012)
+		k.box("brass", MeshKit.at(Vector3(size.x - 0.1, 1.02, side * 0.03)), Vector3(0.06, 0.24, 0.015), 0.006)
+		k.tube("brass", [Vector3(size.x - 0.1, 1.05, side * 0.03), Vector3(size.x - 0.1, 1.05, side * 0.08),
+				Vector3(size.x - 0.23, 1.05, side * 0.08)], 0.012, 8)
+	k.flush()
+	door.leaf = leaf
+	door.interactable = _usable(leaf, "Tür öffnen")
+	return door
+
+
+func _paper(pos: Vector3, yaw: float, document: String) -> void:
+	var node := _add(DocumentPickup.new(), "Document", MeshKit.at(pos, Vector3(0, yaw, 0))) as DocumentPickup
+	var body := _add(StaticBody3D.new(), "Body", Transform3D.IDENTITY, node) as StaticBody3D
+	body.collision_layer = 8
+	_shape(body, Vector3(0.3, 0.06, 0.36), Vector3(0, 0.02, 0))
+	var k := kit.part(node)
+	k.box("paper", MeshKit.at(Vector3(0, 0.004, 0)), Vector3(0.21, 0.004, 0.297))
+	k.box("paper", MeshKit.at(Vector3(0.015, 0.009, -0.01), Vector3(0, 7, 0)), Vector3(0.21, 0.004, 0.297))
+	for line in 9:
+		k.box("black", MeshKit.at(Vector3(0.012, 0.0115, -0.115 + line * 0.024), Vector3(0, 7, 0)),
+				Vector3(0.16 if line % 4 != 3 else 0.09, 0.0005, 0.004))
+	k.flush()
+	node.interactable = _usable(body, "Lesen")
+	node.document = load("res://data/documents/%s.tres" % document)
+
+
+func _recorder(pos: Vector3, yaw: float, log_name: String) -> void:
+	var node := _add(AudioLogPlayer.new(), "Recorder", MeshKit.at(pos, Vector3(0, yaw, 0))) as AudioLogPlayer
+	var body := _add(StaticBody3D.new(), "Body", Transform3D.IDENTITY, node) as StaticBody3D
+	body.collision_layer = 8
+	_shape(body, Vector3(0.46, 0.28, 0.34), Vector3(0, 0.14, 0))
+	var k := kit.part(node)
+	k.box("wood", MeshKit.at(Vector3(0, 0.08, 0)), Vector3(0.44, 0.16, 0.32), 0.015)
+	k.box("brass", MeshKit.at(Vector3(0, 0.163, 0)), Vector3(0.4, 0.008, 0.28), 0.003)
+	for i in 5:
+		k.box("black", MeshKit.at(Vector3(-0.08 + i * 0.04, 0.08, 0.162)), Vector3(0.018, 0.09, 0.006))
+	k.sphere("glow_amber", Vector3(0.16, 0.1, 0.163), 0.011, 8)
+	k.flush()
+	var reels: Array[Node3D] = []
+	for x: float in [-0.1, 0.1]:
+		var reel := _add(Node3D.new(), "Reel", MeshKit.at(Vector3(x, 0.18, -0.02)), node)
+		var r := kit.part(reel)
+		r.cylinder("black", MeshKit.at(Vector3.ZERO), 0.055, 0.02, 20)
+		r.torus("brass", MeshKit.at(Vector3(0, 0.012, 0)), 0.085, 0.006, 24, 6)
+		for s in 3:
+			r.box("brass", MeshKit.at(Vector3(0, 0.012, 0), Vector3(0, s * 60, 0)), Vector3(0.17, 0.006, 0.012))
+		r.flush()
+		reels.append(reel)
+	var out := AudioStreamPlayer3D.new()
+	out.unit_size = 3.0
+	out.volume_db = -14.0
+	out.bus = &"SFX"
+	out.area_mask = 16
+	_add(out, "Speaker", MeshKit.at(Vector3(0, 0.1, 0)), node)
+	node.reels = reels
+	node.speaker_out = out
+	node.interactable = _usable(body, "Abspielen")
+	node.log_data = load("res://data/audio_logs/%s.tres" % log_name)
+
+
+func _prop(node_name: String, xf: Transform3D, mass: float, surface: String, sound: String, prompt: String) -> Carryable:
+	var body := _add(Carryable.new(), node_name, xf) as Carryable
+	body.collision_layer = 4
+	body.collision_mask = 1 | 2 | 4
+	body.mass = mass
+	body.impact_sound = sound
+	body.set_meta("surface", surface)
+	body.interactable = _usable(body, prompt)
+	return body
+
+
+func _crate(pos: Vector3, size: float, yaw := 0.0) -> void:
+	var body := _prop("Crate", MeshKit.at(pos + Vector3.UP * size * 0.5, Vector3(0, yaw, 0)), 45.0 * pow(size, 3) + 4.0,
+			"wood", "impact_wood", "Kiste anheben")
+	_shape(body, Vector3.ONE * size)
+	var k := kit.part(body)
+	k.box("floorboards", MeshKit.at(Vector3.ZERO), Vector3.ONE * (size - 0.05), 0.0)
+	var h := size * 0.5 - 0.02
+	for a: float in [-h, h]:
+		for b: float in [-h, h]:
+			k.box("wood", MeshKit.at(Vector3(a, b, 0)), Vector3(0.055, 0.055, size), 0.008)
+			k.box("wood", MeshKit.at(Vector3(a, 0, b)), Vector3(0.055, size, 0.055), 0.008)
+			k.box("wood", MeshKit.at(Vector3(0, a, b)), Vector3(size, 0.055, 0.055), 0.008)
+	k.flush()
+
+
+func _canister(pos: Vector3) -> void:
+	var body := _prop("Canister", MeshKit.at(pos + Vector3.UP * 0.21), 7.0, "metal", "impact_metal", "Kanister anheben")
+	var node := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = 0.14
+	shape.height = 0.42
+	node.shape = shape
+	body.add_child(node)
+	var k := kit.part(body)
+	k.cylinder("iron", MeshKit.at(Vector3.ZERO), 0.14, 0.42, 20, 0.025)
+	for y: float in [-0.12, 0.12]:
+		k.torus("brass", MeshKit.at(Vector3(0, y, 0)), 0.14, 0.009, 24, 6)
+	k.cylinder("brass", MeshKit.at(Vector3(0, 0.225, 0)), 0.035, 0.04, 12, 0.005)
+	k.flush()
+
+
+func _zone(node_name: String, center: Vector3, size: Vector3, bus: StringName, amount := 0.5) -> RoomZone:
+	var zone := _add(RoomZone.new(), node_name, MeshKit.at(center)) as RoomZone
+	zone.collision_layer = 16
+	zone.collision_mask = 2
+	zone.reverb_bus_enabled = true
+	zone.reverb_bus_name = bus
+	zone.reverb_bus_amount = amount
+	zone.reverb_bus_uniformity = 0.5
+	_shape(zone, size)
+	return zone
+
+
+func _probe(center: Vector3, size: Vector3, ambient := Color(0.12, 0.16, 0.23)) -> void:
+	var probe := ReflectionProbe.new()
+	probe.size = size
+	probe.interior = true
+	probe.box_projection = true
+	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	probe.ambient_color = ambient
+	probe.ambient_color_energy = 9.0
+	probe.max_distance = 40.0
+	_add(probe, "Probe", MeshKit.at(center))
+	station.probes.append(probe)
+
+
+# --- exterior -----------------------------------------------------------------------------------
+
+func _environment() -> void:
+	var sky_noise := FastNoiseLite.new()
+	sky_noise.frequency = 0.012
+	sky_noise.fractal_octaves = 5
+	var clouds := NoiseTexture2D.new()
+	clouds.seamless = true
+	clouds.noise = sky_noise
+	var sky_material := ShaderMaterial.new()
+	sky_material.shader = load("res://assets/shaders/night_sky.gdshader")
+	sky_material.set_shader_parameter("cloud_noise", clouds)
+	var sky := Sky.new()
+	sky.sky_material = sky_material
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
+	var e := Environment.new()
+	e.background_mode = Environment.BG_SKY
+	e.sky = sky
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	e.ambient_light_energy = 0.9
+	e.tonemap_mode = Environment.TONE_MAPPER_AGX
+	e.tonemap_exposure = 1.25
+	e.ssao_enabled = true
+	e.ssao_radius = 1.4
+	e.ssao_intensity = 2.4
+	e.ssil_enabled = true
+	e.ssil_intensity = 1.1
+	e.ssr_enabled = true
+	e.ssr_max_steps = 48
+	e.glow_enabled = true
+	e.glow_intensity = 0.55
+	e.glow_bloom = 0.04
+	e.glow_hdr_threshold = 1.1
+	e.fog_enabled = true
+	e.fog_light_color = Color(0.09, 0.12, 0.19)
+	e.fog_density = 0.0045
+	e.fog_sky_affect = 0.15
+	e.volumetric_fog_enabled = true
+	e.volumetric_fog_density = 0.014
+	e.volumetric_fog_albedo = Color(0.85, 0.9, 1.0)
+	e.volumetric_fog_length = 70.0
+	e.volumetric_fog_anisotropy = 0.45
+	e.volumetric_fog_ambient_inject = 0.0
+	e.volumetric_fog_sky_affect = 0.0
+	e.adjustment_enabled = true
+	e.adjustment_contrast = 1.06
+	e.adjustment_saturation = 1.08
+	var world := WorldEnvironment.new()
+	world.environment = e
+	world.name = "Environment"
+	station.add_child(world)
+
+	var moon := DirectionalLight3D.new()
+	moon.light_color = Color(0.62, 0.75, 1.0)
+	moon.light_energy = 0.85
+	moon.light_angular_distance = 0.5
+	moon.light_volumetric_fog_energy = 4.5
+	moon.shadow_enabled = true
+	moon.directional_shadow_max_distance = 110.0
+	moon.shadow_normal_bias = 1.2
+	_add(moon, "Moon", Transform3D(Basis.looking_at(Vector3(-0.32, -0.62, -0.78)), Vector3(0, 40, 0)))
+
+	var snow := GPUParticles3D.new()
+	snow.amount = 9000
+	snow.lifetime = 7.0
+	snow.preprocess = 7.0
+	snow.visibility_aabb = AABB(Vector3(-22, -20, -22), Vector3(44, 30, 44))
+	var process := ParticleProcessMaterial.new()
+	process.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	process.emission_box_extents = Vector3(18, 1.5, 18)
+	process.direction = Vector3(0.6, -1, -0.25)
+	process.spread = 12.0
+	process.initial_velocity_min = 1.4
+	process.initial_velocity_max = 2.6
+	process.gravity = Vector3(0.15, -0.12, 0)
+	process.turbulence_enabled = true
+	process.turbulence_noise_strength = 0.6
+	process.turbulence_noise_scale = 3.0
+	process.scale_min = 0.5
+	process.scale_max = 1.4
+	process.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
+	snow.process_material = process
+	var flake := QuadMesh.new()
+	flake.size = Vector2(0.06, 0.06)
+	var flake_material := StandardMaterial3D.new()
+	flake_material.albedo_color = Color(0.85, 0.92, 1.0, 0.75)
+	flake_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	flake_material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	flake_material.billboard_keep_scale = true
+	flake_material.emission_enabled = true
+	flake_material.emission = Color(0.3, 0.36, 0.45)
+	var radial := GradientTexture2D.new()
+	radial.fill = GradientTexture2D.FILL_RADIAL
+	radial.fill_from = Vector2(0.5, 0.5)
+	radial.fill_to = Vector2(1.0, 0.5)
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color.WHITE)
+	ramp.set_color(1, Color(1, 1, 1, 0))
+	radial.gradient = ramp
+	flake_material.albedo_texture = radial
+	flake.material = flake_material
+	snow.draw_pass_1 = flake
+	_add(snow, "Snowfall")
+	station.snowfall = snow
+	# Roof-aware snowfall: particles vanish where this height field sees a roof above them.
+	var cover := GPUParticlesCollisionHeightField3D.new()
+	cover.size = Vector3(46, 26, 60)
+	cover.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_1024
+	_add(cover, "SnowCover", MeshKit.at(Vector3(0, 8, -6)))
+
+
+static func path_x(z: float) -> float:
+	return 7.0 * sin((z - 19.0) * 0.06) * smoothstep(19.0, 36.0, z)
+
+
+func ground(x: float, z: float) -> float:
+	var along := clampf(z, 14.0, 78.0)
+	var from_path := absf(x - path_x(along)) + maxf(z - 78.0, 0.0) + maxf(14.0 - z, 0.0)
+	var house := Vector2(maxf(absf(x - 0.5) - 17.5, 0.0), maxf(absf(z + 7.0) - 27.5, 0.0)).length()
+	var slope := lerpf(0.0, -7.0, smoothstep(20.0, 78.0, z))
+	var n := _noise.get_noise_2d(x, z)
+	var detail := _noise.get_noise_2d(x * 5.0, z * 5.0)
+	var free := minf(maxf(from_path - 1.6, 0.0), house)
+	var rough := smoothstep(0.0, 5.0, free)
+	var bank := maxf(minf(from_path - 7.0, house - 5.0), 0.0)
+	return slope - 0.2 + rough * (n * 1.3 + detail * 0.35 + 0.35) + 15.0 * (1.0 - exp(-bank / 9.0)) * (1.0 + n * 0.35) + smoothstep(8.0, 60.0, bank) * detail * 6.0
+
+
+func _terrain() -> void:
+	const HALF := 110
+	const ORIGIN_Z := 15.0
+	var count := HALF * 2 + 1
+	var heights := PackedFloat32Array()
+	heights.resize(count * count)
+	for j in count:
+		for i in count:
+			heights[j * count + i] = minf(ground(i - HALF, j - HALF + ORIGIN_Z), 42.0)
+	var in_silo := func(i: int, j: int) -> bool:
+		return Vector2(i - HALF - SILO.x, j - HALF + ORIGIN_Z - SILO.z).length() < 11.4
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for j in count:
+		for i in count:
+			var h := heights[j * count + i]
+			vertices.append(Vector3(i - HALF, h, j - HALF + ORIGIN_Z))
+			var dx := heights[j * count + mini(i + 1, count - 1)] - heights[j * count + maxi(i - 1, 0)]
+			var dz := heights[mini(j + 1, count - 1) * count + i] - heights[maxi(j - 1, 0) * count + i]
+			normals.append(Vector3(-dx, 2.0, -dz).normalized())
+			if i < count - 1 and j < count - 1 and not (in_silo.call(i, j) or in_silo.call(i + 1, j)
+					or in_silo.call(i, j + 1) or in_silo.call(i + 1, j + 1)):
+				var a := j * count + i
+				indices.append_array([a, a + 1, a + count, a + 1, a + count + 1, a + count])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	# ImporterMesh gives access to Godot's meshoptimizer-based LOD chain.
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	importer.generate_lods(60.0, 60.0, [])
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = importer.get_mesh()
+	mesh.set_surface_override_material(0, mats["mountain"])
+	_add(mesh, "Terrain")
+
+	for j in count:
+		for i in count:
+			if Vector2(i - HALF - SILO.x, j - HALF + ORIGIN_Z - SILO.z).length() < 12.0:
+				heights[j * count + i] = NAN  # Jolt treats NaN samples as holes.
+	var shape := HeightMapShape3D.new()
+	shape.map_width = count
+	shape.map_depth = count
+	shape.map_data = heights
+	kit.solid_shape("snow", MeshKit.at(Vector3(0, 0, ORIGIN_Z)), shape)
+
+	kit.chunk = "mountains"
+	for ring: Array in [[240.0, 60.0, 5], [420.0, 130.0, 21]]:
+		for s in 90:
+			var p: Array[Vector3] = []
+			for k in 2:
+				var a := TAU * (s + k) / 90.0
+				var n := absf(_noise.get_noise_2d(cos(a) * 60.0 + ring[2] * 9.0, sin(a) * 60.0))
+				var d := Vector3(sin(a), 0, cos(a))
+				p.append(d * ring[0] + Vector3.DOWN * 40.0)
+				p.append(d * (ring[0] + 50.0) + Vector3.UP * (ring[1] * (0.35 + n * 1.5)))
+			var normal := (Vector3.UP * 0.7 - p[0].normalized()).normalized()
+			kit.quad("mountain", p[0], p[2], p[3], p[1], normal)
+
+	station.spawn = _add(Marker3D.new(), "Spawn", Transform3D(
+			Basis.looking_at(Vector3(path_x(62.0) - path_x(72.0), 0, -10)),
+			Vector3(path_x(72.0), ground(path_x(72.0), 72.0) + 0.1, 72.0))) as Marker3D
+
+
+func _path_lanterns() -> void:
+	kit.chunk = "path"
+	var side := 1.0
+	for z: float in [64.0, 53.0, 43.0, 33.0, 24.5]:
+		side = -side
+		var x := path_x(z) + side * 1.9
+		var base := Vector3(x, ground(x, z) - 0.2, z)
+		kit.box("wood", MeshKit.at(base + Vector3.UP * 1.2, Vector3(0, 12 * side, 2 * side)), Vector3(0.11, 2.4, 0.11), 0.015)
+		var arm := base + Vector3(-side * 0.35, 2.2, 0)
+		kit.tube("iron", [base + Vector3.UP * 2.25, arm + Vector3.UP * 0.05], 0.018, 8)
+		kit.lathe("iron", MeshKit.at(arm + Vector3.DOWN * 0.1), [Vector2(0.02, 0.12), Vector2(0.11, 0.03), Vector2(0.115, 0.01)], 8)
+		kit.cylinder("iron", MeshKit.at(arm + Vector3.DOWN * 0.36), 0.09, 0.03, 8, 0.008)
+		for k in 4:
+			var o := Vector3(0.075, 0, 0).rotated(Vector3.UP, k * PI * 0.5 + 0.4)
+			kit.tube("iron", [arm + o + Vector3.DOWN * 0.1, arm + o + Vector3.DOWN * 0.35], 0.006, 5)
+		kit.solid("wood", MeshKit.at(base + Vector3.UP * 1.2), Vector3(0.14, 2.4, 0.14))
+		_lamp(arm + Vector3.DOWN * 0.23, battery, 1.5, 9.0, Color(1.0, 0.6, 0.28), 0.0, z < 60.0, "bulb_warm", 0.05)
+	# A snapped telegraph line that once ran down to the valley.
+	for post: Array in [[Vector3(-9, 0, 50), 4.0, 5.2], [Vector3(-11, 0, 36), -9.0, 5.4], [Vector3(-12, 0, 24), 24.0, 3.1]]:
+		var p: Vector3 = post[0]
+		p.y = ground(p.x, p.z) - 0.4
+		var xf := MeshKit.at(p, Vector3(0, 20, post[1]))
+		kit.box("wood", xf * MeshKit.at(Vector3(0, post[2] * 0.5, 0)), Vector3(0.18, post[2], 0.18), 0.02)
+		if post[2] > 4.0:
+			kit.box("wood", xf * MeshKit.at(Vector3(0, post[2] - 0.5, 0)), Vector3(1.6, 0.1, 0.1), 0.01)
+		kit.solid("wood", xf * MeshKit.at(Vector3(0, 1.5, 0)), Vector3(0.2, 3, 0.2))
+
+
+# --- building shell -----------------------------------------------------------------------------
+
+func _shell() -> void:
+	kit.chunk = "shell"
+	var front := Rect2(-0.65, 0, 1.3, 2.35)
+	kit.wall(X, 16.75, -3, 3, -0.6, 3.9, "plaster", "stone", [front])
+	kit.casing("stone", X, 16.75, front, 0.8, 0.24)
+	kit.wall(Z, -2.75, 12.5, 16.5, -0.6, 3.9, "stone", "plaster")
+	kit.wall(Z, 2.75, 12.5, 16.5, -0.6, 3.9, "plaster", "stone")
+
+	var arch := Rect2(-1.2, 0, 2.4, 2.7)
+	var windows: Array[Rect2] = [Rect2(-6.4, 1.3, 1.7, 5.0), Rect2(4.0, 1.3, 1.7, 5.0)]
+	var south: Array[Rect2] = [arch, windows[0], windows[1], Rect2(-0.85, 4.8, 1.7, 1.7)]
+	kit.wall(X, 12.25, -8.5, 8.5, -0.6, 8.3, "plaster", "stone", south)
+	kit.casing("wood", X, 12.25, arch, 0.64, 0.16)
+	for w in windows:
+		kit.window(X, 12.25, w, 3, 7)
+	kit.window(X, 12.25, south[3], 3, 3)
+
+	var lock := Rect2(-1.5, 0, 3.0, 3.0)
+	kit.wall(X, -4.25, -8.5, 8.5, -0.6, 8.3, "stone", "plaster", [lock])
+
+	# Hall west wall: study side is papered, the rest is outside stone.
+	var study_door := Rect2(5.4, 0, 1.2, 2.25)
+	kit.wall(Z, -8.25, -4.0, 1.75, -0.6, 3.9, "stone", "plaster")
+	kit.wall(Z, -8.25, 1.75, 10.25, -0.6, 3.9, "wallpaper", "plaster", [study_door])
+	kit.wall(Z, -8.25, 10.25, 12.0, -0.6, 3.9, "stone", "plaster")
+	kit.wall(Z, -8.25, -4.0, 12.0, 3.9, 8.3, "stone", "plaster", [Rect2(0.4, 4.9, 1.2, 2.2), Rect2(6.4, 4.9, 1.2, 2.2)])
+	kit.window(Z, -8.25, Rect2(0.4, 4.9, 1.2, 2.2), 2, 4)
+	kit.window(Z, -8.25, Rect2(6.4, 4.9, 1.2, 2.2), 2, 4)
+	kit.casing("wood", Z, -8.25, study_door)
+	# Hall east wall: machine room behind it.
+	var machine_door := Rect2(2.4, 0, 1.2, 2.25)
+	var crawl := Rect2(-2.1, 0, 1.2, 1.15)
+	kit.wall(Z, 8.25, -4.0, 12.0, -0.6, 4.5, "plaster", "concrete", [machine_door, crawl])
+	kit.wall(Z, 8.25, -4.0, 12.0, 4.5, 8.3, "plaster", "stone")
+	kit.casing("wood", Z, 8.25, machine_door)
+	kit.casing("iron", Z, 8.25, crawl, 0.6, 0.12)
+
+	# Study and secret room.
+	var study_windows: Array[Rect2] = [Rect2(3.6, 1.0, 1.1, 1.9), Rect2(7.3, 1.0, 1.1, 1.9)]
+	kit.wall(Z, -15.25, 2.0, 10.0, -0.6, 3.9, "stone", "wallpaper", study_windows)
+	for w in study_windows:
+		kit.window(Z, -15.25, w, 2, 4)
+	kit.wall(X, 10.25, -15.5, -8.5, -0.6, 3.9, "wallpaper", "stone")
+	kit.wall(X, 1.75, -15.5, -8.5, -0.6, 3.9, "concrete", "wallpaper", [Rect2(-13.6, 0, 1.2, 2.2)])
+	kit.wall(Z, -15.25, -1.5, 1.5, -0.6, 2.9, "stone", "concrete")
+	kit.wall(Z, -10.75, -1.5, 1.5, -0.6, 2.9, "concrete", "stone")
+	kit.wall(X, -1.75, -15.5, -10.5, -0.6, 2.9, "stone", "concrete")
+
+	# Machine room.
+	kit.wall(Z, 16.25, -3.0, 7.0, -0.6, 4.5, "concrete", "stone")
+	kit.wall(X, 7.25, 8.5, 16.5, -0.6, 4.5, "concrete", "stone")
+	kit.wall(X, -3.25, 8.5, 16.5, -0.6, 4.5, "stone", "concrete")
+
+	# Floors: Rect2(x, z, w, d), material, surface.
+	for f: Array in [[Rect2(-2.75, 12.25, 5.5, 4.5), "tiles", "stone"], [Rect2(-8.25, -4.25, 16.5, 16.5), "tiles", "stone"],
+			[Rect2(-15.25, 1.75, 7, 8.5), "floorboards", "wood"], [Rect2(-15.25, -1.75, 4.5, 3.5), "concrete", "stone"],
+			[Rect2(8.25, -3.25, 8, 10.5), "concrete", "stone"], [Rect2(-2.25, -9.1, 4.5, 4.85), "iron", "metal"]]:
+		var r: Rect2 = f[0]
+		var c := r.get_center()
+		kit.block(f[1], MeshKit.at(Vector3(c.x, -0.15, c.y)), Vector3(r.size.x, 0.3, r.size.y), f[2])
+	# Ceilings.
+	for f: Array in [[Rect2(-2.75, 12.4, 5.5, 4.35), 3.4, "plaster"], [Rect2(-8.25, -4.25, 16.5, 16.5), 8.0, "wood"],
+			[Rect2(-15.25, 1.75, 7, 8.5), 3.6, "plaster"], [Rect2(-15.25, -1.75, 4.5, 3.5), 2.6, "concrete"],
+			[Rect2(8.25, -3.25, 8, 10.5), 4.2, "concrete"]]:
+		var r: Rect2 = f[0]
+		var c := r.get_center()
+		kit.block(f[2], MeshKit.at(Vector3(c.x, f[1] + 0.15, c.y)), Vector3(r.size.x, 0.3, r.size.y))
+
+	# Stone corner quoins and a plinth give the outside its weight.
+	for corner: Vector3 in [Vector3(-8.5, 0, 12.5), Vector3(8.5, 0, 12.5), Vector3(-8.5, 0, -4.5), Vector3(8.5, 0, -4.5)]:
+		for i in 14:
+			var wide := i % 2 == 0
+			kit.box("stone", MeshKit.at(corner + Vector3(0, -0.1 + i * 0.6, 0)),
+					Vector3(0.95 if wide else 0.62, 0.56, 0.62 if wide else 0.95), 0.035)
+	# Entrance steps, canopy and the first sign of the city: a brass fan over the door.
+	kit.block("stone", MeshKit.at(Vector3(0, -0.15, 17.7)), Vector3(3.4, 0.3, 1.6), "stone", 0.03)
+	kit.block("stone", MeshKit.at(Vector3(0, -0.28, 18.7)), Vector3(4.2, 0.3, 1.2), "stone", 0.03)
+	kit.box("stone", MeshKit.at(Vector3(0, 2.86, 17.3)), Vector3(2.6, 0.16, 0.9), 0.03)
+	for i in 9:
+		var a := deg_to_rad(-80.0 + i * 20.0)
+		kit.box("brass", Transform3D(Basis(Vector3.BACK, -a), Vector3(sin(a) * 0.36, 3.06 + cos(a) * 0.36, 17.04)),
+				Vector3(0.05, 0.46, 0.04), 0.012)
+	kit.torus("brass", MeshKit.at(Vector3(0, 3.06, 17.03), Vector3(90, 0, 0)), 0.12, 0.03, 24, 8)
+	_door("FrontDoor", MeshKit.at(Vector3(-0.63, 0.01, 16.75)), Vector2(1.26, 2.32))
+	_lamp(Vector3(0, 2.68, 17.5), battery, 1.3, 8.0, Color(1.0, 0.62, 0.3), 0.0, true, "bulb_warm", 0.05)
+
+
+func _roofs() -> void:
+	kit.chunk = "roofs"
+	_gable(Vector2(-9.1, 9.1), Vector2(-5.0, 13.1), 8.3, 4.2)
+	_gable(Vector2(-3.4, 3.4), Vector2(12.5, 17.4), 3.9, 1.7)
+	# Wings: flat roofs under a thick snow load.
+	for r: Array in [[Rect2(-15.8, 1.3, 7.3, 9.4), 3.9], [Rect2(-15.8, -2.2, 5.5, 3.6), 2.9], [Rect2(8.5, -3.8, 8.3, 11.5), 4.5],
+			[Rect2(-2.9, -8.4, 5.8, 3.9), 3.9]]:
+		var c: Vector2 = r[0].get_center()
+		kit.box("stone", MeshKit.at(Vector3(c.x, r[1] + 0.12, c.y)), Vector3(r[0].size.x, 0.24, r[0].size.y), 0.03)
+		kit.box("snow", MeshKit.at(Vector3(c.x, r[1] + 0.42, c.y)), Vector3(r[0].size.x - 0.1, 0.4, r[0].size.y - 0.1), 0.16)
+	# Radio mast with anemometer and a red beacon: the landmark for the walk up.
+	var foot := Vector3(-5.5, 9.6, 3.0)
+	for k in 3:
+		var a := TAU * k / 3.0
+		kit.tube("iron", [foot + Vector3(sin(a), 0, cos(a)) * 0.6, foot + Vector3(sin(a) * 0.12, 9.0, cos(a) * 0.12)], 0.035, 6)
+	for y in 8:
+		kit.torus("iron", MeshKit.at(foot + Vector3.UP * (0.8 + y)), lerpf(0.56, 0.16, y / 8.0), 0.016, 12, 5)
+	_lamp(foot + Vector3.UP * 9.2, battery, 3.0, 14.0, Color(1.0, 0.1, 0.05), 0.0, false, "bulb_red", 0.13)
+	var vane := _add(PoweredSpinner.new(), "Anemometer", MeshKit.at(foot + Vector3.UP * 8.4)) as PoweredSpinner
+	vane.circuit = battery
+	vane.degrees_per_second = 260.0
+	var v := kit.part(vane)
+	for k in 3:
+		var a := TAU * k / 3.0
+		var tip := Vector3(sin(a), 0, cos(a)) * 0.7
+		v.tube("iron", [Vector3.ZERO, tip], 0.014, 5)
+		v.sphere("iron", tip, 0.1, 10)
+	v.flush()
+	for chimney: Vector3 in [Vector3(12.5, 5.6, 5.5), Vector3(14.5, 5.2, 5.5)]:
+		kit.cylinder("iron", MeshKit.at(chimney), 0.28, 2.4, 16, 0.03)
+		kit.cylinder("snow", MeshKit.at(chimney + Vector3.UP * 1.24), 0.29, 0.14, 16, 0.06)
+
+
+func _gable(xs: Vector2, zs: Vector2, eave: float, rise: float) -> void:
+	var mid := (xs.x + xs.y) * 0.5
+	var half := (xs.y - xs.x) * 0.5
+	var length := zs.y - zs.x
+	var angle := atan2(rise, half)
+	var slope := sqrt(rise * rise + half * half)
+	for side: float in [-1.0, 1.0]:
+		var center := Vector3(mid + side * half * 0.5, eave + rise * 0.5, (zs.x + zs.y) * 0.5)
+		var basis := Basis(Vector3.BACK, -side * angle)
+		kit.box("wood", Transform3D(basis, center), Vector3(slope + 0.1, 0.16, length), 0.02)
+		kit.box("snow", Transform3D(basis, center + basis.y * 0.24), Vector3(slope + 0.05, 0.36, length - 0.1), 0.14)
+	for z: float in [zs.x + 0.6, zs.y - 0.6]:
+		var normal := Vector3(0, 0, signf(z - (zs.x + zs.y) * 0.5))
+		kit.triangle("stone", Vector3(xs.x + 0.6, eave, z), Vector3(xs.y - 0.6, eave, z), Vector3(mid, eave + rise - 0.25, z),
+				normal, normal, normal)
+
+
+# --- interiors ----------------------------------------------------------------------------------
+
+func _hall() -> void:
+	kit.chunk = "hall"
+	kit.panelling(Z, -8.0, 1.0, -4.0, 12.0, [Vector2(5.2, 6.8)])
+	kit.panelling(Z, 8.0, -1.0, -4.0, 4.3, [Vector2(2.2, 3.8), Vector2(-2.3, -0.7)])
+	kit.panelling(X, 12.0, -1.0, -8.0, 8.0, [Vector2(-1.4, 1.4)])
+	kit.panelling(X, -4.0, 1.0, -8.0, 8.0, [Vector2(-2.9, 2.9)])
+	kit.panelling(Z, -2.5, 1.0, 12.5, 16.5)
+	kit.panelling(Z, 2.5, -1.0, 12.5, 16.5)
+	for z: float in [-4.0, 12.0]:
+		kit.cornice(X, z, 1.0 if z < 0.0 else -1.0, -8.0, 8.0, 8.0)
+	for x: float in [-8.0, 8.0]:
+		kit.cornice(Z, x, 1.0 if x < 0.0 else -1.0, -4.0, 12.0, 8.0)
+	for z: float in [-1.4, 1.4, 4.2, 7.0, 9.8]:
+		kit.box("wood", MeshKit.at(Vector3(0, 7.82, z)), Vector3(16, 0.36, 0.3), 0.03)
+	for x: float in [-3.0, 3.0]:
+		kit.box("wood", MeshKit.at(Vector3(x, 7.72, 4)), Vector3(0.24, 0.22, 16), 0.03)
+
+	_pendant(Vector3(0, 6.3, 4), 7.6, mains, 5.0, 14.0, 1.3, Color(1.0, 0.76, 0.5), 2.2)
+	_sconce(Vector3(-7.95, 2.5, 3.4), Vector3.RIGHT, 0.5, true)
+	_sconce(Vector3(-7.95, 2.5, 9.6), Vector3.RIGHT, 0.75)
+	_sconce(Vector3(-4.2, 2.5, -3.95), Vector3.BACK, 0.9)
+	_sconce(Vector3(4.2, 2.5, -3.95), Vector3.BACK, 1.0, false, true)
+	_sconce(Vector3(2.45, 2.3, 14.6), Vector3.LEFT, 0.6)
+
+	# Runner from the entrance to the machine, coat rack, bench, crates.
+	kit.box("cloth_red", MeshKit.at(Vector3(0, 0.008, 11.6)), Vector3(1.7, 0.016, 7.6), 0.006)
+	for x: float in [-0.76, 0.76]:
+		kit.box("cloth_gold", MeshKit.at(Vector3(x, 0.017, 11.6)), Vector3(0.06, 0.004, 7.5))
+	kit.box("wood", MeshKit.at(Vector3(-2.42, 1.75, 14.4)), Vector3(0.05, 0.14, 1.8), 0.015)
+	for i in 5:
+		var p := Vector3(-2.4, 1.75, 13.65 + i * 0.37)
+		kit.tube("brass", [p, p + Vector3(0.12, -0.02, 0), p + Vector3(0.15, 0.06, 0)], 0.01, 6)
+		if i in [1, 3]:
+			kit.lathe("leather", MeshKit.at(p + Vector3(0.12, -1.02, 0)), [Vector2(0.2, 0.0), Vector2(0.17, 0.5), Vector2(0.15, 0.85), Vector2(0.04, 1.02)], 10)
+	kit.block("wood", MeshKit.at(Vector3(2.15, 0.44, 14.6)), Vector3(0.45, 0.07, 1.6), "wood", 0.015)
+	for z: float in [13.95, 15.25]:
+		kit.box("wood", MeshKit.at(Vector3(2.15, 0.2, z)), Vector3(0.4, 0.4, 0.07), 0.01)
+	_paper(Vector3(2.1, 0.48, 14.4), 80, "invitation")
+	# Someone left a lantern burning beside the letter.
+	kit.cylinder("iron", MeshKit.at(Vector3(2.15, 0.5, 14.95)), 0.08, 0.04, 12, 0.01)
+	kit.cylinder("glass", MeshKit.at(Vector3(2.15, 0.62, 14.95)), 0.06, 0.2, 12)
+	kit.lathe("iron", MeshKit.at(Vector3(2.15, 0.72, 14.95)), [Vector2(0.09, 0), Vector2(0.03, 0.07), Vector2(0.0, 0.08)], 12)
+	_lamp(Vector3(2.15, 0.62, 14.95), battery, 1.1, 6.5, Color(1.0, 0.6, 0.28), 0.0, true, "bulb_warm", 0.03)
+	_crate(Vector3(7.45, 0, -1.5), 0.7, 4)
+	_crate(Vector3(7.3, 0, -3.3), 0.6, -12)
+	_crate(Vector3(-7.2, 0, 11.1), 0.6, 20)
+	_canister(Vector3(6.6, 0, -3.5))
+	_zone("ZoneHall", Vector3(0, 4, 4), Vector3(16, 8, 16), &"ReverbHall", 0.45)
+	_zone("ZoneVestibule", Vector3(0, 1.7, 14.3), Vector3(5, 3.4, 4.4), &"ReverbRoom", 0.35)
+	_probe(Vector3(0, 4.0, 4.0), Vector3(16.4, 8.2, 16.4))
+	_probe(Vector3(0, 1.7, 14.3), Vector3(5.4, 3.6, 4.6))
+
+
+func _gallery() -> void:
+	kit.chunk = "gallery"
+	# Decks at y 4: north, west and east strips. Stairs rise along the east wall.
+	for r: Rect2 in [Rect2(-8, -4, 16, 2.5), Rect2(-8, -1.5, 2.5, 13.5), Rect2(5.5, -1.5, 2.5, 5.9)]:
+		var c := r.get_center()
+		kit.block("floorboards", MeshKit.at(Vector3(c.x, 3.9, c.y)), Vector3(r.size.x, 0.2, r.size.y), "wood")
+	kit.box("wood", MeshKit.at(Vector3(0, 3.84, -1.5)), Vector3(11, 0.36, 0.14), 0.03)
+	kit.box("wood", MeshKit.at(Vector3(-5.5, 3.84, 5.25)), Vector3(0.14, 0.36, 13.5), 0.03)
+	kit.box("wood", MeshKit.at(Vector3(5.5, 3.84, 1.45)), Vector3(0.14, 0.36, 5.9), 0.03)
+	kit.railing("brass", Vector3(-5.5, 4, -1.5), Vector3(5.5, 4, -1.5))
+	kit.railing("brass", Vector3(-5.5, 4, -1.5), Vector3(-5.5, 4, 11.9))
+	kit.railing("brass", Vector3(5.5, 4, -1.5), Vector3(5.5, 4, 4.4))
+	kit.railing("brass", Vector3(5.5, 4, 4.4), Vector3(6.2, 4, 4.4))
+	for p: Vector2 in [Vector2(-5.5, -1.5), Vector2(-5.5, 2.4), Vector2(-5.5, 7.6), Vector2(-5.5, 11.4),
+			Vector2(5.5, -1.5), Vector2(5.5, 4.2), Vector2(-2.2, -1.5), Vector2(2.2, -1.5)]:
+		_column(Vector3(p.x, 0, p.y), 3.66)
+	const STEPS := 22
+	for i in STEPS:
+		var top := 4.0 * (i + 1) / STEPS
+		var z := 11.0 - 0.3 * (i + 0.5)
+		kit.block("wood", MeshKit.at(Vector3(7.1, top * 0.5, z)), Vector3(1.78, top, 0.3), "wood")
+		kit.box("floorboards", MeshKit.at(Vector3(7.08, top - 0.015, z + 0.02)), Vector3(1.86, 0.04, 0.34), 0.012)
+	var rail := PackedVector3Array()
+	for i in range(0, STEPS + 1, 2):
+		var p := Vector3(6.24, 4.0 * i / STEPS, 11.0 - 0.3 * i)
+		kit.cylinder("brass", MeshKit.at(p + Vector3.UP * 0.5), 0.02, 1.0, 8)
+		rail.append(p + Vector3.UP)
+	kit.tube("brass", rail, 0.032)
+	kit.sphere("brass", rail[0], 0.08, 14)
+
+	# Reading place under the big west window, with Marenholt's logbook and her telescope.
+	_desk(MeshKit.at(Vector3(-7.3, 4, 9.6), Vector3(0, 90, 0)))
+	_paper(Vector3(-7.25, 4.79, 9.5), 95, "barometer_log")
+	_lamp(Vector3(-7.4, 5.25, 10.2), battery, 0.7, 4.5, Color(1.0, 0.62, 0.3), 0.0, true, "bulb_warm", 0.045)
+	kit.cylinder("brass", MeshKit.at(Vector3(-7.4, 4.8, 10.2)), 0.08, 0.03, 16, 0.008)
+	kit.cylinder("brass", MeshKit.at(Vector3(-7.4, 5.0, 10.2)), 0.01, 0.42, 8)
+	var tripod := Vector3(-6.9, 4, 7.0)
+	for k in 3:
+		var a := TAU * k / 3.0
+		kit.tube("wood", [tripod + Vector3(sin(a), 0, cos(a)) * 0.45, tripod + Vector3.UP * 1.25], 0.022, 6)
+	var tube := Transform3D(Basis(Vector3.BACK, deg_to_rad(38.0)), tripod + Vector3(0, 1.35, 0))
+	kit.cylinder("brass", tube, 0.07, 1.1, 18, 0.01)
+	kit.cylinder("brass", tube * MeshKit.at(Vector3(0, 0.62, 0)), 0.09, 0.2, 18, 0.012)
+	kit.cylinder("black", tube * MeshKit.at(Vector3(0, -0.62, 0)), 0.035, 0.16, 12)
+	_sconce(Vector3(0, 5.9, -3.95), Vector3.BACK, 1.1)
+	_sconce(Vector3(7.95, 5.9, 1.5), Vector3.LEFT, 1.2)
+	_bookcase(MeshKit.at(Vector3(-4.6, 4, -3.8)), 2.2, 2.3, 31)
+	_bookcase(MeshKit.at(Vector3(4.6, 4, -3.8)), 2.2, 2.3, 32)
+
+
+func _column(base: Vector3, height: float) -> void:
+	kit.box("stone", MeshKit.at(base + Vector3.UP * 0.12), Vector3(0.46, 0.24, 0.46), 0.03)
+	kit.lathe("wood", MeshKit.at(base), [Vector2(0.2, 0.24), Vector2(0.21, 0.32), Vector2(0.155, 0.4), Vector2(0.135, height - 0.42),
+			Vector2(0.17, height - 0.36), Vector2(0.15, height - 0.3), Vector2(0.24, height - 0.05), Vector2(0.24, height)], 18)
+	for y: float in [0.42, height - 0.44]:
+		kit.torus("brass", MeshKit.at(base + Vector3.UP * y), 0.152, 0.016, 20, 6)
+	kit.solid("wood", MeshKit.at(base + Vector3.UP * height * 0.5), Vector3(0.36, height, 0.36))
+
+
+func _desk(xf: Transform3D) -> void:
+	kit.block("wood", xf * MeshKit.at(Vector3(0, 0.755, 0)), Vector3(1.7, 0.05, 0.8), "wood", 0.015)
+	kit.box("leather", xf * MeshKit.at(Vector3(0, 0.782, 0.05)), Vector3(1.1, 0.006, 0.55), 0.002)
+	for x: float in [-0.6, 0.6]:
+		kit.block("wood", xf * MeshKit.at(Vector3(x, 0.365, 0)), Vector3(0.42, 0.73, 0.72), "wood", 0.015)
+		for y in 3:
+			kit.box("wood", xf * MeshKit.at(Vector3(x, 0.17 + y * 0.215, 0.365)), Vector3(0.36, 0.185, 0.02), 0.008)
+			kit.sphere("brass", xf * Vector3(x, 0.17 + y * 0.215, 0.39), 0.014, 8)
+
+
+func _bookcase(xf: Transform3D, width: float, height: float, book_seed: int, k: MeshKit = null, solid := true) -> void:
+	if k == null:
+		k = kit
+	var rng := RandomNumberGenerator.new()
+	rng.seed = book_seed
+	k.box("wood", xf * MeshKit.at(Vector3(0, height * 0.5, -0.15)), Vector3(width, height, 0.03))
+	for x: float in [-width * 0.5 + 0.03, width * 0.5 - 0.03]:
+		k.box("wood", xf * MeshKit.at(Vector3(x, height * 0.5, 0)), Vector3(0.06, height, 0.33), 0.01)
+	k.box("wood", xf * MeshKit.at(Vector3(0, height, 0.01)), Vector3(width + 0.1, 0.08, 0.4), 0.02)
+	k.box("wood", xf * MeshKit.at(Vector3(0, 0.05, 0.01)), Vector3(width, 0.1, 0.35), 0.01)
+	var shelves := int(height / 0.42)
+	for s in shelves:
+		var y := 0.1 + (height - 0.14) * s / shelves
+		k.box("wood", xf * MeshKit.at(Vector3(0, y, 0)), Vector3(width - 0.1, 0.03, 0.3), 0.005)
+		var x := -width * 0.5 + 0.08
+		while x < width * 0.5 - 0.12:
+			if rng.randf() < 0.07:
+				x += rng.randf_range(0.08, 0.3)
+				continue
+			var w := rng.randf_range(0.022, 0.06)
+			var h := rng.randf_range(0.21, 0.31)
+			var d := rng.randf_range(0.15, 0.21)
+			var lean := rng.randf_range(4.0, 11.0) if rng.randf() < 0.08 else 0.0
+			var mat: String = ["book_a", "book_b", "book_c", "book_d"][rng.randi() % 4]
+			var book := xf * MeshKit.at(Vector3(x + w * 0.5, y + 0.016 + h * 0.5, 0.02), Vector3(0, 0, -lean))
+			k.box(mat, book, Vector3(w, h, d), 0.004)
+			if w > 0.035:
+				k.box("cloth_gold", book * MeshKit.at(Vector3(0, h * 0.3, d * 0.5)), Vector3(w * 0.8, 0.012, 0.003))
+			x += w + 0.003 + (0.03 if lean > 0.0 else 0.0)
+	if solid:
+		k.solid("wood", xf * MeshKit.at(Vector3(0, height * 0.5, 0)), Vector3(width, height, 0.36))
+
+
+## The Weight Barometer: nested brass rings around a glowing core, with a tiny city on top.
+func _orrery() -> void:
+	kit.chunk = "orrery"
+	var base := Vector3(0, 0, 4)
+	kit.lathe("stone", MeshKit.at(base), [Vector2(2.0, 0), Vector2(2.0, 0.18), Vector2(1.8, 0.2), Vector2(1.8, 0.38), Vector2(1.55, 0.42), Vector2(0, 0.42)], 48)
+	kit.lathe("brass", MeshKit.at(base), [Vector2(1.0, 0.42), Vector2(0.95, 0.55), Vector2(0.4, 0.8), Vector2(0.24, 1.2), Vector2(0.2, 1.75), Vector2(0.34, 1.9), Vector2(0.1, 2.05)], 32)
+	var cylinder := CylinderShape3D.new()
+	cylinder.radius = 1.95
+	cylinder.height = 0.4
+	kit.solid_shape("stone", MeshKit.at(base + Vector3.UP * 0.2), cylinder)
+	var column := CylinderShape3D.new()
+	column.radius = 0.9
+	column.height = 4.4
+	kit.solid_shape("metal", MeshKit.at(base + Vector3.UP * 2.6), column)
+	for i in 8:
+		var a := TAU * i / 8.0
+		var d := Vector3(sin(a), 0, cos(a))
+		var face := Transform3D(Basis.looking_at(-d, Vector3.UP) * Basis(Vector3.RIGHT, deg_to_rad(50.0)), base + d * 1.25 + Vector3.UP * 0.62)
+		kit.cylinder("brass", face, 0.2, 0.12, 24, 0.02)
+		kit.cylinder("dial", face * MeshKit.at(Vector3(0, 0.055, 0)), 0.165, 0.02, 24)
+		kit.box("black", face * MeshKit.at(Vector3(0.03, 0.07, 0.03), Vector3(0, 40 + i * 31, 0)), Vector3(0.012, 0.006, 0.2))
+	var core := base + Vector3.UP * 3.4
+	var glow := _lamp(core, mains, 2.6, 9.0, Color(1.0, 0.58, 0.24), 2.6, false, "glow_amber", 0.24)
+	glow.name = "BarometerCore"
+	var axes: Array[Vector3] = [Vector3(0.2, 1, 0.1), Vector3(1, 0.3, 0), Vector3(0.1, 0.4, 1)]
+	for i in 3:
+		var ring := _add(PoweredSpinner.new(), "Ring", MeshKit.at(core, Vector3(20 + i * 35, i * 50, i * 25))) as PoweredSpinner
+		ring.circuit = mains
+		ring.axis = axes[i]
+		ring.degrees_per_second = [14.0, -22.0, 34.0][i]
+		var r := kit.part(ring)
+		var radius: float = [1.75, 1.35, 0.95][i]
+		r.torus("brass", MeshKit.at(Vector3.ZERO), radius, 0.045, 72, 10)
+		r.torus("brass", MeshKit.at(Vector3.ZERO), radius - 0.1, 0.014, 72, 6)
+		for t in 36:
+			var a := TAU * t / 36.0
+			r.box("brass", MeshKit.at(Vector3(sin(a), 0, cos(a)) * (radius - 0.05), Vector3(0, rad_to_deg(a), 0)), Vector3(0.012, 0.03, 0.1))
+		r.sphere("brass", Vector3(radius, 0, 0), 0.13, 16)
+		r.sphere("dial", Vector3(-radius, 0, 0), 0.08, 14)
+		r.flush()
+	# Fixed yoke and the miniature that nobody at the station would explain.
+	kit.tube("brass", [base + Vector3.UP * 2.0, base + Vector3(0, 2.1, 0.0)], 0.1)
+	var arm := PackedVector3Array()
+	for i in 13:
+		var a := lerpf(PI, 0.0, i / 12.0)
+		arm.append(core + Vector3(0, cos(a) * 1.95, sin(a) * 1.95))
+	kit.tube("brass", arm, 0.045, 10)
+	var top := core + Vector3.UP * 2.0
+	kit.lathe("brass", MeshKit.at(top), [Vector2(0.02, -0.2), Vector2(0.4, 0.0), Vector2(0.42, 0.05), Vector2(0, 0.06)], 28)
+	for i in 14:
+		var a := i * 2.399
+		var d := 0.34 * sqrt(i / 14.0)
+		var h := lerpf(0.5, 0.14, i / 14.0)
+		kit.lathe("brass", MeshKit.at(top + Vector3(sin(a) * d, 0.05, cos(a) * d)), [Vector2(0.04, 0), Vector2(0.034, h * 0.7), Vector2(0.045, h * 0.72), Vector2(0.0, h)], 8)
+	var ticking := AudioStreamPlayer3D.new()
+	ticking.stream = load("res://assets/audio/orrery.res")
+	ticking.volume_db = -14.0
+	ticking.unit_size = 4.0
+	ticking.bus = &"SFX"
+	ticking.area_mask = 16
+	_add(ticking, "Ticking", MeshKit.at(core))
+	(station.get_node("Ring") as PoweredSpinner).loop = ticking
+
+
+func _study() -> void:
+	kit.chunk = "study"
+	kit.panelling(Z, -15.0, 1.0, 2.0, 10.0, [], 0.95)
+	kit.panelling(X, 10.0, -1.0, -15.0, -8.5, [], 0.95)
+	kit.panelling(Z, -8.5, -1.0, 2.0, 10.0, [Vector2(5.2, 6.8)], 0.95)
+	kit.panelling(X, 2.0, 1.0, -15.0, -8.5, [Vector2(-13.8, -12.2)], 0.95)
+	kit.cornice(X, 10.0, -1.0, -15.0, -8.5, 3.6)
+	kit.cornice(X, 2.0, 1.0, -15.0, -8.5, 3.6)
+	kit.cornice(Z, -15.0, 1.0, 2.0, 10.0, 3.6)
+	kit.cornice(Z, -8.5, -1.0, 2.0, 10.0, 3.6)
+	var door := _door("StudyDoor", MeshKit.at(Vector3(-8.25, 0.01, 6.58), Vector3(0, 90, 0)), Vector2(1.16, 2.22))
+	door.open_angle = 95.0
+	kit.box("cloth_red", MeshKit.at(Vector3(-12, 0.01, 6)), Vector3(3.6, 0.02, 4.6), 0.008)
+	kit.box("cloth_gold", MeshKit.at(Vector3(-12, 0.021, 6)), Vector3(3.2, 0.003, 4.2))
+	kit.box("cloth_red", MeshKit.at(Vector3(-12, 0.024, 6)), Vector3(3.08, 0.003, 4.08))
+	_desk(MeshKit.at(Vector3(-12.2, 0, 7.4), Vector3(0, 180, 0)))
+	_paper(Vector3(-12.05, 0.79, 7.3), 170, "duty_note")
+	_recorder(Vector3(-12.75, 0.785, 7.45), 195, "marenholt_silo")
+	# Banker's lamp on the battery circuit: the first warm light inside.
+	var lamp := Vector3(-11.55, 0.785, 7.55)
+	kit.cylinder("brass", MeshKit.at(lamp + Vector3.UP * 0.015), 0.09, 0.03, 20, 0.008)
+	kit.cylinder("brass", MeshKit.at(lamp + Vector3.UP * 0.2), 0.011, 0.38, 8)
+	kit.lathe("book_b", MeshKit.at(lamp + Vector3.UP * 0.4), [Vector2(0.03, 0.08), Vector2(0.13, 0.02), Vector2(0.16, -0.05)], 20)
+	_lamp(lamp + Vector3.UP * 0.33, battery, 1.6, 7.0, Color(1.0, 0.66, 0.34), 0.0, true, "bulb_warm", 0.035)
+	_chair(MeshKit.at(Vector3(-12.2, 0, 8.4), Vector3(0, 170, 0)))
+	_chair(MeshKit.at(Vector3(-9.6, 0, 3.2), Vector3(0, -40, 0)))
+	_pendant(Vector3(-12, 2.75, 5.2), 3.6, mains, 2.6, 9.0, 0.6)
+	_bookcase(MeshKit.at(Vector3(-13.9, 0, 9.78), Vector3(0, 180, 0)), 1.9, 2.7, 5)
+	_bookcase(MeshKit.at(Vector3(-11.9, 0, 9.78), Vector3(0, 180, 0)), 1.9, 2.7, 6)
+	_bookcase(MeshKit.at(Vector3(-9.9, 0, 9.78), Vector3(0, 180, 0)), 1.9, 2.7, 7)
+
+	# The shelf that is not a shelf.
+	var shelf := _add(SecretShelf.new(), "SecretShelf", MeshKit.at(Vector3(-13, 0, 2.24))) as SecretShelf
+	var body := _add(AnimatableBody3D.new(), "Body", Transform3D.IDENTITY, shelf) as AnimatableBody3D
+	_shape(body, Vector3(1.7, 2.5, 0.34), Vector3(0, 1.25, 0))
+	var k := kit.part(body)
+	_bookcase(Transform3D.IDENTITY, 1.7, 2.45, 77, k, false)
+	k.box("brass", MeshKit.at(Vector3(0.42, 1.36, 0.1), Vector3(14, 0, 0)), Vector3(0.05, 0.27, 0.2), 0.006)
+	k.flush()
+	var book := _add(StaticBody3D.new(), "OddBook", MeshKit.at(Vector3(0.42, 1.36, 0.2)), body) as StaticBody3D
+	book.collision_layer = 8
+	_shape(book, Vector3(0.1, 0.3, 0.12))
+	shelf.body = body
+	shelf.trigger = _usable(book, "Messingbuch herausziehen")
+	shelf.slide = Vector3(1.75, 0, 0)
+	for i in 6:  # Scratches on the floor give the secret away.
+		kit.box("black", MeshKit.at(Vector3(-11.5, 0.002, 2.12 + i * 0.05)), Vector3(1.3 - i * 0.09, 0.003, 0.006))
+	_zone("ZoneStudy", Vector3(-11.75, 1.8, 6), Vector3(6.5, 3.6, 8), &"ReverbRoom", 0.25)
+	_probe(Vector3(-11.75, 1.8, 6), Vector3(6.9, 3.8, 8.4), Color(0.11, 0.115, 0.14))
+
+
+func _chair(xf: Transform3D) -> void:
+	kit.box("leather", xf * MeshKit.at(Vector3(0, 0.46, 0)), Vector3(0.48, 0.08, 0.46), 0.03)
+	kit.box("leather", xf * MeshKit.at(Vector3(0, 0.86, -0.22), Vector3(-9, 0, 0)), Vector3(0.44, 0.5, 0.06), 0.025)
+	for x: float in [-0.21, 0.21]:
+		kit.box("wood", xf * MeshKit.at(Vector3(x, 0.21, 0.19)), Vector3(0.045, 0.42, 0.045), 0.008)
+		kit.box("wood", xf * MeshKit.at(Vector3(x, 0.55, -0.22), Vector3(-7, 0, 0)), Vector3(0.045, 1.12, 0.045), 0.008)
+	kit.solid("wood", xf * MeshKit.at(Vector3(0, 0.45, 0)), Vector3(0.5, 0.9, 0.5))
+
+
+func _secret_room() -> void:
+	kit.chunk = "secret"
+	kit.block("wood", MeshKit.at(Vector3(-13, 0.74, -1.1)), Vector3(1.5, 0.05, 0.6), "wood", 0.012)
+	for x: float in [-13.65, -12.35]:
+		kit.box("wood", MeshKit.at(Vector3(x, 0.36, -1.1)), Vector3(0.07, 0.72, 0.5), 0.01)
+	_paper(Vector3(-13.15, 0.77, -1.05), -8, "hidden_letter")
+	# Sealed glass vessels. One of them still glows.
+	for i in 9:
+		var p := Vector3(-14.6 + (i % 3) * 0.32, 0.36 + (i / 3) * 0.62, -1.28)
+		if i % 3 == 0:
+			kit.box("wood", MeshKit.at(p + Vector3(0.32, -0.03, 0)), Vector3(1.05, 0.04, 0.4), 0.006)
+		kit.cylinder("brass", MeshKit.at(p + Vector3.UP * 0.02), 0.09, 0.04, 16, 0.008)
+		kit.cylinder("glass", MeshKit.at(p + Vector3.UP * 0.19), 0.075, 0.3, 16)
+		kit.lathe("brass", MeshKit.at(p + Vector3.UP * 0.34), [Vector2(0.09, 0), Vector2(0.085, 0.04), Vector2(0.03, 0.07), Vector2(0, 0.09)], 16)
+	_lamp(Vector3(-14.28, 1.17, -1.28), battery, 0.9, 5.0, Color(1.0, 0.5, 0.2), 0.0, true, "glow_amber", 0.05, true)
+	_zone("ZoneSecret", Vector3(-13, 1.3, 0), Vector3(4, 2.6, 3), &"ReverbRoom", 0.4)
+	_probe(Vector3(-13, 1.3, 0), Vector3(4.4, 2.8, 3.4), Color(0.07, 0.07, 0.08))
+
+
+func _machine_room() -> void:
+	kit.chunk = "machine"
+	var door := _door("MachineDoor", MeshKit.at(Vector3(8.25, 0.01, 3.58), Vector3(0, 90, 0)), Vector2(1.16, 2.22), "iron")
+	door.locked = true
+	door.bolt_side = 1
+	door.locked_text = "Von innen verriegelt."
+	# Generator: bed, stator housing, flywheel.
+	var g := Vector3(13.2, 0, 4.2)
+	kit.block("concrete", MeshKit.at(g + Vector3.UP * 0.15), Vector3(4.2, 0.3, 2.4), "stone", 0.03)
+	var along := MeshKit.at(g + Vector3(0.3, 1.25, 0), Vector3(0, 0, 90))
+	kit.cylinder("iron", along, 0.8, 1.9, 36, 0.06)
+	for y: float in [-0.75, -0.25, 0.25, 0.75]:
+		kit.torus("iron", along * MeshKit.at(Vector3(0, y, 0)), 0.81, 0.035, 40, 8)
+	kit.cylinder("brass", along * MeshKit.at(Vector3(0, -1.05, 0)), 0.42, 0.24, 28, 0.03)
+	for z: float in [-0.55, 0.55]:
+		kit.box("iron", MeshKit.at(g + Vector3(0.3, 0.42, z)), Vector3(1.7, 0.4, 0.26), 0.03)
+	kit.box("iron", MeshKit.at(g + Vector3(-1.55, 0.75, 0)), Vector3(0.28, 0.95, 0.4), 0.04)
+	kit.tube("iron", [g + Vector3(-1.8, 1.25, 0), g + Vector3(-0.6, 1.25, 0)], 0.075, 14)
+	kit.solid("metal", MeshKit.at(g + Vector3(-0.1, 1.15, 0)), Vector3(3.2, 1.8, 2.0))
+	var wheel := _add(PoweredSpinner.new(), "Flywheel", MeshKit.at(g + Vector3(-1.05, 1.25, 0))) as PoweredSpinner
+	wheel.circuit = mains
+	wheel.axis = Vector3.RIGHT
+	wheel.degrees_per_second = 420.0
+	var w := kit.part(wheel)
+	w.torus("iron", MeshKit.at(Vector3.ZERO, Vector3(0, 0, 90)), 0.86, 0.085, 48, 10)
+	w.cylinder("iron", MeshKit.at(Vector3.ZERO, Vector3(0, 0, 90)), 0.17, 0.22, 20, 0.02)
+	for s in 6:
+		w.box("iron", MeshKit.at(Vector3.ZERO, Vector3(s * 60, 0, 0)) * MeshKit.at(Vector3(0, 0.46, 0)), Vector3(0.06, 0.72, 0.1), 0.015)
+	w.flush()
+	var hum := AudioStreamPlayer3D.new()
+	hum.stream = load("res://assets/audio/generator.res")
+	hum.volume_db = -8.0
+	hum.unit_size = 4.0
+	hum.max_distance = 45.0
+	hum.bus = &"SFX"
+	hum.area_mask = 16
+	hum.attenuation_filter_cutoff_hz = 1800.0
+	_add(hum, "GeneratorHum", MeshKit.at(g + Vector3.UP * 1.2))
+	wheel.loop = hum
+
+	# Pipes, tank, valve wheels.
+	for i in 3:
+		var z := 6.65 - i * 0.26
+		kit.tube("iron" if i != 1 else "brass", [Vector3(8.6, 3.5 - i * 0.05, z), Vector3(15.7, 3.5 - i * 0.05, z), Vector3(15.7, 0.0, z)], 0.075 - i * 0.012, 12)
+	for x: float in [9.6, 11.6, 13.6, 15.2]:
+		kit.box("iron", MeshKit.at(Vector3(x, 3.5, 6.45)), Vector3(0.06, 0.3, 1.0), 0.01)
+	kit.lathe("iron", MeshKit.at(Vector3(9.6, 0, 6.1)), [Vector2(0.62, 0.0), Vector2(0.62, 2.1), Vector2(0.45, 2.4), Vector2(0, 2.5)], 28)
+	for y: float in [0.3, 1.1, 1.9]:
+		kit.torus("brass", MeshKit.at(Vector3(9.6, y, 6.1)), 0.625, 0.02, 36, 6)
+	kit.solid("metal", MeshKit.at(Vector3(9.6, 1.2, 6.1)), Vector3(1.1, 2.4, 1.1))
+	kit.torus("brass", MeshKit.at(Vector3(9.6, 1.4, 5.38), Vector3(90, 0, 0)), 0.16, 0.018, 28, 8)
+	kit.tube("brass", [Vector3(9.44, 1.4, 5.38), Vector3(9.76, 1.4, 5.38)], 0.012, 6)
+	kit.tube("brass", [Vector3(9.6, 1.4, 5.6), Vector3(9.6, 1.4, 5.36)], 0.02, 8)
+
+	# Switchboard on the east wall with the main breaker.
+	kit.block("iron", MeshKit.at(Vector3(15.88, 1.35, 0)), Vector3(0.24, 2.3, 2.6), "metal", 0.02)
+	kit.box("black", MeshKit.at(Vector3(15.75, 1.4, 0)), Vector3(0.03, 2.0, 2.4), 0.008)
+	for i in 4:
+		var p := Vector3(15.73, 2.05, -0.9 + i * 0.6)
+		var face := MeshKit.at(p, Vector3(0, 0, 90))
+		kit.cylinder("brass", face, 0.15, 0.05, 24, 0.012)
+		kit.cylinder("dial", face * MeshKit.at(Vector3(0, 0.024, 0)), 0.125, 0.012, 24)
+		kit.box("black", MeshKit.at(p + Vector3(-0.034, 0, 0), Vector3(-35 + i * 9, 0, 0)), Vector3(0.004, 0.11, 0.008))
+	var breaker := _add(BreakerLever.new(), "MainBreaker", MeshKit.at(Vector3(15.7, 1.2, 0), Vector3(0, -90, 0))) as BreakerLever
+	var body := _add(StaticBody3D.new(), "Body", Transform3D.IDENTITY, breaker) as StaticBody3D
+	body.collision_layer = 8
+	_shape(body, Vector3(0.5, 0.95, 0.24), Vector3(0, 0.12, 0.1))
+	var b := kit.part(breaker)
+	b.box("brass", MeshKit.at(Vector3(0, 0, 0.03)), Vector3(0.36, 0.5, 0.05), 0.012)
+	for x: float in [-0.11, 0.11]:
+		b.box("brass", MeshKit.at(Vector3(x, 0.17, 0.08)), Vector3(0.03, 0.09, 0.08), 0.006)
+		b.box("brass", MeshKit.at(Vector3(x, -0.17, 0.08)), Vector3(0.03, 0.09, 0.08), 0.006)
+	b.flush()
+	var handle := _add(Node3D.new(), "Handle", MeshKit.at(Vector3(0, 0, 0.09), Vector3(-18 + 30, 0, 0)), breaker)
+	var h := kit.part(handle)
+	for x: float in [-0.11, 0.11]:
+		h.box("brass", MeshKit.at(Vector3(x, 0.19, 0)), Vector3(0.022, 0.4, 0.03), 0.004)
+	h.tube("wood", [Vector3(-0.16, 0.4, 0), Vector3(0.16, 0.4, 0)], 0.024, 12)
+	h.flush()
+	breaker.handle = handle
+	breaker.circuit = mains
+	breaker.interactable = _usable(body, "Hauptschalter umlegen", 0.7)
+
+	# Red battery light leaks through the crawlway and shows the player where to go.
+	kit.box("iron", MeshKit.at(Vector3(12, 3.2, -2.95)), Vector3(0.3, 0.3, 0.12), 0.02)
+	_lamp(Vector3(12, 3.2, -2.82), battery, 2.6, 12.0, Color(1.0, 0.13, 0.06), 0.0, true, "bulb_red", 0.09)
+	_pendant(Vector3(12.4, 3.3, 1.5), 4.2, mains, 3.6, 11.0, 0.15, Color(1.0, 0.82, 0.6), 1.3)
+	_recorder(Vector3(10.5, 0.75, -2.55), 0, "reuss_steps")
+	kit.block("wood", MeshKit.at(Vector3(10.5, 0.72, -2.6)), Vector3(1.3, 0.06, 0.6), "wood", 0.012)
+	for x: float in [9.95, 11.05]:
+		kit.box("wood", MeshKit.at(Vector3(x, 0.35, -2.6)), Vector3(0.07, 0.7, 0.5), 0.01)
+	kit.box("cloth_red", MeshKit.at(Vector3(14.4, 0.1, -2.2), Vector3(0, 6, 0)), Vector3(1.9, 0.18, 0.75), 0.06)  # Reuß slept here.
+	_canister(Vector3(11.5, 0, -2.7))
+	_canister(Vector3(11.85, 0, -2.45))
+	_crate(Vector3(15.4, 0, 2.7), 0.6, 15)
+	_zone("ZoneMachine", Vector3(12.25, 2.1, 2), Vector3(7.5, 4.2, 10), &"ReverbHall", 0.3)
+	_probe(Vector3(12.25, 2.1, 2), Vector3(7.9, 4.4, 10.4), Color(0.08, 0.07, 0.08))
+
+
+# --- north lock and silo ------------------------------------------------------------------------
+
+func _north_lock() -> void:
+	kit.chunk = "lock"
+	kit.wall(Z, -2.25, -9.1, -4.5, -0.3, 3.9, "stone", "concrete")
+	kit.wall(Z, 2.25, -9.1, -4.5, -0.3, 3.9, "concrete", "stone")
+	kit.block("concrete", MeshKit.at(Vector3(0, 3.75, -6.8)), Vector3(5, 0.3, 4.7))
+	for z: float in [-5.2, -6.4, -7.6, -8.8]:
+		for x: float in [-1.92, 1.92]:
+			kit.box("iron", MeshKit.at(Vector3(x, 1.8, z)), Vector3(0.16, 3.6, 0.2), 0.02)
+		kit.box("iron", MeshKit.at(Vector3(0, 3.5, z)), Vector3(4, 0.2, 0.2), 0.02)
+
+	# Portal frame on the hall side.
+	for x: float in [-1.75, 1.75]:
+		kit.block("iron", MeshKit.at(Vector3(x, 1.6, -3.9)), Vector3(0.5, 3.2, 0.36), "metal", 0.04)
+		for y in 7:
+			kit.sphere("brass", Vector3(x, 0.3 + y * 0.44, -3.71), 0.03, 8)
+	kit.block("iron", MeshKit.at(Vector3(0, 3.2, -3.9)), Vector3(4.0, 0.42, 0.4), "metal", 0.04)
+	var lock := _add(BlastDoor.new(), "NorthLock", MeshKit.at(Vector3(0, 0, -4.25))) as BlastDoor
+	lock.circuit = mains
+	for side: float in [-1.0, 1.0]:
+		var slab := _add(AnimatableBody3D.new(), "Left" if side < 0 else "Right", MeshKit.at(Vector3(side * 0.76, 0, 0)), lock) as AnimatableBody3D
+		slab.set_meta("surface", "metal")
+		_shape(slab, Vector3(1.52, 3.04, 0.3), Vector3(0, 1.52, 0))
+		var k := kit.part(slab)
+		k.box("iron", MeshKit.at(Vector3(0, 1.5, 0)), Vector3(1.518, 3.0, 0.26), 0.03)
+		for y: float in [0.35, 1.5, 2.65]:
+			k.box("iron", MeshKit.at(Vector3(0, y, 0.15)), Vector3(1.4, 0.2, 0.06), 0.02)
+			for i in 5:
+				k.sphere("brass", Vector3(-0.6 + i * 0.3, y, 0.185), 0.022, 8)
+		# Half of the fan emblem on each slab.
+		for i in 5:
+			var a := deg_to_rad(8.0 + i * 20.0) * side
+			k.box("brass", Transform3D(Basis(Vector3.BACK, -a), Vector3(-side * 0.76 + sin(a) * 0.5, 1.75 + cos(a) * 0.5, 0.15)), Vector3(0.05, 0.5, 0.05), 0.012)
+		k.flush()
+		if side < 0.0:
+			lock.left = slab
+		else:
+			lock.right = slab
+	# Control pedestal.
+	kit.block("iron", MeshKit.at(Vector3(2.75, 0.55, -3.3)), Vector3(0.5, 1.1, 0.4), "metal", 0.03)
+	var pedestal := _add(StaticBody3D.new(), "Panel", MeshKit.at(Vector3(2.75, 1.16, 0.97), Vector3(28, 0, 0)), lock) as StaticBody3D
+	pedestal.collision_layer = 8
+	_shape(pedestal, Vector3(0.6, 0.16, 0.5))
+	var p := kit.part(pedestal)
+	p.box("iron", MeshKit.at(Vector3.ZERO), Vector3(0.58, 0.1, 0.46), 0.02)
+	p.cylinder("brass", MeshKit.at(Vector3(-0.14, 0.06, -0.06)), 0.1, 0.04, 24, 0.008)
+	p.cylinder("dial", MeshKit.at(Vector3(-0.14, 0.078, -0.06)), 0.08, 0.012, 24)
+	p.cylinder("brass", MeshKit.at(Vector3(0.14, 0.06, 0.02)), 0.08, 0.04, 24, 0.008)
+	p.cylinder("book_a", MeshKit.at(Vector3(0.14, 0.09, 0.02)), 0.055, 0.05, 20, 0.012)
+	p.flush()
+	lock.panel = _usable(pedestal, "Schleuse öffnen")
+	var ready_light := _lamp(Vector3(2.72, 1.32, -3.46), mains, 0.5, 2.5, Color(1.0, 0.6, 0.2), 2.2, false, "glow_amber", 0.022)
+	ready_light.name = "PanelLight"
+	var warning := OmniLight3D.new()
+	warning.light_color = Color(1.0, 0.25, 0.05)
+	warning.omni_range = 11.0
+	warning.shadow_enabled = true
+	_add(warning, "Warning", MeshKit.at(Vector3(0, 3.62, 0.85)), lock)
+	kit.sphere("bulb_red", Vector3(0, 3.52, -3.75), 0.07, 14)
+	lock.warning_light = warning
+	station.blast_door = lock
+	_zone("ZoneLock", Vector3(0, 1.8, -6.6), Vector3(4, 3.6, 5.2), &"ReverbShaft", 0.4)
+	_probe(Vector3(0, 1.8, -6.7), Vector3(4.4, 3.8, 4.8), Color(0.07, 0.075, 0.09))
+
+
+func _silo() -> void:
+	kit.chunk = "silo"
+	var c := MeshKit.at(SILO)
+	const DEPTH := -46.0
+	# Inner and outer wall, open towards the lock (angle 0 = +Z) below 3.6 m.
+	kit.lathe("concrete", c, [Vector2(11, DEPTH), Vector2(11, 0)], 96, true)
+	kit.lathe("concrete", c, [Vector2(11, 0), Vector2(11, 3.6)], 90, true, 11.0, 349.0)
+	kit.lathe("concrete", c, [Vector2(11, 3.6), Vector2(11, 11)], 96, true)
+	kit.lathe("stone", c, [Vector2(13, -2), Vector2(13, 3.6)], 90, false, 9.5, 350.5)
+	kit.lathe("stone", c, [Vector2(13, 3.6), Vector2(13, 10.6), Vector2(13.4, 10.7), Vector2(13.4, 11.2), Vector2(12.6, 11.4)], 96)
+	kit.lathe("concrete", c, [Vector2(0, DEPTH + 0.1), Vector2(11, DEPTH + 0.1)], 48, true)
+	# Dome in two leaves, closed for now.
+	var dome := PackedVector2Array()
+	var dome_in := PackedVector2Array()
+	for i in 13:
+		var a := deg_to_rad(90.0 * i / 12.0)
+		dome.append(Vector2(cos(a) * 12.6, 11.4 + sin(a) * 7.0))
+		dome_in.append(Vector2(cos(a) * 11.0, 11.0 + sin(a) * 6.2))
+	kit.lathe("iron", c, dome, 64)
+	kit.lathe("iron", c, dome_in, 64, true)
+	for i in 12:
+		var yaw := i * 30.0 + 15.0
+		for shell: Array in [[12.62, 11.4, 7.02, 0.14], [10.9, 11.0, 6.1, 0.12]]:
+			var rib := PackedVector3Array()
+			for s in 10:
+				var a := deg_to_rad(90.0 * s / 9.0)
+				rib.append(SILO + Vector3(0, shell[1] + sin(a) * shell[2], cos(a) * shell[0]).rotated(Vector3.UP, deg_to_rad(yaw)))
+			kit.tube("iron", rib, shell[3], 6)
+	# Vertical ribs and ring beams give the shaft its scale.
+	for i in 16:
+		var a := deg_to_rad(22.5 * i + 11.25)
+		var d := Vector3(sin(a), 0, cos(a))
+		for span: Vector2 in ([Vector2(DEPTH, -0.3), Vector2(3.7, 11.0)] if i in [0, 15] else [Vector2(DEPTH, 11.0)]):
+			kit.box("iron", Transform3D(Basis(Vector3.UP, a), SILO + d * 10.9 + Vector3.UP * (span.x + span.y) * 0.5), Vector3(0.4, span.y - span.x, 0.34))
+	for y: float in [-42.0, -34.0, -26.0, -18.0, -10.0, 6.2, 10.6]:
+		kit.torus("iron", c * MeshKit.at(Vector3(0, y, 0)), 10.8, 0.24, 72, 8)
+
+	# Walkway ring with railing.
+	const SEGMENTS := 48
+	for i in SEGMENTS:
+		var a := TAU * (i + 0.5) / SEGMENTS
+		var xf := Transform3D(Basis(Vector3.UP, a), SILO + Vector3(sin(a), 0, cos(a)) * 9.6)
+		kit.block("iron", xf * MeshKit.at(Vector3(0, -0.06, 0)), Vector3(1.48, 0.12, 2.9), "metal")
+		kit.solid("stone", xf * MeshKit.at(Vector3(0, 5, 1.55)) if absf(angle_difference(a, 0.0)) > deg_to_rad(11.0)
+				else xf * MeshKit.at(Vector3(0, 6.8, 1.55)), Vector3(1.6, 10.0 if absf(angle_difference(a, 0.0)) > deg_to_rad(11.0) else 6.0, 0.3))
+		kit.solid("metal", xf * MeshKit.at(Vector3(0, 1.2, -1.42)), Vector3(1.4, 2.4, 0.08))
+		var post := SILO + Vector3(sin(a), 0, cos(a)) * 8.18
+		kit.cylinder("brass", MeshKit.at(post + Vector3.UP * 0.53), 0.025, 1.06, 8)
+		if i % 4 == 0:
+			kit.tube("iron", [post + Vector3.DOWN * 0.1, SILO + Vector3(sin(a) * 10.9, -2.2, cos(a) * 10.9)], 0.07, 8)
+	for ring: Vector2 in [Vector2(1.06, 0.035), Vector2(0.7, 0.014), Vector2(0.36, 0.014)]:
+		kit.torus("brass", c * MeshKit.at(Vector3(0, ring.x, 0)), 8.18, ring.y, 96, 8)
+	kit.torus("iron", c * MeshKit.at(Vector3(0, -0.12, 0)), 8.15, 0.14, 96, 8)
+
+	# The rocket. Seen from the walkway only its upper stage rises out of the dark.
+	kit.chunk = "rocket"
+	var hull := PackedVector2Array([Vector2(3.3, DEPTH + 4.0), Vector2(3.3, -7.0)])
+	for i in range(1, 17):
+		var t := i / 16.0
+		hull.append(Vector2(3.3 * sqrt(maxf(1.0 - pow(t, 1.9), 0.0)), -7.0 + 13.0 * t))
+	kit.lathe("hull", c, hull, 64)
+	for y: float in [-40.0, -33.0, -26.0, -19.0, -12.5, -7.0]:
+		kit.torus("brass", c * MeshKit.at(Vector3(0, y, 0)), 3.31, 0.09, 72, 8)
+		for i in 36:
+			var a := TAU * i / 36.0
+			kit.sphere("brass", SILO + Vector3(sin(a) * 3.31, y + 0.3, cos(a) * 3.31), 0.05, 6)
+	for i in 24:  # Fan ornament climbing the nose.
+		var a := TAU * i / 24.0
+		var strip := PackedVector3Array()
+		for s in 9:
+			var t := lerpf(0.02, 0.93 if i % 2 else 0.55, s / 8.0)
+			var r := 3.31 * sqrt(1.0 - pow(t, 1.9))
+			strip.append(SILO + Vector3(sin(a) * r, -7.0 + 13.0 * t, cos(a) * r))
+		kit.tube("brass", strip, 0.028, 6)
+	kit.sphere("brass", SILO + Vector3.UP * 6.1, 0.24, 20)
+	kit.tube("brass", [SILO + Vector3.UP * 6.1, SILO + Vector3.UP * 7.6], 0.04, 8)
+	for i in 6:  # Portholes, lit from within.
+		var a := TAU * i / 6.0 + 0.26
+		var r := 3.31 * sqrt(1.0 - pow(0.36, 1.9)) + 0.0
+		var d := Vector3(sin(a), 0.12, cos(a)).normalized()
+		var face := Transform3D(Basis.looking_at(-d, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5), SILO + Vector3(sin(a) * r, -2.3, cos(a) * r))
+		kit.torus("brass", face, 0.36, 0.07, 32, 10)
+		kit.cylinder("glow_amber", face, 0.3, 0.08, 28)
+	# Gantry bridge, raised and locked until milestone 4.
+	var bridge := Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)) * Basis(Vector3.RIGHT, deg_to_rad(58.0)), SILO + Vector3(8.0, 0.0, 0))
+	kit.box("iron", bridge * MeshKit.at(Vector3(0, 0, -2.2)), Vector3(1.5, 0.14, 4.4), 0.02)
+	for x: float in [-0.72, 0.72]:
+		kit.box("iron", bridge * MeshKit.at(Vector3(x, 0.45, -2.2)), Vector3(0.05, 0.06, 4.4), 0.01)
+		for i in 5:
+			kit.box("iron", bridge * MeshKit.at(Vector3(x, 0.22, -0.2 - i)), Vector3(0.05, 0.45, 0.05), 0.01)
+
+	# Tiers of work lights, switched on one after another from top to bottom.
+	for level: float in [8.6, -4.0, -13.0, -22.0, -31.0]:
+		var tier: Light3D = null
+		for i in 4:
+			var a := TAU * i / 4.0 + 0.785
+			var light := OmniLight3D.new()
+			light.light_color = Color(1.0, 0.8, 0.55) if level > 0.0 else Color(1.0, 0.66, 0.36)
+			light.light_energy = 8.0 if level > 0.0 else 4.5
+			light.omni_range = 15.0
+			light.light_volumetric_fog_energy = 1.6
+			var p := SILO + Vector3(sin(a) * 9.4, level, cos(a) * 9.4)
+			if tier == null:
+				tier = _add(light, "SiloTier", MeshKit.at(p)) as Light3D
+			else:
+				_add(light, "Work", MeshKit.at(p - tier.position), tier)
+			var k := MeshKit.new(tier, mats, true)
+			var local := p - tier.position
+			var out := Vector3(sin(a), 0, cos(a))
+			k.box("bulb_warm", Transform3D(Basis(Vector3.UP, a), local + out * 0.95), Vector3(1.5, 0.12, 0.08), 0.02)
+			k.box("iron", Transform3D(Basis(Vector3.UP, a), local + out * 1.05), Vector3(1.7, 0.3, 0.12), 0.02)
+			k.flush()
+		station.silo_lights.append(tier)
+	station.reveal_zone = _zone("ZoneSilo", SILO + Vector3(0, 5, 0), Vector3(21.6, 12, 21.6), &"ReverbShaft", 0.75)
+	_probe(SILO + Vector3(6.5, -4, 0), Vector3(23, 48, 23), Color(0.05, 0.055, 0.075))
+
+
+func _audio() -> void:
+	var make := func(node_name: String, sound: String, volume: float, bus: StringName) -> AudioStreamPlayer:
+		var p := AudioStreamPlayer.new()
+		p.name = node_name
+		p.stream = load("res://assets/audio/%s.res" % sound)
+		p.volume_db = volume
+		p.bus = bus
+		station.add_child(p)
+		return p
+	station.wind = make.call("Wind", "wind", -7.0, &"Ambience")
+	station.interior_drone = make.call("Drone", "drone", -50.0, &"Ambience")
+	station.music = make.call("RevealMusic", "reveal", -6.0, &"Music")

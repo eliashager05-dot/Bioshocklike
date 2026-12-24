@@ -1,0 +1,46 @@
+extends Node
+## Player preferences (autoload "Settings"), persisted in user://settings.cfg.
+
+signal changed
+
+const PATH := "user://settings.cfg"
+
+var mouse_sensitivity := 0.12  ## Degrees per pixel.
+var pad_sensitivity := 150.0  ## Degrees per second at full deflection.
+var invert_y := false
+var fov := 78.0  ## Vertical-hold FOV in degrees.
+var head_bob := 0.7  ## 0 disables head bob entirely.
+var camera_shake := 1.0
+var master_volume := 0.8
+var fullscreen := false
+
+
+func _ready() -> void:
+	var file := ConfigFile.new()
+	if file.load(PATH) == OK:
+		for key in _keys():
+			set(key, file.get_value("settings", key, get(key)))
+	apply()
+
+
+func apply() -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(master_volume, 0.0001)))
+	if DisplayServer.get_name() != "headless":
+		var mode := DisplayServer.window_get_mode()
+		if fullscreen and mode != DisplayServer.WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		elif not fullscreen and mode == DisplayServer.WINDOW_MODE_FULLSCREEN:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	changed.emit()
+
+
+func save() -> void:
+	var file := ConfigFile.new()
+	for key in _keys():
+		file.set_value("settings", key, get(key))
+	file.save(PATH)
+
+
+func _keys() -> PackedStringArray:
+	return ["mouse_sensitivity", "pad_sensitivity", "invert_y", "fov", "head_bob",
+		"camera_shake", "master_volume", "fullscreen"]

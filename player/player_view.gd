@@ -1,0 +1,109 @@
+class_name PlayerView
+extends Node3D
+## Mouse look and camera motion. Runs per rendered frame and follows the interpolated body, so
+## aiming never waits for a physics tick. All motion effects scale with the user's settings.
+
+@export var player: Player
+@export var camera: Camera3D
+@export var lamp: SpotLight3D
+
+var yaw := 0.0
+var pitch := 0.0
+
+var _bob_phase := 0.0
+var _bob_weight := 0.0
+var _step_offset := 0.0
+var _dip := 0.0
+var _dip_velocity := 0.0
+var _trauma := 0.0
+var _fov_boost := 0.0
+var _lamp_basis := Basis.IDENTITY
+var _noise := FastNoiseLite.new()
+
+
+func _ready() -> void:
+	top_level = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	yaw = player.global_rotation.y
+	player.global_rotation = Vector3.ZERO
+	_noise.frequency = 0.9
+	player.stepped.connect(func(height: float) -> void: _step_offset -= height)
+	player.landed.connect(_on_landed)
+	_follow(0.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if not player.controls_locked:
+			_look((event as InputEventMouseMotion).screen_relative * Settings.mouse_sensitivity)
+	elif event.is_action_pressed("lamp") and not player.controls_locked:
+		lamp.visible = not lamp.visible
+		Sfx.play_ui("switch", -10.0)
+
+
+func _process(delta: float) -> void:
+	if not player.controls_locked:
+		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+		_look(stick * stick.length() * Settings.pad_sensitivity * delta)
+	_follow(delta)
+
+
+## Adds camera shake (0..1). Used by machinery and, later, the rocket launch and explosions.
+func add_trauma(amount: float) -> void:
+	_trauma = clampf(_trauma + amount, 0.0, 1.0)
+
+
+func forward() -> Vector3:
+	return -camera.global_basis.z
+
+
+func _look(degrees: Vector2) -> void:
+	yaw = wrapf(yaw - deg_to_rad(degrees.x), -PI, PI)
+	var vertical := deg_to_rad(degrees.y) * (-1.0 if Settings.invert_y else 1.0)
+	pitch = clampf(pitch - vertical, deg_to_rad(-88.0), deg_to_rad(88.0))
+
+
+func _follow(delta: float) -> void:
+	var cfg := player.config
+	var origin := player.get_global_transform_interpolated().origin
+	var speed := player.ground_speed()
+	var grounded := player.grounded
+
+	_step_offset = clampf(_step_offset * exp(-14.0 * delta), -0.6, 0.6)
+	_dip_velocity += (-_dip * 180.0 - _dip_velocity * 22.0) * minf(delta, 0.03)
+	_dip += _dip_velocity * minf(delta, 0.03)
+
+	_bob_phase = fmod(_bob_phase + speed * delta * cfg.bob_frequency, TAU)
+	var bob_target := clampf(speed / cfg.walk_speed, 0.0, 1.3) if grounded else 0.0
+	_bob_weight = lerpf(_bob_weight, bob_target, 1.0 - exp(-8.0 * delta))
+	var bob := _bob_weight * Settings.head_bob
+	var offset := Vector3(sin(_bob_phase) * cfg.bob_horizontal,
+			-absf(cos(_bob_phase)) * cfg.bob_vertical, 0.0) * bob
+
+	_trauma = maxf(_trauma - delta * 0.8, 0.0)
+	var shake := _trauma * _trauma * Settings.camera_shake
+	var t := Time.get_ticks_msec() * 0.02
+	var shake_rotation := Vector3(_noise.get_noise_2d(t, 0.0), _noise.get_noise_2d(t, 50.0),
+			_noise.get_noise_2d(t, 90.0)) * shake * 0.06
+
+	global_position = origin + Vector3.UP * (player.eye_height() + _step_offset + _dip)
+	global_rotation = Vector3(0.0, yaw, 0.0)
+	camera.position = offset
+	camera.rotation = Vector3(pitch, 0.0, 0.0) + shake_rotation
+
+	var boost := cfg.sprint_fov_boost if player.is_sprinting and speed > cfg.walk_speed else 0.0
+	_fov_boost = lerpf(_fov_boost, boost, 1.0 - exp(-7.0 * delta))
+	camera.fov = Settings.fov + _fov_boost
+
+	# The lamp trails the view slightly, which reads as a hand-held light.
+	_lamp_basis = _lamp_basis.orthonormalized().slerp(camera.global_basis.orthonormalized(),
+			1.0 - exp(-16.0 * delta))
+	lamp.global_basis = _lamp_basis
+
+
+func _on_landed(fall_height: float) -> void:
+	if fall_height < 0.25:
+		return
+	_dip_velocity -= player.config.landing_dip * clampf(fall_height, 0.4, 4.0) * 22.0
+	if fall_height > player.config.fall_height_heavy:
+		add_trauma(0.35)

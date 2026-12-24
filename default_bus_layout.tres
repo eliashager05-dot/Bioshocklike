@@ -1,0 +1,46 @@
+[gd_resource type="AudioBusLayout" load_steps=5 format=3]
+
+[sub_resource type="AudioEffectLimiter" id="lim"]
+ceiling_db = -0.5
+
+[sub_resource type="AudioEffectReverb" id="room"]
+room_size = 0.45
+damping = 0.6
+wet = 0.28
+
+[sub_resource type="AudioEffectReverb" id="hall"]
+predelay_msec = 40.0
+room_size = 0.8
+damping = 0.35
+wet = 0.4
+
+[sub_resource type="AudioEffectReverb" id="shaft"]
+predelay_msec = 90.0
+room_size = 1.0
+damping = 0.15
+wet = 0.6
+
+[resource]
+bus/0/effects/0/effect = SubResource("lim")
+bus/0/effects/0/enabled = true
+bus/1/name = &"SFX"
+bus/1/volume_db = 0.0
+bus/1/send = &"Master"
+bus/2/name = &"Ambience"
+bus/2/volume_db = 0.0
+bus/2/send = &"Master"
+bus/3/name = &"Music"
+bus/3/volume_db = 0.0
+bus/3/send = &"Master"
+bus/4/name = &"ReverbRoom"
+bus/4/send = &"Master"
+bus/4/effects/0/effect = SubResource("room")
+bus/4/effects/0/enabled = true
+bus/5/name = &"ReverbHall"
+bus/5/send = &"Master"
+bus/5/effects/0/effect = SubResource("hall")
+bus/5/effects/0/enabled = true
+bus/6/name = &"ReverbShaft"
+bus/6/send = &"Master"
+bus/6/effects/0/effect = SubResource("shaft")
+bus/6/effects/0/enabled = true

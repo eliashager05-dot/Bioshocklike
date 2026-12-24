@@ -1,0 +1,17 @@
+# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|edit|test|capture|level|pack|export
+param([string]$Task = "play")
+$root = Split-Path $PSScriptRoot -Parent
+$godot = & "$PSScriptRoot\find_godot.ps1"
+Set-Location $root
+if (-not (Test-Path ".godot\imported")) { & $godot --headless --path . --import | Out-Null }
+switch ($Task) {
+    "play"    { & $godot --path . }
+    "edit"    { & $godot --path . --editor }
+    "test"    { & $godot --headless --path . --fixed-fps 60 res://tests/run_tests.tscn }
+    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn }
+    "level"   { & $godot --headless --path . res://tools/build_station.tscn }
+    "pack"    { & $godot --headless --path . --export-pack "Windows Desktop" build/vesperine.pck }
+    "export"  { & $godot --headless --path . --export-release "Windows Desktop" build/Vesperine.exe }
+    default   { Write-Error "Unknown task: $Task"; exit 2 }
+}
+exit $LASTEXITCODE

@@ -1,0 +1,336 @@
+class_name Hud
+extends CanvasLayer
+## In-game overlay: crosshair, prompts, subtitles, document reader and pause menu.
+
+const INK := Color("2a2118")
+const PAPER := Color("d9c9a3")
+const BRASS := Color("d8b26a")
+
+var _dot: Panel
+var _prompt: Label
+var _hold: ProgressBar
+var _notice: Label
+var _subtitle: RichTextLabel
+var _reader: Control
+var _reader_title: Label
+var _reader_date: Label
+var _reader_body: Label
+var _reader_signature: Label
+var _menu: Control
+var _title_box: Control
+var _title: Label
+var _title_sub: Label
+var _fade: ColorRect
+var _debug: Label
+var _notice_tween: Tween
+var _subtitle_tween: Tween
+var _serif := SystemFont.new()
+var _opened_frame := 0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_serif.font_names = ["Constantia", "Georgia", "Times New Roman", "serif"]
+	_build_overlay()
+	_build_reader()
+	_build_menu()
+	_connect_events()
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	create_tween().tween_property(_fade, "color:a", 0.0, 3.0).set_ease(Tween.EASE_IN)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _menu and not _menu.visible \
+			and not OS.has_feature("no_autopause") and not get_tree().has_meta("automation"):
+		_set_menu(true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		if _reader.visible:
+			_close_reader()
+		else:
+			_set_menu(not _menu.visible)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("interact") and _reader.visible \
+			and Engine.get_process_frames() > _opened_frame + 5:
+		_close_reader()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("debug_overlay"):
+		_debug.visible = not _debug.visible
+
+
+func _process(_delta: float) -> void:
+	if _debug.visible:
+		var player := get_tree().get_first_node_in_group("player") as Player
+		_debug.text = "%d FPS   %.1f m/s   %v" % [Engine.get_frames_per_second(),
+				player.ground_speed(), player.global_position.snappedf(0.1)]
+
+
+func _connect_events() -> void:
+	Events.focus_changed.connect(func(text: String, usable: bool) -> void:
+		_prompt.text = text
+		_prompt.modulate = Color.WHITE if usable else Color(1, 1, 1, 0.5)
+		_dot.modulate = Color(1.0, 0.8, 0.45) if usable else Color(1, 1, 1, 0.55))
+	Events.hold_progressed.connect(func(ratio: float) -> void:
+		_hold.value = ratio
+		_hold.visible = ratio > 0.0)
+	Events.notice_requested.connect(_show_notice)
+	Events.subtitle_requested.connect(_show_subtitle)
+	Events.document_opened.connect(_open_reader)
+	Events.title_requested.connect(_show_title)
+
+
+func _show_notice(text: String) -> void:
+	_notice.text = text
+	if _notice_tween:
+		_notice_tween.kill()
+	_notice_tween = create_tween()
+	_notice_tween.tween_property(_notice, "modulate:a", 1.0, 0.15)
+	_notice_tween.tween_interval(2.6)
+	_notice_tween.tween_property(_notice, "modulate:a", 0.0, 0.8)
+
+
+func _show_subtitle(speaker: String, text: String, seconds: float) -> void:
+	if _subtitle_tween:
+		_subtitle_tween.kill()
+	_subtitle.text = "" if text.is_empty() else "[center][color=#d8b26a]%s[/color]  %s[/center]" \
+			% [speaker, text]
+	_subtitle_tween = create_tween()
+	_subtitle_tween.tween_interval(seconds)
+	_subtitle_tween.tween_callback(func() -> void: _subtitle.text = "")
+
+
+func _show_title(title: String, subtitle: String) -> void:
+	_title.text = title
+	_title_sub.text = subtitle
+	var tween := create_tween()
+	tween.tween_property(_title_box, "modulate:a", 1.0, 2.5)
+	tween.tween_interval(5.0)
+	tween.tween_property(_title_box, "modulate:a", 0.0, 2.5)
+
+
+func _lock_player(locked: bool) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	if player:
+		player.controls_locked = locked
+
+
+func _open_reader(document: DocumentData) -> void:
+	_reader_title.text = document.title
+	_reader_date.text = document.date
+	_reader_body.text = document.body
+	_reader_signature.text = document.signature
+	_opened_frame = Engine.get_process_frames()
+	_reader.visible = true
+	_reader.modulate.a = 0.0
+	create_tween().tween_property(_reader, "modulate:a", 1.0, 0.2)
+	_lock_player(true)
+
+
+func _close_reader() -> void:
+	_reader.visible = false
+	Sfx.play_ui("paper", -10.0)
+	Events.document_closed.emit()
+	# Unlock a moment later so the closing key press does not reopen the document.
+	await get_tree().create_timer(0.12).timeout
+	if not _reader.visible:
+		_lock_player(false)
+
+
+func _set_menu(open: bool) -> void:
+	_menu.visible = open
+	get_tree().paused = open
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	if not open:
+		Settings.save()
+
+
+# --- construction -------------------------------------------------------------------------------
+
+func _build_overlay() -> void:
+	_dot = Panel.new()
+	var dot_style := StyleBoxFlat.new()
+	dot_style.bg_color = Color.WHITE
+	dot_style.set_corner_radius_all(3)
+	_dot.add_theme_stylebox_override("panel", dot_style)
+	_dot.modulate = Color(1, 1, 1, 0.55)
+	_place(_dot, Vector2(0.5, 0.5), Rect2(-2.5, -2.5, 5, 5))
+	_prompt = _label(24, Color.WHITE, true)
+	_place(_prompt, Vector2(0.5, 0.5), Rect2(-500, 48, 1000, 36))
+	_hold = ProgressBar.new()
+	_hold.max_value = 1.0
+	_hold.show_percentage = false
+	_hold.visible = false
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = BRASS
+	_hold.add_theme_stylebox_override("fill", fill)
+	_place(_hold, Vector2(0.5, 0.5), Rect2(-90, 90, 180, 5))
+	_notice = _label(24, Color("f0e6d2"), true)
+	_notice.modulate.a = 0.0
+	_place(_notice, Vector2(0.5, 1.0), Rect2(-700, -260, 1400, 40))
+	_subtitle = RichTextLabel.new()
+	_subtitle.bbcode_enabled = true
+	_subtitle.scroll_active = false
+	_subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_subtitle.add_theme_font_size_override("normal_font_size", 27)
+	_subtitle.add_theme_constant_override("outline_size", 8)
+	_subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_place(_subtitle, Vector2(0.5, 1.0), Rect2(-560, -190, 1120, 110))
+	_title_box = Control.new()
+	_title_box.modulate.a = 0.0
+	_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(_title_box, Vector2(0.5, 0.5), Rect2(-800, -330, 1600, 200))
+	_title = _label(92, BRASS, true)
+	_title.size = Vector2(1600, 110)
+	_title_sub = _label(26, Color("f0e6d2"), true)
+	_title_sub.position = Vector2(0, 118)
+	_title_sub.size = Vector2(1600, 40)
+	_title_box.add_child(_title)
+	_title_box.add_child(_title_sub)
+	_debug = _label(18, Color.WHITE, false)
+	_debug.visible = false
+	_place(_debug, Vector2.ZERO, Rect2(16, 12, 900, 30))
+	_fade = ColorRect.new()
+	_fade.color = Color.BLACK
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_fade)
+
+
+func _build_reader() -> void:
+	_reader = _dimmed(0.6)
+	var sheet := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = PAPER
+	style.set_content_margin_all(56)
+	style.shadow_size = 30
+	style.shadow_color = Color(0, 0, 0, 0.6)
+	sheet.add_theme_stylebox_override("panel", style)
+	sheet.custom_minimum_size = Vector2(760, 0)
+	(_reader.get_child(0) as CenterContainer).add_child(sheet)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 18)
+	sheet.add_child(box)
+	_reader_title = _label(34, INK, false)
+	_reader_date = _label(20, Color(INK, 0.7), false)
+	_reader_body = _label(24, INK, false)
+	_reader_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reader_body.custom_minimum_size.x = 640
+	_reader_signature = _label(24, INK, false)
+	_reader_signature.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var hint := _label(18, Color(INK, 0.6), true)
+	hint.text = "[E] Weglegen"
+	for label: Label in [_reader_title, _reader_date, _reader_body, _reader_signature, hint]:
+		label.add_theme_constant_override("outline_size", 0)
+		box.add_child(label)
+
+
+func _build_menu() -> void:
+	_menu = _dimmed(0.72)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 14)
+	box.custom_minimum_size.x = 560
+	(_menu.get_child(0) as CenterContainer).add_child(box)
+	var heading := _label(58, BRASS, true)
+	heading.text = "VESPERINE"
+	box.add_child(heading)
+	_slider(box, "Mausempfindlichkeit", "mouse_sensitivity", 0.02, 0.4, 0.01)
+	_slider(box, "Sichtfeld", "fov", 60.0, 100.0, 1.0)
+	_slider(box, "Kopfbewegung", "head_bob", 0.0, 1.0, 0.05)
+	_slider(box, "Kameraerschütterung", "camera_shake", 0.0, 1.0, 0.05)
+	_slider(box, "Lautstärke", "master_volume", 0.0, 1.0, 0.05)
+	_toggle(box, "Y-Achse umkehren", "invert_y")
+	_toggle(box, "Vollbild", "fullscreen")
+	_button(box, "Weiter", func() -> void: _set_menu(false))
+	_button(box, "Spiel beenden", func() -> void:
+		Settings.save()
+		get_tree().quit())
+	var help := _label(18, Color(1, 1, 1, 0.65), true)
+	help.text = "WASD Bewegen   Umschalt Sprinten   Strg/C Ducken   Leertaste Springen\n" \
+			+ "E Benutzen   F Lampe   F3 Leistungsanzeige"
+	box.add_child(help)
+
+
+func _dimmed(alpha: float) -> Control:
+	var backdrop := ColorRect.new()
+	backdrop.color = Color(0.02, 0.025, 0.035, alpha)
+	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.visible = false
+	add_child(backdrop)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	backdrop.add_child(center)
+	return backdrop
+
+
+func _label(font_size: int, color: Color, centered: bool) -> Label:
+	var label := Label.new()
+	label.add_theme_font_override("font", _serif)
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
+	label.add_theme_constant_override("outline_size", 6)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if centered:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return label
+
+
+func _place(control: Control, anchor: Vector2, rect: Rect2) -> void:
+	add_child(control)
+	control.anchor_left = anchor.x
+	control.anchor_right = anchor.x
+	control.anchor_top = anchor.y
+	control.anchor_bottom = anchor.y
+	control.offset_left = rect.position.x
+	control.offset_top = rect.position.y
+	control.offset_right = rect.end.x
+	control.offset_bottom = rect.end.y
+
+
+func _row(box: VBoxContainer, text: String) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	var label := _label(22, Color("f0e6d2"), false)
+	label.text = text
+	label.custom_minimum_size.x = 270
+	row.add_child(label)
+	box.add_child(row)
+	return row
+
+
+func _slider(box: VBoxContainer, text: String, key: String, low: float, high: float,
+		step: float) -> void:
+	var row := _row(box, text)
+	var slider := HSlider.new()
+	slider.min_value = low
+	slider.max_value = high
+	slider.step = step
+	slider.value = Settings.get(key)
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.value_changed.connect(func(value: float) -> void:
+		Settings.set(key, value)
+		Settings.apply())
+	row.add_child(slider)
+
+
+func _toggle(box: VBoxContainer, text: String, key: String) -> void:
+	var row := _row(box, text)
+	var check := CheckButton.new()
+	check.button_pressed = Settings.get(key)
+	check.toggled.connect(func(on: bool) -> void:
+		Settings.set(key, on)
+		Settings.apply())
+	row.add_child(check)
+
+
+func _button(box: VBoxContainer, text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.add_theme_font_override("font", _serif)
+	button.add_theme_font_size_override("font_size", 26)
+	button.pressed.connect(action)
+	box.add_child(button)

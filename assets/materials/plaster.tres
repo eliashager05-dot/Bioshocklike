@@ -1,0 +1,16 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_albedo.png" id="1_4bp8t"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_normal.png" id="2_dxe7e"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_orm.png" id="3_ygvkg"]
+
+[resource]
+albedo_texture = ExtResource("1_4bp8t")
+orm_texture = ExtResource("3_ygvkg")
+normal_enabled = true
+normal_texture = ExtResource("2_dxe7e")
+uv1_scale = Vector3(0.3125, 0.3125, 0.3125)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 8.0
+uv1_world_triplanar = true
+texture_filter = 5

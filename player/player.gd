@@ -1,0 +1,209 @@
+class_name Player
+extends CharacterBody3D
+## First-person body: movement, crouching, jumping, stair stepping.
+## View (camera), interaction and footsteps are separate child nodes that read this state.
+
+signal landed(fall_height: float)
+signal jumped
+signal stepped(height: float)  ## Emitted when the body snaps vertically on a stair.
+
+@export var config: PlayerConfig
+
+var controls_locked := false
+var is_crouching := false
+var is_sprinting := false
+var was_grounded := true
+var grounded := true  ## Use this instead of is_on_floor(): it also covers our own stair snap.
+
+var _coyote := 0.0
+var _jump_buffer := 0.0
+var _peak_y := 0.0
+var _height := 1.8
+var _shape: CylinderShape3D
+var _respawn := Transform3D.IDENTITY
+
+@onready var collision: CollisionShape3D = $Collision
+@onready var view: PlayerView = $View
+
+
+func _ready() -> void:
+	_shape = collision.shape.duplicate()
+	collision.shape = _shape
+	_height = config.stand_height
+	_apply_height()
+	floor_snap_length = config.step_height + 0.05
+	floor_max_angle = deg_to_rad(47.0)
+	_respawn = global_transform
+	_peak_y = global_position.y
+
+
+func _physics_process(delta: float) -> void:
+	var input := Vector2.ZERO
+	if not controls_locked:
+		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	_update_crouch(delta)
+	_update_jump(delta)
+
+	var wish := Basis(Vector3.UP, view.yaw) * Vector3(input.x, 0.0, input.y)
+	is_sprinting = (not controls_locked and Input.is_action_pressed("sprint")
+			and not is_crouching and input.y < -0.3)
+	var speed := config.walk_speed
+	if is_crouching:
+		speed = config.crouch_speed
+	elif is_sprinting:
+		speed = config.sprint_speed
+	if input.y > 0.1:
+		speed *= config.backward_factor
+
+	var rate := config.air_control
+	if grounded:
+		rate = config.ground_acceleration if wish.length_squared() > 0.01 else config.ground_friction
+	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
+	horizontal = horizontal.lerp(wish * speed, 1.0 - exp(-rate * delta))
+	if wish == Vector3.ZERO and horizontal.length_squared() < 0.0025:
+		horizontal = Vector3.ZERO
+	velocity.x = horizontal.x
+	velocity.z = horizontal.z
+
+	was_grounded = grounded
+	var before_y := global_position.y
+	if was_grounded and velocity.y <= 0.0:
+		_try_step_up(horizontal * delta)
+	move_and_slide()
+	grounded = is_on_floor() or (was_grounded and velocity.y <= 0.0 and _snap_down())
+	_push_props()
+
+	if grounded:
+		if was_grounded:
+			# Any vertical change beyond what the floor slope explains is a stair snap.
+			var change := global_position.y - before_y
+			if absf(change) > 0.06:
+				stepped.emit(change)
+		else:
+			landed.emit(maxf(_peak_y - global_position.y, 0.0))
+		_peak_y = global_position.y
+	else:
+		_peak_y = maxf(_peak_y, global_position.y)
+	if global_position.y < -40.0:
+		teleport(_respawn)
+
+
+func teleport(target: Transform3D) -> void:
+	global_position = target.origin
+	view.yaw = target.basis.get_euler().y
+	view.pitch = 0.0
+	velocity = Vector3.ZERO
+	_peak_y = target.origin.y
+	reset_physics_interpolation()
+
+
+func set_checkpoint(target: Transform3D) -> void:
+	_respawn = target
+
+
+func eye_height() -> float:
+	return _height - config.eye_offset
+
+
+func ground_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func can_stand() -> bool:
+	var query := PhysicsShapeQueryParameters3D.new()
+	var probe := CylinderShape3D.new()
+	probe.radius = _shape.radius - 0.03
+	probe.height = config.stand_height - config.crouch_height
+	query.shape = probe
+	query.transform = Transform3D(Basis.IDENTITY, global_position
+			+ Vector3.UP * (config.crouch_height + probe.height * 0.5 + 0.02))
+	query.collision_mask = 1
+	query.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func _update_crouch(delta: float) -> void:
+	var wants := not controls_locked and Input.is_action_pressed("crouch")
+	if wants:
+		is_crouching = true
+	elif is_crouching and can_stand():
+		is_crouching = false
+	var target := config.crouch_height if is_crouching else config.stand_height
+	if not is_equal_approx(_height, target):
+		_height = lerpf(_height, target, 1.0 - exp(-config.crouch_rate * delta))
+		if absf(_height - target) < 0.005:
+			_height = target
+		_apply_height()
+
+
+func _apply_height() -> void:
+	_shape.height = _height
+	collision.position.y = _height * 0.5
+
+
+func _update_jump(delta: float) -> void:
+	if grounded:
+		_coyote = config.coyote_time
+	else:
+		_coyote -= delta
+		velocity.y -= config.gravity * delta
+	_jump_buffer -= delta
+	if not controls_locked and Input.is_action_just_pressed("jump"):
+		_jump_buffer = config.jump_buffer
+	if _jump_buffer > 0.0 and _coyote > 0.0 and not is_crouching:
+		grounded = false
+		velocity.y = sqrt(2.0 * config.gravity * config.jump_height)
+		_jump_buffer = 0.0
+		_coyote = 0.0
+		jumped.emit()
+
+
+## Lifts the body onto low ledges: probe up, forward and down, then move up by the found height.
+func _try_step_up(motion: Vector3) -> void:
+	if motion.length_squared() < 0.000001 or not test_move(global_transform, motion):
+		return
+	var lift := Vector3.UP * config.step_height
+	if test_move(global_transform, lift):
+		return
+	var raised := global_transform.translated(lift)
+	var probe := motion.normalized() * maxf(motion.length(), 0.06)
+	if test_move(raised, probe):
+		return
+	var hit := KinematicCollision3D.new()
+	if not test_move(raised.translated(probe), -lift, hit):
+		return
+	if hit.get_angle() > floor_max_angle or hit.get_collider() is RigidBody3D:
+		return
+	var rise := config.step_height - hit.get_travel().length()
+	if rise > 0.02:
+		global_position.y += rise + 0.002
+
+
+## Engine floor snapping can miss a tick when the cylinder rim rests on a tread edge, which would
+## turn walking downstairs into small hops. This keeps the feet down if walkable ground is near.
+func _snap_down() -> bool:
+	var reach := config.step_height + 0.05
+	var from := global_position + Vector3.UP * 0.1
+	var query := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * (reach + 0.1), 1, [get_rid()])
+	var below := get_world_3d().direct_space_state.intersect_ray(query)
+	if below.is_empty() or (below.normal as Vector3).angle_to(Vector3.UP) > floor_max_angle:
+		return false
+	var hit := KinematicCollision3D.new()
+	if not test_move(global_transform, Vector3.DOWN * reach, hit):
+		return false
+	global_position += hit.get_travel()
+	velocity.y = 0.0
+	return true
+
+
+func _push_props() -> void:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var body := hit.get_collider() as RigidBody3D
+		if body == null or hit.get_normal().y > 0.6:
+			continue
+		var direction := -hit.get_normal()
+		var missing := velocity.dot(direction) - body.linear_velocity.dot(direction)
+		if missing > 0.0:
+			body.apply_impulse(direction * minf(missing * body.mass, config.push_force),
+					hit.get_position() - body.global_position)

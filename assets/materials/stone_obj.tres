@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/stone_albedo.png" id="1_d0cqd"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone_normal.png" id="2_bdfsg"]
+[ext_resource type="Texture2D" path="res://assets/textures/stone_orm.png" id="3_is3kg"]
+
+[resource]
+albedo_texture = ExtResource("1_d0cqd")
+orm_texture = ExtResource("3_is3kg")
+normal_enabled = true
+normal_texture = ExtResource("2_bdfsg")
+uv1_scale = Vector3(0.3846154, 0.3846154, 0.3846154)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 8.0
+texture_filter = 5

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "An die, die nach mir kommt"
+date = "Ohne Datum"
+body = "Sie nennen es Vesperine. Dort oben ist immer Abend, und niemand weint.
+
+Ich habe gefragt, wie eine Stadt schweben kann. Man hat gelächelt und gesagt: Wir haben alles abgelegt, was uns unten hielt.
+
+Ich habe die Behälter gesehen, in denen sie es aufbewahren. Auf einem stand mein Name. Ich weiß nicht mehr, was darin war."
+signature = "Ilse"

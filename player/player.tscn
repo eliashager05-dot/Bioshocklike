@@ -1,0 +1,51 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://player/player.gd" id="1"]
+[ext_resource type="Script" path="res://player/player_view.gd" id="2"]
+[ext_resource type="Script" path="res://player/footsteps.gd" id="3"]
+[ext_resource type="Script" path="res://player/interactor.gd" id="4"]
+[ext_resource type="Resource" path="res://data/player/default_player.tres" id="5"]
+
+[sub_resource type="CylinderShape3D" id="body"]
+height = 1.8
+radius = 0.32
+
+[node name="Player" type="CharacterBody3D" groups=["player"]]
+collision_layer = 2
+collision_mask = 13
+script = ExtResource("1")
+config = ExtResource("5")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("body")
+
+[node name="View" type="Node3D" parent="." node_paths=PackedStringArray("player", "camera", "lamp")]
+script = ExtResource("2")
+player = NodePath("..")
+camera = NodePath("Camera")
+lamp = NodePath("Camera/Lamp")
+
+[node name="Camera" type="Camera3D" parent="View"]
+current = true
+near = 0.04
+far = 900.0
+
+[node name="Lamp" type="SpotLight3D" parent="View/Camera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, -0.18, 0)
+visible = false
+light_color = Color(1, 0.86, 0.66, 1)
+light_energy = 5.0
+light_volumetric_fog_energy = 0.4
+shadow_enabled = true
+spot_range = 22.0
+spot_angle = 38.0
+spot_angle_attenuation = 1.6
+
+[node name="Footsteps" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("3")
+player = NodePath("..")
+
+[node name="Interactor" type="Node" parent="." node_paths=PackedStringArray("player")]
+script = ExtResource("4")
+player = NodePath("..")
