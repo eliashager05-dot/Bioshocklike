@@ -5,7 +5,6 @@ extends "res://tests/capture_combat.gd"
 
 func _ready() -> void:
 	get_tree().set_meta("automation", true)
-	SaveGame.path = "user://test_save.json"
 	var main := (load("res://world/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	get_tree().current_scene = self

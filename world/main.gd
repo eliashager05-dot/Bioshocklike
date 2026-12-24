@@ -15,6 +15,8 @@ func _ready() -> void:
 		tree.remove_meta("load_save")
 		data = SaveGame.read()
 	SaveGame.forget_request()
+	if tree.has_meta("automation"):
+		SaveGame.path = "user://test_save.json"  # Tests and captures never touch the player's own save.
 	level = (load(LEVEL) as PackedScene).instantiate()
 	if not data.is_empty():
 		SaveGame.apply_level(level, data)

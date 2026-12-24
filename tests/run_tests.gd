@@ -13,7 +13,6 @@ var _busy := false  ## The arsenal tests stage their enemies themselves.
 
 func _ready() -> void:
 	get_tree().set_meta("automation", true)
-	SaveGame.path = "user://test_save.json"  # Never touch the player's own save.
 	main = (load("res://world/main.tscn") as PackedScene).instantiate()
 	add_child(main)
 	get_tree().current_scene = self
