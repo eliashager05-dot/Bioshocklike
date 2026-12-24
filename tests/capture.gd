@@ -11,6 +11,7 @@ const SHOTS := [
 	["05_study_dark", Vector3(-9.2, 1.66, 4.0), Vector3(-13, 1.2, 8), false],
 	["06_crawl", Vector3(5.2, 1.4, 0.6), Vector3(8.2, 0.7, -1.7), false],
 	["07_machine_dark", Vector3(9.4, 1.66, -1.4), Vector3(14, 1.3, 3), false],
+	["07b_pump_dark", Vector3(12.6, 1.66, 8.0), Vector3(12.9, 1.0, 16), false],
 	["08_hall_lit", Vector3(4.5, 1.66, 10.8), Vector3(-2, 2.6, 1), true],
 	["09_hall_gallery", Vector3(6.6, 5.66, 2.0), Vector3(-3, 3.4, 6), true],
 	["10_study_lit", Vector3(-9.2, 1.66, 4.0), Vector3(-13, 1.2, 8), true],
@@ -18,6 +19,9 @@ const SHOTS := [
 	["12_breaker", Vector3(13.6, 1.66, -0.6), Vector3(16, 1.4, 0.1), true],
 	["13_north_lock", Vector3(-1.2, 1.66, 0.6), Vector3(0.3, 1.8, -4.2), true],
 	["14_secret", Vector3(-12.2, 1.6, 1.0), Vector3(-14.4, 1.0, -1.3), true],
+	["17_pump_house", Vector3(12.6, 1.66, 8.0), Vector3(12.9, 1.0, 16), true],
+	["18_pump_platform", Vector3(14.6, 1.7, 15.8), Vector3(9.6, 1.3, 8.6), true],
+	["19_pump_racks", Vector3(13.6, 1.66, 17.2), Vector3(8.6, 0.8, 15.6), true],
 	["15_silo", Vector3(1.2, 1.66, -9.6), Vector3(-0.6, 0.2, -20), true],
 	["16_silo_down", Vector3(6.6, 1.7, -13.9), Vector3(-1.0, -12, -21), true],
 ]

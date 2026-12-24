@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="ShockAbility" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://abilities/shock_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Gewitter über Triest, 1911"
+description = "Jemand hat diesen Abend vergessen wollen. Jetzt gehört er dir."

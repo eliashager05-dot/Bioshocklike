@@ -26,12 +26,22 @@ var _notice_tween: Tween
 var _subtitle_tween: Tween
 var _serif := SystemFont.new()
 var _opened_frame := 0
+var _vitals: Control
+var _health_bar: ProgressBar
+var _energy_bar: ProgressBar
+var _ability_name: Label
+var _ammo: Label
+var _marker: Control
+var _marker_tween: Tween
+var _hurt: ColorRect
+var _death: Label
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_serif.font_names = ["Constantia", "Georgia", "Times New Roman", "serif"]
 	_build_overlay()
+	_build_combat()
 	_build_reader()
 	_build_menu()
 	_connect_events()
@@ -80,6 +90,7 @@ func _connect_events() -> void:
 	Events.subtitle_requested.connect(_show_subtitle)
 	Events.document_opened.connect(_open_reader)
 	Events.title_requested.connect(_show_title)
+	_connect_combat()
 
 
 func _show_notice(text: String) -> void:
@@ -200,6 +211,109 @@ func _build_overlay() -> void:
 	add_child(_fade)
 
 
+func _build_combat() -> void:
+	_hurt = ColorRect.new()
+	_hurt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var hurt := ShaderMaterial.new()
+	hurt.shader = load("res://assets/shaders/hurt.gdshader")
+	_hurt.material = hurt
+	add_child(_hurt)
+	_vitals = Control.new()
+	_vitals.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vitals.modulate.a = 0.0
+	_place(_vitals, Vector2(0, 1), Rect2(64, -118, 340, 80))
+	_health_bar = _bar(_vitals, 0.0, 340.0, Color("b8412f"))
+	_energy_bar = _bar(_vitals, 26.0, 250.0, Color("6fa8e8"))
+	_energy_bar.visible = false
+	_ability_name = _label(18, Color("bcd4f2"), false)
+	_ability_name.position = Vector2(0, 42)
+	_vitals.add_child(_ability_name)
+	_ammo = _label(46, Color("f0e6d2"), false)
+	_ammo.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ammo.visible = false
+	_place(_ammo, Vector2(1, 1), Rect2(-364, -124, 300, 64))
+	_marker = Control.new()
+	_marker.modulate.a = 0.0
+	_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(_marker, Vector2(0.5, 0.5), Rect2(0, 0, 0, 0))
+	_marker.draw.connect(func() -> void:
+		for d: Vector2 in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			_marker.draw_line(d * 7.0, d * 14.0, Color.WHITE, 2.0, true))
+	_death = _label(54, Color("d9c9a3"), true)
+	_death.text = "Noch nicht vergessen."
+	_death.modulate.a = 0.0
+	_place(_death, Vector2(0.5, 0.5), Rect2(-700, -40, 1400, 80))
+
+
+func _bar(parent: Control, y: float, width: float, color: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.value = 1.0
+	bar.step = 0.001
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.02, 0.02, 0.025, 0.65)
+	back.border_color = Color(BRASS, 0.8)
+	back.set_border_width_all(2)
+	back.set_expand_margin_all(3)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("background", back)
+	bar.add_theme_stylebox_override("fill", fill)
+	parent.add_child(bar)
+	bar.position = Vector2(0, y)
+	bar.size = Vector2(width, 12)
+	bar.custom_minimum_size.y = 12
+	return bar
+
+
+func _connect_combat() -> void:
+	Events.health_changed.connect(func(now: float, most: float) -> void:
+		_vitals.modulate.a = 1.0
+		create_tween().tween_property(_health_bar, "value", now / most, 0.2)
+		(_hurt.material as ShaderMaterial).set_shader_parameter("low", 1.0 - smoothstep(0.1, 0.45, now / most)))
+	Events.energy_changed.connect(func(now: float, most: float) -> void: _energy_bar.value = now / most)
+	Events.ability_learned.connect(func(ability: Ability) -> void:
+		_vitals.modulate.a = 1.0
+		_energy_bar.visible = true
+		_ability_name.text = ability.title)
+	Events.ammo_changed.connect(func(loaded: int, reserve: int) -> void:
+		_vitals.modulate.a = 1.0
+		_ammo.visible = true
+		_ammo.text = "%d  |  %d" % [loaded, reserve]
+		_ammo.modulate = Color(1.0, 0.5, 0.4) if loaded == 0 else Color.WHITE)
+	Events.hit_confirmed.connect(_show_marker)
+	Events.player_hurt.connect(_on_player_hurt)
+	Events.player_died.connect(func() -> void:
+		var tween := create_tween()
+		tween.tween_property(_fade, "color:a", 1.0, 1.6)
+		tween.parallel().tween_property(_death, "modulate:a", 1.0, 1.2).set_delay(0.8))
+	Events.player_respawned.connect(func() -> void:
+		create_tween().tween_property(_fade, "color:a", 0.0, 1.8)
+		create_tween().tween_property(_death, "modulate:a", 0.0, 0.8))
+
+
+func _show_marker(critical: bool, killed: bool) -> void:
+	_marker.modulate = Color(1.0, 0.35, 0.25) if killed else (Color(1.0, 0.75, 0.3) if critical else Color.WHITE)
+	_marker.scale = Vector2.ONE * (1.5 if killed or critical else 1.0)
+	if _marker_tween:
+		_marker_tween.kill()
+	_marker_tween = create_tween()
+	_marker_tween.tween_property(_marker, "modulate:a", 0.0, 0.3)
+
+
+func _on_player_hurt(damage: Damage) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Player
+	var side := Vector2.ZERO
+	if player and is_instance_valid(damage.source) and damage.source != player:
+		var local := player.view.camera.global_transform.affine_inverse() * damage.source.global_position
+		side = Vector2(local.x, local.z).normalized()
+	var material := _hurt.material as ShaderMaterial
+	material.set_shader_parameter("side", side)
+	create_tween().tween_method(func(v: float) -> void: material.set_shader_parameter("flash", v), 1.0, 0.0, 0.7)
+
+
 func _build_reader() -> void:
 	_reader = _dimmed(0.6)
 	var sheet := PanelContainer.new()
@@ -250,7 +364,8 @@ func _build_menu() -> void:
 		get_tree().quit())
 	var help := _label(18, Color(1, 1, 1, 0.65), true)
 	help.text = "WASD Bewegen   Umschalt Sprinten   Strg/C Ducken   Leertaste Springen\n" \
-			+ "E Benutzen   F Lampe   F3 Leistungsanzeige"
+			+ "E Benutzen   F Lampe   F3 Leistungsanzeige\n" \
+			+ "Linksklick Schießen   R Nachladen   Rechtsklick oder Q Fähigkeit"
 	box.add_child(help)
 
 

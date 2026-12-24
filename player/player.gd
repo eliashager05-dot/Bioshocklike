@@ -8,6 +8,9 @@ signal jumped
 signal stepped(height: float)  ## Emitted when the body snaps vertically on a stair.
 
 @export var config: PlayerConfig
+@export var health: Health
+@export var weapons: WeaponRig
+@export var abilities: AbilityUser
 
 var controls_locked := false
 var is_crouching := false
@@ -21,6 +24,7 @@ var _peak_y := 0.0
 var _height := 1.8
 var _shape: CylinderShape3D
 var _respawn := Transform3D.IDENTITY
+var _slump := 0.0  ## Lowers the eyes while dying.
 
 @onready var collision: CollisionShape3D = $Collision
 @onready var view: PlayerView = $View
@@ -35,6 +39,9 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(47.0)
 	_respawn = global_transform
 	_peak_y = global_position.y
+	health.changed.connect(func(now: float, most: float) -> void: Events.health_changed.emit(now, most))
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
 
 
 func _physics_process(delta: float) -> void:
@@ -68,7 +75,7 @@ func _physics_process(delta: float) -> void:
 	was_grounded = grounded
 	var before_y := global_position.y
 	if was_grounded and velocity.y <= 0.0:
-		_try_step_up(horizontal * delta)
+		Stairs.step_up(self, horizontal * delta, config.step_height)
 	move_and_slide()
 	grounded = is_on_floor() or (was_grounded and velocity.y <= 0.0 and _snap_down())
 	_push_props()
@@ -84,7 +91,7 @@ func _physics_process(delta: float) -> void:
 		_peak_y = global_position.y
 	else:
 		_peak_y = maxf(_peak_y, global_position.y)
-	if global_position.y < -40.0:
+	if global_position.y < -40.0 and not is_dead():
 		teleport(_respawn)
 
 
@@ -101,8 +108,12 @@ func set_checkpoint(target: Transform3D) -> void:
 	_respawn = target
 
 
+func is_dead() -> bool:
+	return health.is_dead()
+
+
 func eye_height() -> float:
-	return _height - config.eye_offset
+	return _height - config.eye_offset - _slump
 
 
 func ground_speed() -> float:
@@ -158,27 +169,6 @@ func _update_jump(delta: float) -> void:
 		jumped.emit()
 
 
-## Lifts the body onto low ledges: probe up, forward and down, then move up by the found height.
-func _try_step_up(motion: Vector3) -> void:
-	if motion.length_squared() < 0.000001 or not test_move(global_transform, motion):
-		return
-	var lift := Vector3.UP * config.step_height
-	if test_move(global_transform, lift):
-		return
-	var raised := global_transform.translated(lift)
-	var probe := motion.normalized() * maxf(motion.length(), 0.06)
-	if test_move(raised, probe):
-		return
-	var hit := KinematicCollision3D.new()
-	if not test_move(raised.translated(probe), -lift, hit):
-		return
-	if hit.get_angle() > floor_max_angle or hit.get_collider() is RigidBody3D:
-		return
-	var rise := config.step_height - hit.get_travel().length()
-	if rise > 0.02:
-		global_position.y += rise + 0.002
-
-
 ## Engine floor snapping can miss a tick when the cylinder rim rests on a tread edge, which would
 ## turn walking downstairs into small hops. This keeps the feet down if walkable ground is near.
 func _snap_down() -> bool:
@@ -207,3 +197,26 @@ func _push_props() -> void:
 		if missing > 0.0:
 			body.apply_impulse(direction * minf(missing * body.mass, config.push_force),
 					hit.get_position() - body.global_position)
+
+
+func _on_damaged(damage: Damage) -> void:
+	view.add_trauma(0.35 + damage.amount * 0.008)
+	view.kick(randf_range(-1.0, 2.0), randf_range(-3.0, 3.0))
+	velocity += damage.direction * 2.5
+	Sfx.play_ui("player_hurt", -4.0)
+	Events.player_hurt.emit(damage)
+
+
+## Death is a setback, not a reload: the player wakes at the last checkpoint with the world as it was.
+func _on_died(_damage: Damage) -> void:
+	controls_locked = true
+	Sfx.play_ui("player_death", -2.0)
+	Events.player_died.emit()
+	create_tween().tween_property(self, "_slump", 1.25, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await get_tree().create_timer(3.4, false).timeout
+	_slump = 0.0
+	teleport(_respawn)
+	health.heal(health.maximum)
+	weapons.ensure_minimum_ammo()
+	controls_locked = false
+	Events.player_respawned.emit()

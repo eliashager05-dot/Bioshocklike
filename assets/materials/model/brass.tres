@@ -1,0 +1,13 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/brass_albedo.png" id="1_xdeax"]
+[ext_resource type="Texture2D" path="res://assets/textures/brass_normal.png" id="2_camok"]
+[ext_resource type="Texture2D" path="res://assets/textures/brass_orm.png" id="3_8nyyr"]
+
+[resource]
+albedo_texture = ExtResource("1_xdeax")
+orm_texture = ExtResource("3_8nyyr")
+normal_enabled = true
+normal_texture = ExtResource("2_camok")
+uv1_scale = Vector3(4, 4, 4)
+texture_filter = 5

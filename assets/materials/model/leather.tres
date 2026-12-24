@@ -1,0 +1,14 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/leather_albedo.png" id="1_xtlxn"]
+[ext_resource type="Texture2D" path="res://assets/textures/leather_normal.png" id="2_5x4oa"]
+[ext_resource type="Texture2D" path="res://assets/textures/leather_orm.png" id="3_dpcp8"]
+
+[resource]
+albedo_color = Color(0.16, 0.085, 0.05, 1)
+albedo_texture = ExtResource("1_xtlxn")
+orm_texture = ExtResource("3_dpcp8")
+normal_enabled = true
+normal_texture = ExtResource("2_5x4oa")
+uv1_scale = Vector3(5, 5, 5)
+texture_filter = 5

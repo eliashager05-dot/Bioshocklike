@@ -3,6 +3,7 @@ extends Node3D
 ## Level script of the Kaltenhorn weather station: ambience, power-up sequence, silo reveal.
 
 @export var circuit: PowerCircuit
+@export var pressure: PowerCircuit
 @export var blast_door: BlastDoor
 @export var spawn: Marker3D
 @export var silo_lights: Array[Light3D] = []
@@ -11,12 +12,14 @@ extends Node3D
 @export var wind: AudioStreamPlayer
 @export var interior_drone: AudioStreamPlayer
 @export var music: AudioStreamPlayer
+@export var combat_music: AudioStreamPlayer
 @export var probes: Array[ReflectionProbe] = []
 
 var _zones_inside := 0
 var _revealed := false
 var _lamp_hinted := false
 var _ambience_tween: Tween
+var _combat := 0.0
 
 
 func _ready() -> void:
@@ -26,13 +29,21 @@ func _ready() -> void:
 		zone.player_left.connect(_on_zone.bind(-1))
 	reveal_zone.player_entered.connect(_reveal)
 	circuit.energized_changed.connect(_on_power)
+	pressure.energized_changed.connect(_on_pressure)
 	for light in silo_lights:
 		light.visible = false
 	wind.play()
 	interior_drone.play()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	var hunted := get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_hunting())
+	_combat = move_toward(_combat, 1.0 if hunted else 0.0, delta * (1.2 if hunted else 0.25))
+	if _combat > 0.0 and not combat_music.playing:
+		combat_music.play()
+	elif _combat <= 0.0 and combat_music.playing:
+		combat_music.stop()
+	combat_music.volume_db = linear_to_db(maxf(_combat, 0.001)) - 9.0
 	var camera := get_viewport().get_camera_3d()
 	if camera:
 		snowfall.global_position = camera.global_position + Vector3(0.0, 7.0, 0.0)
@@ -74,4 +85,10 @@ func _reveal() -> void:
 		tween.tween_interval(0.75)
 	tween.tween_interval(3.0)
 	tween.tween_callback(func() -> void:
-		Events.title_requested.emit("VESPERINE", "Ende von Meilenstein 1. Der Aufstieg folgt."))
+		Events.title_requested.emit("VESPERINE", "Ende von Meilenstein 2. Der Aufstieg folgt."))
+
+
+func _on_pressure(_on: bool) -> void:
+	Events.notice_requested.emit("Die Pumpe läuft. Die Schleuse hat wieder Druck.")
+	await get_tree().create_timer(5.0, false).timeout
+	Events.subtitle_requested.emit("STIMME VOR DEM TOR", "Wir haben die Pumpe gehört. Mach bitte auf. Wir nehmen dir nur das Schwere ab.", 6.0)

@@ -20,6 +20,7 @@ func _ready() -> void:
 	level = main.get("level")
 	await _test_movement()
 	await _test_menu()
+	await _test_combat()
 	await _test_playthrough()
 	print("\n%d checks, %d failed" % [checks, failures])
 	get_tree().quit(failures)
@@ -58,6 +59,11 @@ func _walk_to(target: Vector3, seconds := 12.0, radius := 0.25) -> bool:
 		if offset.length() < radius:
 			reached = true
 			break
+		var hunter := _visible_hunter()
+		if hunter:
+			Input.action_release("move_forward")
+			await _fight([String(hunter.name)], 20.0)
+			Input.action_press("move_forward")
 		player.view.yaw = atan2(-offset.x, -offset.z)
 		await get_tree().physics_frame
 	Input.action_release("move_forward")
@@ -209,6 +215,9 @@ func _test_playthrough() -> void:
 	ok = await _walk_to(Vector3(7.6, 0, -1.5), 5.0, 0.15) and await _walk_to(Vector3(9.4, 0, -1.5), 5.0)
 	Input.action_release("crouch")
 	_check(ok, "crawls into the machine room")
+	await _walk_to(Vector3(10.9, 0, -1.7))
+	await _use(Vector3(11.0, 0.82, -2.45))
+	_check(player.weapons.current != null and player.weapons.magazines[player.weapons.current] == 6, "picks up the revolver")
 	await _walk_to(Vector3(14.6, 0, 0))
 	await _use(Vector3(15.6, 1.3, 0), 60)
 	await _ticks(60)
@@ -222,6 +231,12 @@ func _test_playthrough() -> void:
 	_check(machine_door.is_open, "unbolts the machine room door from the inside")
 	_check(await _walk_to(Vector3(6.8, 0, 3.0)), "returns to the hall through the door")
 
+	await _walk_to(Vector3(3.6, 0, 0.6))
+	await _walk_to(Vector3(2.75, 0, -2.2))
+	await _use(Vector3(2.75, 1.16, -3.25))
+	await _ticks(30)
+	_check(not level.blast_door.is_open and level.blast_door.panel.enabled, "north lock still refuses without pressure")
+	await _pump_house()
 	await _walk_to(Vector3(3.6, 0, 0.6))
 	await _walk_to(Vector3(2.75, 0, -2.2))
 	await _use(Vector3(2.75, 1.16, -3.25))
@@ -266,3 +281,226 @@ func _test_playthrough() -> void:
 
 func _path_x(z: float) -> float:
 	return 7.0 * sin((z - 19.0) * 0.06) * smoothstep(19.0, 36.0, z)
+
+
+# --- combat -------------------------------------------------------------------------------------
+
+func _enemy(node_name: String) -> Enemy:
+	return level.get_node(node_name) as Enemy
+
+
+func _put(enemy: Enemy, position: Vector3, yaw_degrees: float, passive := true) -> void:
+	enemy.global_position = position
+	enemy.rotation.y = deg_to_rad(yaw_degrees)
+	enemy.velocity = Vector3.ZERO
+	enemy.health.current = enemy.health.maximum
+	enemy.senses.awareness = 0.0
+	enemy.senses.unseen_for = 99.0
+	enemy.stun_left = 0.0
+	enemy.stun_electric = false
+	enemy.route.clear()
+	enemy.change_state(&"patrol")
+	enemy.senses.process_mode = Node.PROCESS_MODE_DISABLED if passive else Node.PROCESS_MODE_INHERIT
+	enemy.reset_physics_interpolation()
+
+
+func _aim(point: Vector3) -> void:
+	var offset := point - player.view.camera.global_position
+	player.view.yaw = atan2(-offset.x, -offset.z)
+	player.view.pitch = atan2(offset.y, Vector2(offset.x, offset.z).length())
+
+
+## Runs on a second copy of the level so the playthrough starts from an untouched one.
+func _test_combat() -> void:
+	print("-- combat")
+	var first := _enemy("CollectorPump")
+	var second := _enemy("CollectorHall")
+	_check(second.dormant and not second.visible, "encounter enemies wait for their cue")
+	_put(first, Vector3(14.6, 0.02, 9.5), 180.0)
+	await _place(Vector3(14.6, 0.05, 18.0), 0.0)
+	player.weapons.give(load("res://data/weapons/revolver.tres"), 12)
+	await _ticks(40)
+	var full := first.health.maximum
+	_aim(first.global_position + Vector3.UP * 1.35)
+	await _ticks(2)
+	await _hold("fire", 3)
+	await _ticks(3)
+	var body_damage := full - first.health.current
+	_check(body_damage > 30.0 and body_damage < 40.0, "body shot takes %.0f of %.0f health" % [body_damage, full])
+	_check(player.weapons.magazines[player.weapons.current] == 5, "a shot uses one round")
+	_check(first.state_name == &"stunned" or first.is_hunting(), "a hit makes the enemy flinch")
+	_put(first, Vector3(14.6, 0.02, 9.5), 180.0)
+	await _ticks(50)
+	_aim(first.global_position + Vector3.UP * 1.79)
+	await _ticks(2)
+	await _hold("fire", 3)
+	await _ticks(3)
+	_check(full - first.health.current > body_damage * 2.0, "head shot takes %.0f" % (full - first.health.current))
+	await _hold("reload", 3)
+	await _ticks(150)
+	_check(player.weapons.magazines[player.weapons.current] == 6 and player.weapons.reserve["revolver"] == 10, "reloading refills the cylinder from the reserve")
+
+	_put(first, Vector3(14.6, 0.02, 9.5), 0.0, false)  # Looking away from the player.
+	await _ticks(90)
+	_check(not first.is_hunting(), "does not see a quiet player behind it")
+	Events.noise_made.emit(Vector3(12.5, 0, 17.5), 12.0, player)
+	await _ticks(3)
+	_check(first.state_name == &"investigate", "investigates a noise")
+	var moved := first.global_position
+	await _ticks(90)
+	_check(first.global_position.distance_to(moved) > 0.8, "walks towards the noise")
+	_put(first, Vector3(14.6, 0.02, 9.5), 180.0, false)
+	var ticks := 0
+	while not first.is_hunting() and ticks < 240:
+		ticks += 1
+		await get_tree().physics_frame
+	_check(first.is_hunting() and ticks > 8, "spots a visible player after %.1f s" % (ticks / 60.0))
+	var before := player.health.current
+	ticks = 0
+	while player.health.current == before and ticks < 600:
+		ticks += 1
+		await get_tree().physics_frame
+	_check(player.health.current < before, "reaches the player and strikes after %.1f s" % (ticks / 60.0))
+
+	print("-- ability")
+	player.health.heal(100.0)
+	player.abilities.learn(load("res://data/abilities/shock.tres"))
+	second.set("dormant", false)
+	second.call("_set_dormant", false)
+	_put(first, Vector3(14.6, 0.02, 9.5), 180.0)
+	_put(second, Vector3(12.0, 0.02, 9.5), 180.0)
+	await _place(Vector3(14.6, 0.05, 18.0), 0.0)
+	_aim(first.global_position + Vector3.UP * 1.3)
+	await _ticks(2)
+	await _hold("cast", 3)
+	await _ticks(4)
+	_check(first.stun_electric and first.health.current < full, "electricity hurts and stuns")
+	_check(second.stun_electric, "electricity jumps to a second enemy")
+	_check(player.abilities.energy < 76.0, "casting costs residuum")
+	var shocked := first.health.current
+	_aim(first.global_position + Vector3.UP * 1.35)
+	await _ticks(20)
+	await _hold("fire", 3)
+	await _ticks(3)
+	_check(shocked - first.health.current > body_damage * 1.3, "shocked enemies take more damage")
+	_put(first, Vector3(10.6, -0.12, 12.0), 180.0)
+	_put(second, Vector3(16.4, 0.02, 10.0), 180.0)
+	await _place(Vector3(14.6, 0.05, 18.0), 0.0)
+	await _ticks(50)
+	_aim(Vector3(14.6, -0.03, 14.6))
+	await _ticks(2)
+	await _hold("cast", 3)
+	await _ticks(4)
+	_check(first.stun_electric and not second.stun_electric, "water carries the shock to whoever stands in it")
+	_check(player.health.current == player.health.maximum, "a player beside the water is safe")
+
+	var lethal := Damage.new(999.0, Damage.Type.PHYSICAL, player)
+	lethal.apply_to(first)
+	await _ticks(5)
+	_check(first.state_name == &"dead" and first.collision_layer == 0, "enemies die")
+	await _walk_to(Vector3(14.6, 0, 16.6), 3.0)
+	var corpse := first.global_position - first.global_basis.z * 0.75
+	corpse.y = 0.0
+	_check(await _walk_to(corpse, 6.0), "a body on the floor does not block the way")
+	player.set_checkpoint(Transform3D(Basis.IDENTITY, Vector3(12.5, 0.05, 1.5)))
+	Damage.new(999.0, Damage.Type.MELEE, second).apply_to(player)
+	await _ticks(10)
+	_check(player.is_dead() and player.controls_locked, "the player can die")
+	await _ticks(230)
+	_check(not player.is_dead() and not player.controls_locked and player.global_position.distance_to(Vector3(12.5, 0, 1.5)) < 0.3,
+			"wakes up at the last checkpoint")
+
+	main.free()
+	main = (load("res://world/main.tscn") as PackedScene).instantiate()
+	add_child(main)
+	await _ticks(30)
+	player = main.get("player")
+	level = main.get("level")
+
+
+func _visible_hunter() -> Enemy:
+	if player.weapons.current == null or player.is_dead():
+		return null
+	for e: Enemy in get_tree().get_nodes_in_group("enemies"):
+		if e.is_hunting() and e.senses.sees_target and e.global_position.distance_to(player.global_position) < 9.0:
+			return e
+	return null
+
+
+## Fights like a moderately careful human: aims at the chest, fires, backs off, reloads.
+func _fight(names: Array, seconds: float) -> bool:
+	var enemies: Array = names.map(func(n: String) -> Enemy: return _enemy(n))
+	var reaction := 0
+	for i in int(seconds * 60.0):
+		var target: Enemy = null
+		for e: Enemy in enemies:
+			if e.dormant or e.health.is_dead() or player.is_dead():
+				continue
+			var query := PhysicsRayQueryParameters3D.create(player.view.camera.global_position, e.global_position + Vector3.UP * 1.3, 1)
+			if player.get_world_3d().direct_space_state.intersect_ray(query).is_empty() \
+					and (target == null or e.global_position.distance_to(player.global_position) < target.global_position.distance_to(player.global_position)):
+				target = e
+		if enemies.all(func(e: Enemy) -> bool: return e.health.is_dead()):
+			Input.action_release("move_back")
+			return true
+		Input.action_release("fire")
+		if target:
+			reaction += 1
+			_aim(target.global_position + Vector3.UP * 1.3)
+			if reaction > 30 and i % 32 == 0:
+				Input.action_press("fire")
+			if target.global_position.distance_to(player.global_position) < 3.0:
+				Input.action_press("move_back")
+			else:
+				Input.action_release("move_back")
+		else:
+			reaction = 0
+			Input.action_release("move_back")
+		await get_tree().physics_frame
+	Input.action_release("fire")
+	Input.action_release("move_back")
+	for e: Enemy in enemies:
+		print("      %s %s at %v, health %.0f" % [e.name, e.state_name, e.global_position, e.health.current])
+	return false
+
+
+func _pump_house() -> void:
+	print("-- pump house")
+	await _walk_to(Vector3(6.8, 0, 3.0))
+	await _walk_to(Vector3(9.4, 0, 3.0))
+	await _walk_to(Vector3(10.6, 0, 3.2))
+	await _walk_to(Vector3(10.7, 0, 5.9))
+	await _walk_to(Vector3(12.4, 0, 6.3))
+	await _use(Vector3(12.5, 1.1, 7.25))
+	await _ticks(80)
+	_check((level.get_node("PumpDoor") as HingedDoor).is_open, "opens the pump house")
+	_check(await _fight(["CollectorPump"], 40.0), "beats the first collector (health left: %.0f)" % player.health.current)
+	var ok := await _walk_to(Vector3(12.5, 0, 9.3)) and await _walk_to(Vector3(9.9, 0.9, 9.3))
+	_check(ok and player.global_position.y > 0.8, "climbs the control platform")
+	await _walk_to(Vector3(9.3, 0.9, 9.0))
+	await _use(Vector3(9.1, 2.0, 8.0), 75)
+	_check(player.abilities.current != null, "opens the vessel and learns the ability")
+	await _ticks(60)
+	await _walk_to(Vector3(10.3, 0.9, 9.6))
+	_aim(Vector3(15.9, 1.35, 13.5))
+	await _ticks(4)
+	await _hold("cast", 3)
+	await _ticks(10)
+	_check(level.pressure.energized, "a shock closes the relay and starts the pump")
+	var started := Time.get_ticks_msec()
+	_check(await _fight(["CollectorGateA", "CollectorGateB"], 90.0), "survives the gate assault (health left: %.0f, rounds left: %d)"
+			% [player.health.current, player.weapons.magazines[player.weapons.current] + player.weapons.reserve["revolver"]])
+	print("      fight simulated in %d ms real time" % (Time.get_ticks_msec() - started))
+	_check((level.get_node("PumpGate") as HingedDoor).is_open, "the collectors broke the gate open")
+	if player.global_position.y > 0.5:
+		await _walk_to(Vector3(10.3, 0.9, 9.4))
+	await _walk_to(Vector3(12.5, 0, 9.3))
+	await _walk_to(Vector3(12.45, 0, 6.2))
+	await _walk_to(Vector3(10.7, 0, 5.9))
+	await _walk_to(Vector3(10.6, 0, 3.2))
+	await _walk_to(Vector3(9.4, 0, 3.0))
+	await _walk_to(Vector3(6.8, 0, 3.0))
+	_check(await _fight(["CollectorHall"], 40.0), "beats the collector in the hall")
+	if player.global_position.x > 7.5:  # The fight may have pushed us back through the doorway.
+		await _walk_to(Vector3(9.6, 0, 3.0))
+		await _walk_to(Vector3(6.8, 0, 3.0))

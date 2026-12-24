@@ -23,6 +23,8 @@ func _physics_process(delta: float) -> void:
 	if _travelled >= length:
 		_travelled = 0.0
 		_play("step", -20.0 if player.is_crouching else (-5.0 if player.is_sprinting else -10.0))
+		if not player.is_crouching:
+			Events.noise_made.emit(player.global_position, 11.0 if player.is_sprinting else 4.5, player)
 
 
 func surface_below() -> String:

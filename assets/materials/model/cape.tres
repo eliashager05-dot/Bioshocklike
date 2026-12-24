@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/wool_albedo.png" id="1_vkidm"]
+[ext_resource type="Texture2D" path="res://assets/textures/wool_normal.png" id="2_oqojt"]
+[ext_resource type="Texture2D" path="res://assets/textures/wool_orm.png" id="3_pnr5s"]
+
+[resource]
+cull_mode = 2
+albedo_color = Color(0.13, 0.045, 0.045, 1)
+albedo_texture = ExtResource("1_vkidm")
+orm_texture = ExtResource("3_pnr5s")
+normal_enabled = true
+normal_texture = ExtResource("2_oqojt")
+uv1_scale = Vector3(4, 4, 4)
+texture_filter = 5

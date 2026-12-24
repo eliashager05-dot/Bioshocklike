@@ -29,6 +29,8 @@ func _ready() -> void:
 	_bake("rock", _rock, 12.0)
 	_bake("concrete", _concrete, 4.0)
 	_bake("wallpaper", _wallpaper, 2.0)
+	_bake("wool", _wool, 3.0)
+	_bake("leather", _leather, 2.5)
 	get_tree().quit()
 
 
@@ -251,3 +253,22 @@ func _wallpaper(x: int, y: int) -> void:
 	color = color.lerp(Color(0.5, 0.37, 0.17), gold * 0.85)
 	color = color.lerp(Color(0.15, 0.12, 0.08), smoothstep(0.6, 0.85, age) * 0.5)
 	_put(x, y, color, gold * 0.3 + fine * 0.1, 1.0, 0.82 - gold * 0.42, gold * 0.6)
+
+
+## Heavy twill: diagonal ribs over fuzzy fibre noise. Neutral, tinted per material.
+func _wool(x: int, y: int) -> void:
+	var fuzz := _n("grain", x, y)
+	var rib := 0.5 + 0.5 * sin((x + y) * TAU / 16.0 + (fuzz - 0.5) * 2.0)
+	var weft := 0.5 + 0.5 * sin((x - y) * TAU / 32.0)
+	var worn := _n("medium", x, y)
+	var tone := (0.62 + rib * 0.2 + weft * 0.06 + (fuzz - 0.5) * 0.3) * (0.82 + worn * 0.36)
+	_put(x, y, Color(tone, tone, tone), rib * 0.5 + fuzz * 0.4, 0.75 + rib * 0.25, 0.93)
+
+
+## Creased leather: pebbled grain with long folds and lighter scuffs.
+func _leather(x: int, y: int) -> void:
+	var pebble := _n("grain", x, y)
+	var crease := smoothstep(0.78, 0.95, _n("ridge", x, y))
+	var scuff := smoothstep(0.6, 0.85, _n("fine", x, y) * 0.6 + _n("large", x, y) * 0.4)
+	var tone := 0.62 + pebble * 0.18 - crease * 0.25 + scuff * 0.35
+	_put(x, y, Color(tone, tone * 0.98, tone * 0.95), 0.5 + pebble * 0.35 - crease * 0.4, 1.0 - crease * 0.4, 0.64 + scuff * 0.2 + pebble * 0.1)

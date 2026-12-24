@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 1 abgeschlossen (24.12.2026).
+**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 2 abgeschlossen (24.12.2026).
 
 ## Befehle
 
@@ -11,6 +11,7 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 | `powershell -ExecutionPolicy Bypass -File tools\dev.ps1 edit` | Projekt im Godot-Editor öffnen |
 | `... dev.ps1 test` | Automatischer Durchlauf ohne Fenster (Exitcode = Fehlerzahl) |
 | `... dev.ps1 capture` | Kontrollbilder nach `%APPDATA%\Godot\app_userdata\Vesperine\capture` |
+| `... dev.ps1 models` | Blender-Modelle neu erzeugen (`$env:BLENDER` = Pfad zu blender.exe) |
 | `... dev.ps1 level` | Level neu erzeugen (überschreibt `weather_station.scn`) |
 | `... dev.ps1 pack` | Spieldaten als `build/vesperine.pck` |
 | `... dev.ps1 export` | Eigenständige EXE (braucht die Godot-Export-Templates) |
@@ -33,7 +34,29 @@ genau einem Sitz bestellt, passend für die Spielfigur. Übernatürliche Fähigk
 - 38 automatische Prüfungen inklusive komplettem Durchlauf vom Start bis zur Rakete
 - Bildzeit in 1920x1080 auf der RTX 2080: etwa 7 bis 11 ms, gemessen an 16 festen Blickpunkten
 
+## Meilenstein 2: fertig
+
+Steuerung: Linksklick schießen, R nachladen, Rechtsklick oder Q Fähigkeit, E benutzen, F Lampe.
+
+- **Kampf:** `Damage`, `Health`, Trefferzonen (Kopf und Rückengefäß sind Schwachpunkte), Zusammenzucken, Tod, Aufwachen am Kontrollpunkt
+- **Revolver:** Hitscan, Streuung je nach Bewegung, Rückstoß, Trommel mit Nachladeanimation, Mündungsfeuer, Einschläge je Material
+- **Elektrizität ("Gewitter über Triest, 1911"):** betäubt, springt auf weitere Gegner über, leitet durch Wasser, schließt Relais.
+  Betäubte Gegner nehmen 50 % mehr Schaden. Kostet Residuum, das sich langsam erneuert.
+- **Der Abholer:** Patrouille, Sehen, Hören, Suchen, Verfolgen, Ausholen und Schlagen. Es schlägt immer nur einer, die anderen
+  umkreisen. Öffnet Türen, bricht verriegelte auf.
+- **Pumpenhaus:** neuer Gebäudeteil mit Wasserbecken, Bedienpodest und Gefäßregalen
+- **Ablauf:** Die Schleuse braucht jetzt Strom und Druck. Revolver im Maschinenraum, Fähigkeit im Pumpenhaus, Relais per
+  Stromstoß schließen, Angriff durch das Tor überstehen, zurück durch die Halle.
+- HUD für Leben, Residuum, Munition, Treffer und Schadensrichtung
+- 69 automatische Prüfungen, darunter der ganze Weg mit vier Gegnern, gespielt von einem Testskript
+- Bildzeit in 1920x1080 auf der RTX 2080: 6 bis 13 ms an 20 festen Blickpunkten ohne laufenden Kampf
+
 ## Bekannte Punkte
+
+- Schwierigkeit ist nur mit dem Testskript abgestimmt, das sehr genau zielt. Menschliches Spielgefühl ist ungeprüft.
+- Nur eine Waffe, daher ist Waffenwechsel vorbereitet (`WeaponRig.equip`), aber noch nicht belegt. Projektilwaffen fehlen.
+- Der Umhang und der Mantel folgen den Knochen, es gibt keine Stoffsimulation. Bei nahen Schlägen ragt der Arm ins Bild.
+- Ein Testlauf vor der letzten Korrektur blieb hängen, weil das Testskript im Kampf durch eine Tür zurückwich. Danach zehn Läufe ohne Fehler.
 
 - Klänge und Musik sind synthetisch erzeugt und wurden noch nicht von einem Menschen abgehört.
 - Aufnahmen haben Untertitel, aber keine Stimmen.
@@ -45,9 +68,8 @@ genau einem Sitz bestellt, passend für die Spielfigur. Übernatürliche Fähigk
 ## Roadmap
 
 1. **Technisches Fundament**: fertig
-2. **Gameplay-Prototyp**: Leben und Schaden, Revolver (Hitscan), ein Gegner mit Patrouille, Sehen und Hören, Fähigkeit
-   Elektrizität (Gegner, Maschinen, Wasser), ein Kampf in einem Nebentrakt
-3. **Erweitertes Gameplay**: Telekinese und Feuer, Schrotflinte und Werfer, Deckung, Inventar, Speichern
+2. **Gameplay-Prototyp**: fertig
+3. **Erweitertes Gameplay**: Telekinese und Feuer, Schrotflinte und Werfer, Waffenwechsel, Fernkämpfer, Deckung, Inventar, Speichern
 4. **Eröffnung**: Wetterwarte ausbauen, Startanlage, bedienbarer Start in der Rakete, Durchbruch durch die Wolken, Ankunft
 5. **Himmelsstadt**: Ankunftsbezirk ohne Kampf, danach weitere Bezirke, Bewohner, Verkehr
 6. **Volle Systeme**: weitere Gegner und Fähigkeiten, Aufrüstung, Rätsel, Begegnungen

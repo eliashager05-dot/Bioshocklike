@@ -27,3 +27,5 @@ func _on_hit(_body: Node) -> void:
 	if speed > 0.9 and now > _quiet_until:
 		_quiet_until = now + 180
 		Sfx.play_at(impact_sound, global_position, clampf(speed * 2.5 - 18.0, -18.0, 0.0), 0.15)
+		if speed > 2.5:
+			Events.noise_made.emit(global_position, 12.0, self)

@@ -8,6 +8,7 @@ signal opened
 @export var right: AnimatableBody3D
 @export var panel: Interactable
 @export var circuit: PowerCircuit
+@export var pressure: PowerCircuit  ## Optional second condition: hydraulic pressure from the pump house.
 @export var warning_light: Light3D
 @export var travel := 1.55
 @export var duration := 6.0
@@ -33,6 +34,10 @@ func _on_panel_used(_actor: Node3D) -> void:
 	if not circuit.energized:
 		Sfx.play_at("locked", global_position + Vector3.UP, -6.0)
 		Events.notice_requested.emit("Die Anzeige bleibt dunkel. Kein Strom.")
+		return
+	if pressure and not pressure.energized:
+		Sfx.play_at("locked", global_position + Vector3.UP, -6.0)
+		Events.notice_requested.emit("Strom ist da, aber kein Druck. Die Leitung führt zum Pumpenhaus.")
 		return
 	if is_open or _moving:
 		return

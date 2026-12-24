@@ -1,0 +1,44 @@
+class_name Pickup
+extends Node3D
+## Something the player takes once: weapon, ammunition, bandages or an ability.
+
+@export var interactable: Interactable
+@export var weapon: WeaponData
+@export var ammo_type := "revolver"
+@export var rounds := 0
+@export var healing := 0.0
+@export var ability: Ability
+@export var notice := ""
+@export var hint := ""  ## Control hint shown shortly afterwards.
+@export var checkpoint := false
+
+
+func _ready() -> void:
+	interactable.interacted.connect(_on_taken)
+
+
+func _on_taken(actor: Node3D) -> void:
+	var player := actor as Player
+	if player == null:
+		return
+	if healing > 0.0 and player.health.current >= player.health.maximum:
+		Events.notice_requested.emit("Du bist unverletzt.")
+		return
+	if checkpoint:
+		player.set_checkpoint(Transform3D(Basis(Vector3.UP, player.view.yaw), player.global_position))
+	if weapon:
+		player.weapons.give(weapon, rounds)
+	elif rounds > 0:
+		player.weapons.add_ammo(ammo_type, rounds)
+	if healing > 0.0:
+		player.health.heal(healing)
+	if ability:
+		player.abilities.learn(ability)
+		player.view.add_trauma(0.5)
+		Fx.vapour(global_position, Vector3.UP, 50)
+	Sfx.play_ui("vessel_open" if ability else "pickup", -4.0)
+	if not notice.is_empty():
+		Events.notice_requested.emit(notice)
+	if not hint.is_empty():
+		get_tree().create_timer(3.2, false).timeout.connect(func() -> void: Events.notice_requested.emit(hint))
+	queue_free()

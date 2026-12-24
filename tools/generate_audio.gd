@@ -38,6 +38,7 @@ func _ready() -> void:
 	_save("orrery", _orrery(6.0), true)
 	_save("tape", _tape(6.0), true)
 	_save("reveal", _reveal(38.0))
+	_combat_sounds()
 	print("audio done")
 	get_tree().quit()
 
@@ -321,4 +322,135 @@ func _reveal(seconds: float) -> PackedFloat32Array:
 						+ 0.5 * sin(x * 1.0035))
 	for i in out.size():
 		out[i] *= 1.0 - smoothstep(seconds - 4.0, seconds, float(i) / RATE)
+	return out
+
+
+# --- combat -------------------------------------------------------------------------------------
+
+func _combat_sounds() -> void:
+	for i in 3:
+		_save("revolver_fire_%d" % i, _gunshot())
+		_save("impact_bullet_%d" % i, _add(_burst(0.25, 500.0, 5000.0, 26.0), _thump(0.12, 240.0, 120.0), 0.7))
+		_save("impact_bullet_metal_%d" % i, _add(_burst(0.08, 2000.0, 9000.0, 70.0), _metal(0.7, [1430.0 + i * 180.0, 2710.0, 4120.0], 8.0), 0.7))
+		_save("collector_step_%d" % i, _add(_step(0.24, 180.0, 1500.0, 0.5, 70.0, 4.0), _metal(0.3, [890.0, 1610.0], 20.0), 0.12))
+		_save("collector_hurt_%d" % i, _voice(0.42, [118.0 - i * 9.0, 88.0], 0.9))
+		_save("collector_voice_%d" % i, _voice(1.5, [[92.0, 108.0, 84.0], [101.0, 86.0, 95.0], [80.0, 98.0, 76.0]][i], 0.45))
+		_save("arc_%d" % i, _electric(0.45, 0.6))
+	_save("dry_fire", _add(_burst(0.05, 2000.0, 8000.0, 100.0), _metal(0.12, [2300.0, 3900.0], 40.0), 0.5))
+	_save("cylinder_open", _clicks([0.0, 0.09], 1700.0))
+	_save("cylinder_close", _add(_clicks([0.0, 0.05], 1200.0), _thump(0.1, 230.0, 130.0), 0.8))
+	_save("round_insert", _clicks([0.0, 0.035], 2900.0))
+	_save("weapon_raise", _add(_burst(0.3, 300.0, 2600.0, 12.0), _clicks([0.16], 1500.0), 0.6))
+	_save("swing", _swing())
+	_save("shock_cast", _add(_electric(0.9, 1.0), _thump(0.6, 150.0, 45.0), 1.6))
+	_save("cast_empty", _electric(0.18, 0.3))
+	_save("collector_attack", _voice(0.6, [96.0, 150.0, 120.0], 1.0))
+	_save("collector_death", _voice(2.2, [130.0, 90.0, 52.0, 38.0], 0.6))
+	_save("player_hurt", _add(_thump(0.3, 130.0, 55.0), _burst(0.2, 200.0, 1800.0, 20.0), 0.8))
+	_save("player_death", _add(_thump(2.4, 90.0, 24.0), _rumble(2.4, 40.0, 260.0, 0.3), 1.2))
+	_save("pickup", _add(_burst(0.14, 600.0, 4200.0, 28.0), _metal(0.25, [1250.0, 2080.0], 22.0), 0.4))
+	_save("vessel_open", _vessel())
+	_save("door_burst", _add(_add(_thump(1.0, 105.0, 36.0), _burst(0.5, 200.0, 4200.0, 11.0), 1.0), _metal(1.0, [204.0, 511.0, 938.0], 6.0), 0.6))
+	_save("pump", _pump(4.0), true)
+	_save("combat", _combat_loop(), true)
+
+
+func _gunshot() -> PackedFloat32Array:
+	var out := _add(_burst(0.9, 60.0, 9000.0, 42.0), _burst(0.9, 60.0, 1400.0, 9.0), 0.8)
+	out = _add(out, _thump(0.5, 190.0, 42.0), 1.5)
+	for i in out.size():
+		out[i] = tanh(out[i] * 1.8)
+	return _add(out, _metal(0.25, [1900.0, 3350.0], 30.0), 0.08)
+
+
+func _clicks(times: Array, pitch: float) -> PackedFloat32Array:
+	var out := _empty(0.35)
+	for t: float in times:
+		var hit := _add(_burst(0.05, 1500.0, 8000.0, 110.0), _metal(0.12, [pitch, pitch * 1.71, pitch * 2.6], 45.0), 0.5)
+		var start := int(t * RATE)
+		for i in mini(hit.size(), out.size() - start):
+			out[start + i] += hit[i]
+	return out
+
+
+func _swing() -> PackedFloat32Array:
+	var out := _band(int(0.35 * RATE), 250.0, 2200.0)
+	for i in out.size():
+		out[i] *= pow(sin(PI * float(i) / out.size()), 3.0)
+	return out
+
+
+func _electric(seconds: float, body: float) -> PackedFloat32Array:
+	var out := _band(int(seconds * RATE), 900.0, 12000.0)
+	var gate := 1.0
+	for i in out.size():
+		var t := float(i) / RATE
+		if i % 130 == 0:
+			gate = pow(_rng.randf(), 2.0) * 1.8
+		var buzz := signf(sin(TAU * 100.0 * t + sin(TAU * 37.0 * t) * 2.0))
+		out[i] = (out[i] * gate * 3.0 + buzz * 0.16 * body * gate) * exp(-t * 3.6 / seconds)
+	return out
+
+
+## Hollow, breathy growl: a pulse wave through two gliding resonances, like a voice inside a mask.
+func _voice(seconds: float, pitches: Array, rasp: float) -> PackedFloat32Array:
+	var out := _band(int(seconds * RATE), 200.0, 2600.0)
+	var phase := 0.0
+	var a1 := 0.0
+	var b1 := 0.0
+	var a2 := 0.0
+	var b2 := 0.0
+	for i in out.size():
+		var t := float(i) / out.size()
+		var at := t * (pitches.size() - 1)
+		var f := lerpf(pitches[int(at)], pitches[mini(int(at) + 1, pitches.size() - 1)], fposmod(at, 1.0))
+		phase = fposmod(phase + f * (1.0 + 0.03 * sin(i * 0.004)) / RATE, 1.0)
+		var source := (phase * 2.0 - 1.0) * 0.5 + out[i] * rasp * 1.6
+		var f1 := 2.0 * sin(PI * (420.0 + 160.0 * sin(t * 9.0)) / RATE)
+		var f2 := 2.0 * sin(PI * (1050.0 + 300.0 * sin(t * 6.0 + 1.0)) / RATE)
+		a1 += f1 * b1
+		b1 += f1 * (source - a1 - 0.22 * b1)
+		a2 += f2 * b2
+		b2 += f2 * (source - a2 - 0.18 * b2)
+		out[i] = (b1 + b2 * 0.6) * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.65, 1.0, t))
+	return out
+
+
+func _vessel() -> PackedFloat32Array:
+	var out := _add(_metal(3.0, [523.0, 784.0, 1174.0, 1568.0], 1.6), _electric(1.6, 0.5), 0.6)
+	var breath := _band(out.size(), 300.0, 1800.0)
+	for i in out.size():
+		out[i] += breath[i] * 2.0 * sin(PI * float(i) / out.size())
+	return out
+
+
+func _pump(seconds: float) -> PackedFloat32Array:
+	var out := _seamless(_band(int((seconds + 0.5) * RATE), 60.0, 900.0), 0.5)
+	for i in out.size():
+		var t := float(i) / RATE
+		var stroke := fposmod(t * 1.5, 1.0)
+		out[i] = out[i] * (0.3 + 1.6 * pow(sin(PI * stroke), 4.0)) + sin(TAU * 62.0 * t) * exp(-stroke * 9.0) * 0.8 + sin(TAU * 50.0 * t) * 0.1
+	return out
+
+
+## Eight seconds of low, uneasy pulse. Loops while enemies hunt the player.
+func _combat_loop() -> PackedFloat32Array:
+	const BEAT := 0.5
+	var out := _empty(16 * BEAT)
+	for beat in 16:
+		var hit := _thump(0.6, 82.0 if beat % 4 == 0 else 62.0, 36.0)
+		var tick := _burst(0.08, 2500.0, 9000.0, 60.0)
+		var start := int(beat * BEAT * RATE)
+		var level := [1.0, 0.0, 0.55, 0.35][beat % 4] as float
+		for i in hit.size():
+			out[(start + i) % out.size()] += hit[i] * level
+		for i in tick.size():
+			out[(start + RATE / 4 + i) % out.size()] += tick[i] * 0.12
+	for note in 8:
+		var f: float = [73.42, 73.42, 77.78, 73.42, 87.31, 77.78, 73.42, 69.3][note]
+		var start := note * RATE
+		for i in RATE:
+			var t := float(i) / RATE
+			var env := smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.75, 1.0, t))
+			out[start + i] += env * 0.32 * (sin(TAU * f * t) + 0.5 * sin(TAU * f * 2.01 * t) + 0.35 * sin(TAU * f * 3.0 * t + sin(TAU * 5.0 * t)))
 	return out

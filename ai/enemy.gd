@@ -1,0 +1,359 @@
+class_name Enemy
+extends CharacterBody3D
+## Body of every ground enemy: health, movement, animation and the state machine that drives them.
+## Behaviour lives in ai/states, perception in Senses, numbers in EnemyData.
+
+@export var data: EnemyData
+@export var route: Array[Vector3] = []
+@export var wake_circuit: PowerCircuit  ## If set, the enemy only appears when this circuit is energized.
+@export var wake_alerted := true  ## Woken enemies head for the player instead of patrolling.
+@export var loot_rounds := 4
+
+var target: Player
+var senses: Senses
+var health: Health
+var state_name := &""
+var dormant := false
+var stun_left := 0.0
+var stun_electric := false
+
+var _states: Dictionary[StringName, EnemyState] = {}
+var _state: EnemyState
+var _agent: NavigationAgent3D
+var _anim: AnimationPlayer
+var _glow: StandardMaterial3D
+var _mood := 0.0
+var _mood_target := 0.0
+var _next_attack := 0.0
+var _next_flinch := 0.0
+var _clock := 0.0
+var _step := 0.0
+var _stuck := 0.0
+
+static var _attacker: Enemy
+static var _next_line := 0
+
+
+func _ready() -> void:
+	add_to_group("enemies")
+	collision_layer = 64
+	collision_mask = 1 | 2 | 4 | 64
+	floor_snap_length = 0.4
+	health = Health.new()
+	senses = Senses.new()
+	_agent = NavigationAgent3D.new()
+	health.name = "Health"
+	health.maximum = data.health
+	add_child(health)
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
+	_build_body()
+	_agent.radius = 0.4
+	_agent.height = 1.9
+	_agent.path_desired_distance = 0.45
+	_agent.target_desired_distance = 0.4
+	add_child(_agent)
+	senses.enemy = self
+	add_child(senses)
+	senses.spotted.connect(_on_spotted)
+	senses.heard.connect(_on_heard)
+	for entry: Array in [[&"patrol", PatrolState.new()], [&"investigate", InvestigateState.new()], [&"chase", ChaseState.new()],
+			[&"attack", AttackState.new()], [&"stunned", StunnedState.new()]]:
+		_states[entry[0]] = entry[1]
+		entry[1].enemy = self
+	change_state(&"patrol")
+	Events.player_died.connect(_on_player_died)
+	if wake_circuit and not wake_circuit.energized:
+		_set_dormant(true)
+		wake_circuit.energized_changed.connect(_wake)
+
+
+func _exit_tree() -> void:
+	if _attacker == self:
+		_attacker = null
+
+
+func _physics_process(delta: float) -> void:
+	_clock += delta
+	if dormant or health.is_dead():
+		return
+	if target == null:
+		target = get_tree().get_first_node_in_group("player") as Player
+	_state.time += delta
+	var next := _state.tick(delta)
+	if next != &"":
+		change_state(next)
+	velocity.y = velocity.y - 17.0 * delta if not is_on_floor() else 0.0
+	if is_on_floor():
+		Stairs.step_up(self, Vector3(velocity.x, 0.0, velocity.z) * delta, 0.36)
+	move_and_slide()
+	_footsteps(delta)
+	_mood = move_toward(_mood, maxf(_mood_target, senses.awareness * 0.6), delta * 2.0)
+	_glow.emission = Color(1.0, 0.5, 0.15).lerp(Color(1.0, 0.12, 0.04), _mood)
+	_glow.emission_energy_multiplier = 2.2 + 6.0 * _mood
+
+
+# --- used by states -----------------------------------------------------------------------------
+
+func change_state(next: StringName) -> void:
+	if _state:
+		_state.exit()
+	state_name = next
+	_state = _states[next]
+	_state.time = 0.0
+	_state.enter()
+
+
+func is_hunting() -> bool:
+	return state_name in [&"chase", &"attack", &"stunned"]
+
+
+func set_mood(value: float) -> void:
+	_mood_target = value
+
+
+## Moves along the navigation mesh. Returns true on arrival. `look` overrides the facing point.
+func walk_to(point: Vector3, speed: float, delta: float, look := Vector3.INF) -> bool:
+	if _agent.target_position.distance_to(point) > 0.35:
+		_agent.target_position = point
+	var flat := point - global_position
+	flat.y = 0.0
+	if flat.length() < 0.45 or _agent.is_navigation_finished():
+		stop(delta)
+		animate("idle")
+		return true
+	var next := _agent.get_next_path_position() - global_position
+	next.y = 0.0
+	var wish := next.normalized() * speed
+	velocity.x = lerpf(velocity.x, wish.x, 1.0 - exp(-7.0 * delta))
+	velocity.z = lerpf(velocity.z, wish.z, 1.0 - exp(-7.0 * delta))
+	face(global_position + next if look == Vector3.INF else look, delta)
+	var actual := Vector2(velocity.x, velocity.z).length()
+	if speed > data.search_speed * 1.4:
+		animate("run", 0.2)
+		_anim.speed_scale = clampf(actual / data.run_speed, 0.6, 1.3)
+	else:
+		animate("walk", 0.25)
+		_anim.speed_scale = clampf(actual / 1.2, 0.6, 1.8)
+	_handle_obstacles(actual, speed, delta)
+	return false
+
+
+func stop(delta: float) -> void:
+	velocity.x = lerpf(velocity.x, 0.0, 1.0 - exp(-10.0 * delta))
+	velocity.z = lerpf(velocity.z, 0.0, 1.0 - exp(-10.0 * delta))
+
+
+func face(point: Vector3, delta: float) -> void:
+	var to := point - global_position
+	if Vector2(to.x, to.z).length_squared() > 0.01:
+		rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), 1.0 - exp(-data.turn_rate * delta))
+
+
+func animate(clip: String, blend := 0.25, restart := false) -> void:
+	if restart:
+		_anim.stop(true)
+	if _anim.current_animation != clip or restart:
+		_anim.speed_scale = 1.0
+		_anim.play(clip, blend)
+
+
+func say(lines: PackedStringArray) -> void:
+	if lines.is_empty() or Time.get_ticks_msec() < _next_line:
+		return
+	_next_line = Time.get_ticks_msec() + 4500
+	Sfx.play_at("collector_voice", global_position + Vector3.UP * 1.7, 0.0, 0.1)
+	if target and global_position.distance_to(target.global_position) < 22.0:
+		Events.subtitle_requested.emit(data.speaker, lines[randi() % lines.size()], 3.0)
+
+
+func may_attack() -> bool:
+	if not is_instance_valid(_attacker) or _attacker.health.is_dead() or not _attacker.is_hunting() \
+			or _attacker.stun_left > 0.0:
+		_attacker = self
+	return _attacker == self
+
+
+func attack_ready() -> bool:
+	return _clock >= _next_attack
+
+
+func finish_attack() -> void:
+	_next_attack = _clock + data.attack_pause * randf_range(0.8, 1.4)
+	_attacker = null  # Let somebody else have a turn.
+
+
+# --- reactions ----------------------------------------------------------------------------------
+
+func _on_spotted() -> void:
+	if not is_hunting():
+		say(data.lines_notice)
+		change_state(&"chase")
+		for other: Enemy in get_tree().get_nodes_in_group("enemies"):
+			if other != self and not other.dormant and other.global_position.distance_to(global_position) < 9.0:
+				other._on_heard(senses.last_known)
+
+
+func _on_heard(position: Vector3) -> void:
+	if health.is_dead() or dormant or is_hunting():
+		return
+	senses.last_known = position
+	if state_name != &"investigate":
+		say(data.lines_hear)
+	change_state(&"investigate")
+
+
+func _on_damaged(damage: Damage) -> void:
+	if stun_electric and damage.type != Damage.Type.SHOCK and not health.is_dead():
+		health.current = maxf(health.current - damage.amount * 0.5, 0.0)  # Shocked bodies take 50 % more.
+	if health.is_dead():
+		return
+	if damage.source is Player:
+		senses.alert(damage.source.global_position)
+	Sfx.play_at("collector_hurt", global_position + Vector3.UP * 1.6, -3.0, 0.12)
+	if damage.stun > 0.0:
+		stun_electric = damage.type == Damage.Type.SHOCK
+		stun_left = maxf(stun_left, damage.stun)
+		change_state(&"stunned")
+	elif not stun_electric and (damage.critical or (state_name != &"attack" and _clock >= _next_flinch)):
+		_next_flinch = _clock + data.flinch_pause
+		stun_left = 0.42
+		change_state(&"stunned")
+
+
+func _on_died(_damage: Damage) -> void:
+	if _attacker == self:
+		_attacker = null
+	state_name = &"dead"
+	velocity = Vector3.ZERO
+	collision_layer = 0
+	animate("death", 0.1, true)
+	Sfx.play_at("collector_death", global_position + Vector3.UP * 1.5, 0.0)
+	Fx.vapour(global_position + Vector3.UP * 1.3, Vector3.UP, 60)
+	create_tween().tween_property(_glow, "emission_energy_multiplier", 0.0, 2.5)
+	for box in find_children("*", "Hitbox", true, false):
+		(box as Hitbox).collision_layer = 0
+	if loot_rounds > 0:
+		_leave_loot()
+
+
+func _on_player_died() -> void:
+	if health.is_dead() or dormant:
+		return
+	senses.awareness = 0.0
+	senses.unseen_for = 99.0
+	change_state(&"patrol")
+
+
+func _wake(_on: bool) -> void:
+	_set_dormant(false)
+	target = get_tree().get_first_node_in_group("player") as Player
+	if target and wake_alerted:
+		senses.last_known = target.global_position
+		change_state(&"investigate")
+
+
+func _set_dormant(value: bool) -> void:
+	dormant = value
+	visible = not value
+	collision_layer = 0 if value else 64
+	for box in find_children("*", "Hitbox", true, false):
+		(box as Hitbox).collision_layer = 0 if value else Hitbox.LAYER
+
+
+func _leave_loot() -> void:
+	var body := StaticBody3D.new()
+	body.collision_layer = 8
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.9, 0.5, 1.7)
+	shape.shape = box
+	body.add_child(shape)
+	var use := Interactable.new()
+	use.prompt = "Durchsuchen"
+	body.add_child(use)
+	add_child(body)
+	body.position = Vector3(0, 0.25, -0.75)
+	if target:
+		target.add_collision_exception_with(body)  # Bodies on the floor must never trap the player.
+	use.interacted.connect(func(actor: Node3D) -> void:
+		var player := actor as Player
+		if player:
+			player.weapons.add_ammo("revolver", loot_rounds)
+			Events.notice_requested.emit("%d Revolverpatronen" % loot_rounds)
+			Sfx.play_ui("pickup", -6.0)
+			body.queue_free())
+
+
+# --- body ---------------------------------------------------------------------------------------
+
+func _build_body() -> void:
+	var shape := CollisionShape3D.new()
+	var body_shape := CylinderShape3D.new()
+	body_shape.radius = 0.34
+	body_shape.height = 1.85
+	shape.shape = body_shape
+	shape.position.y = 0.925
+	add_child(shape)
+	var model := data.model.instantiate()
+	add_child(model)
+	MaterialLibrary.dress(model)
+	_anim = model.find_child("AnimationPlayer", true, false)
+	_anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_PHYSICS
+	for clip: String in ["idle", "search", "walk", "run", "shock"]:
+		_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	var skeleton := model.find_child("Skeleton3D", true, false) as Skeleton3D
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var instance := node as MeshInstance3D
+		for i in instance.mesh.get_surface_count():
+			var m := instance.get_active_material(i)
+			if instance.mesh.surface_get_material(i).resource_name == "glow":
+				if _glow == null:
+					_glow = m.duplicate()
+				instance.set_surface_override_material(i, _glow)
+	# Bone, centre in body space, size, multiplier, weak point.
+	for part: Array in [["chest", Vector3(0, 1.33, 0), Vector3(0.48, 0.48, 0.32), 1.0, false], ["head", Vector3(0, 1.79, 0), Vector3(0.26, 0.32, 0.28), 2.6, true],
+			["chest", Vector3(0, 1.3, 0.3), Vector3(0.2, 0.42, 0.2), 2.2, true], ["hips", Vector3(0, 0.98, 0), Vector3(0.42, 0.26, 0.32), 0.9, false],
+			["thigh.R", Vector3(0.1, 0.66, 0), Vector3(0.2, 0.5, 0.24), 0.7, false], ["thigh.L", Vector3(-0.1, 0.66, 0), Vector3(0.2, 0.5, 0.24), 0.7, false],
+			["shin.R", Vector3(0.11, 0.26, 0), Vector3(0.17, 0.5, 0.2), 0.6, false], ["shin.L", Vector3(-0.11, 0.26, 0), Vector3(0.17, 0.5, 0.2), 0.6, false]]:
+		var bone := skeleton.find_bone(part[0])
+		if bone < 0:
+			bone = skeleton.find_bone((part[0] as String).replace(".", "_"))
+		var attachment := BoneAttachment3D.new()
+		skeleton.add_child(attachment)
+		attachment.bone_idx = bone
+		var box := Hitbox.new()
+		box.health = health
+		box.multiplier = part[3]
+		box.weak_point = part[4]
+		var box_shape := CollisionShape3D.new()
+		box_shape.shape = BoxShape3D.new()
+		(box_shape.shape as BoxShape3D).size = part[2]
+		box.add_child(box_shape)
+		attachment.add_child(box)
+		box.transform = skeleton.get_bone_global_rest(bone).affine_inverse() * Transform3D(Basis.IDENTITY, part[1])
+
+
+func _footsteps(delta: float) -> void:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	_step += speed * delta
+	if _step > (1.35 if speed > 2.6 else 0.72):
+		_step = 0.0
+		Sfx.play_at("collector_step", global_position, -4.0 if speed > 2.6 else -11.0, 0.12)
+
+
+## Opens closed doors in the way and sidesteps when something else blocks the path.
+func _handle_obstacles(actual: float, wanted: float, delta: float) -> void:
+	_stuck = _stuck + delta if actual < wanted * 0.35 else 0.0
+	for i in get_slide_collision_count():
+		var door := (get_slide_collision(i).get_collider() as Node).get_parent() as HingedDoor
+		if door and not door.is_open:
+			door.force_open(self)
+			return
+		var prop := get_slide_collision(i).get_collider() as RigidBody3D
+		if prop:
+			prop.apply_central_impulse(-get_slide_collision(i).get_normal() * minf(prop.mass * 0.6, 14.0))
+	if _stuck > 0.8:
+		_stuck = 0.0
+		velocity += global_basis.x * (1.6 if randf() < 0.5 else -1.6)

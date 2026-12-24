@@ -8,3 +8,14 @@ signal document_opened(document: DocumentData)
 signal document_closed
 signal subtitle_requested(speaker: String, text: String, seconds: float)
 signal title_requested(title: String, subtitle: String)
+
+# Combat
+signal noise_made(position: Vector3, loudness: float, source: Node3D)  ## loudness = radius in metres
+signal hit_confirmed(critical: bool, killed: bool)
+signal ammo_changed(loaded: int, reserve: int)
+signal energy_changed(current: float, maximum: float)
+signal ability_learned(ability: Ability)
+signal health_changed(current: float, maximum: float)
+signal player_hurt(damage: Damage)
+signal player_died
+signal player_respawned

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Begleitschein 0417"
+date = "Annahmestelle Kaltenhorn, 9. November 1931"
+body = "Inhalt: ein Gewitter, Triest, Sommer 1911. Hafenmauer, zwei Personen, eine kam zurück.
+Abgegeben von: Name auf Wunsch gelöscht.
+
+Nicht neben Metall lagern. Nicht über Wasser tragen.
+Das Gefäß schlägt aus, sobald man es ansieht.
+
+Die Abholer kommen nach Einbruch der Dunkelheit. Sie hören besser, als sie sehen. Bitte nicht ansprechen."
+signature = "gez. Reuß, Pumpenwart"

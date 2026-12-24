@@ -1,4 +1,4 @@
-# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|edit|test|capture|level|pack|export
+# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|edit|test|capture|level|models|pack|export
 param([string]$Task = "play")
 $root = Split-Path $PSScriptRoot -Parent
 $godot = & "$PSScriptRoot\find_godot.ps1"
@@ -8,8 +8,13 @@ switch ($Task) {
     "play"    { & $godot --path . }
     "edit"    { & $godot --path . --editor }
     "test"    { & $godot --headless --path . --fixed-fps 60 res://tests/run_tests.tscn }
-    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn }
+    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn }
     "level"   { & $godot --headless --path . res://tools/build_station.tscn }
+    "models"  {
+        $blender = if ($env:BLENDER) { $env:BLENDER } else { "blender" }
+        foreach ($s in "viewmodels", "collector") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }
+        & $godot --headless --path . --import
+    }
     "pack"    { & $godot --headless --path . --export-pack "Windows Desktop" build/vesperine.pck }
     "export"  { & $godot --headless --path . --export-release "Windows Desktop" build/Vesperine.exe }
     default   { Write-Error "Unknown task: $Task"; exit 2 }
