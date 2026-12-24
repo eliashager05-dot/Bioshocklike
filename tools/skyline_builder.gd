@@ -3,7 +3,7 @@ extends LevelBuilder
 ## Everything the levels in Vesperine share: city materials, evening sky, sea of clouds, lamps, residents,
 ## street furniture and the distant skyline scene.
 
-const SUN := Vector3(-0.72, 0.2, -0.66)
+const SUN := Vector3(-0.8, 0.56, 0.3)  ## Behind whoever arrives, so it falls down the length of the avenue.
 const MOON := Vector3(0.32, 0.62, 0.78)
 const SKYLINE := "res://world/skyline.scn"
 const CLOUD_NOISE := "res://assets/materials/cloud_noise.tres"
@@ -57,13 +57,19 @@ func _city_materials() -> void:
 	_tinted("rose", "stucco", Color(0.86, 0.5, 0.4))
 	_tinted("cream", "stucco", Color(1.0, 0.84, 0.62))
 	_tinted("paving", "mosaic", Color(1.0, 0.97, 0.92))
+	_tinted("mahogany", "wood", Color(1.55, 0.74, 0.46), 1.0)
+	_tinted("trim", "stucco", Color(1.14, 1.06, 0.92))
+	_tinted("ochre", "stucco", Color(1.05, 0.72, 0.4))
+	_tinted("sage", "stucco", Color(0.52, 0.66, 0.55))
+	_tinted("bluegrey", "stucco", Color(0.5, 0.58, 0.68))
+	_tinted("statue", "stucco", Color(0.92, 0.88, 0.8))
 	_tinted("copper", "patina", Color.WHITE)
 	_tinted("gold", "brass", Color(1.0, 0.86, 0.6), 1.5)
 	_tinted("walnut", "wood", Color(1.25, 0.95, 0.75), 1.0)
 	_tinted("sailcloth", "stucco", Color(1.0, 0.88, 0.7))
 	_tinted("sail_red", "stucco", Color(0.62, 0.12, 0.1))
-	_plain("hedge", Color(0.12, 0.2, 0.07), 0.85)
-	var leaves := _plain("leaves", Color(0.2, 0.33, 0.1), 0.7)
+	_plain("hedge", Color(0.13, 0.25, 0.06), 0.85)
+	var leaves := _plain("leaves", Color(0.24, 0.42, 0.09), 0.7)
 	leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
 	leaves.backlight_enabled = true
 	leaves.backlight = Color(0.25, 0.3, 0.06)
@@ -77,8 +83,20 @@ func _city_materials() -> void:
 	cloth.emission = Color(0.3, 0.035, 0.03)
 	_store("cloth_wine", cloth)
 	_plain("petals", Color(0.72, 0.2, 0.22), 0.8)
+	_plain("petals_yellow", Color(0.95, 0.6, 0.1), 0.8)
+	_plain("petals_white", Color(0.95, 0.9, 0.82), 0.8)
+	_plain("petals_pink", Color(0.95, 0.42, 0.5), 0.8)
+	_plain("shutter", Color(0.05, 0.2, 0.17), 0.55)
+	_plain("curtain", Color(0.86, 0.8, 0.68), 0.9)
+	_plain("board", Color(0.075, 0.03, 0.022), 0.5)
+	_plain("board_green", Color(0.03, 0.1, 0.075), 0.5)
+	_plain("board_blue", Color(0.03, 0.06, 0.13), 0.5)
+	_plain("cream_flat", Color(0.66, 0.57, 0.42), 0.8)
+	_plain("velvet", Color(0.12, 0.07, 0.32), 0.95)
+	_glowing("bulbs", Color(1.0, 0.72, 0.38), 3.2)
+	_glowing("shop_glow", Color(1.0, 0.6, 0.27), 0.42)
 	_plain("bronze", Color(0.24, 0.16, 0.09), 0.42, 0.9)
-	_plain("window_dark", Color(0.1, 0.13, 0.17), 0.08, 0.5)
+	_plain("window_dark", Color(0.12, 0.16, 0.2), 0.05, 0.75)
 	_glowing("window_lit", Color(1.0, 0.5, 0.17), 0.95)
 	_glowing("vessel", Color(1.0, 0.56, 0.2), 2.4)
 
@@ -119,8 +137,8 @@ func _environment() -> void:
 	e.volumetric_fog_ambient_inject = 0.0
 	e.volumetric_fog_sky_affect = 0.0
 	e.adjustment_enabled = true
-	e.adjustment_contrast = 1.05
-	e.adjustment_saturation = 1.1
+	e.adjustment_contrast = 1.1
+	e.adjustment_saturation = 1.2
 	var world := WorldEnvironment.new()
 	world.environment = e
 	world.name = "Environment"
@@ -136,7 +154,7 @@ func _environment() -> void:
 		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		return _add(light, node_name, Transform3D(Basis.looking_at(-from), Vector3.ZERO)) as DirectionalLight3D
 	moon = directional.call("Moon", Color(0.62, 0.75, 1.0), MOON, 120.0)
-	sun = directional.call("Sun", Color(1.0, 0.72, 0.45), SUN, 320.0)
+	sun = directional.call("Sun", Color(1.0, 0.85, 0.66), SUN, 320.0)
 	sun.light_angular_distance = 0.6
 	bolt = directional.call("Bolt", Color(0.75, 0.83, 1.0), Vector3(0.2, 0.7, -0.6), 40.0)
 	bolt.shadow_enabled = false

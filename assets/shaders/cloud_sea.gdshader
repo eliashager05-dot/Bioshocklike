@@ -6,9 +6,9 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec2 drift = vec2(0.0);
 uniform vec3 sun_direction = vec3(-0.75, 0.24, -0.62);
-uniform vec3 lit : source_color = vec3(1.0, 0.83, 0.68);
-uniform vec3 shade : source_color = vec3(0.56, 0.47, 0.62);
-uniform vec3 horizon : source_color = vec3(0.98, 0.84, 0.73);
+uniform vec3 lit : source_color = vec3(1.0, 0.95, 0.87);
+uniform vec3 shade : source_color = vec3(0.6, 0.65, 0.8);
+uniform vec3 horizon : source_color = vec3(0.92, 0.87, 0.83);
 uniform float height = 130.0;
 
 varying vec3 place;

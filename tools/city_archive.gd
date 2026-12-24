@@ -155,16 +155,19 @@ func _archive_shell() -> void:
 			var a := PI * j / 12.0
 			arc.append(Vector3(A.x + cos(a) * 12.9, y0 + 13.2 + sin(a) * 4.4, z))
 		kit.tube("copper", arc, 0.2, 6)
+		if i < 8:
+			for s: float in [-1.0, 1.0]:  # Flags of the departments between the ribs.
+				_banner(MeshKit.at(Vector3(A.x + s * 12.5, y0 + 16.6, z - 2.95), Vector3(0, -s * 90.0, 0)), 1.9, 4.2, "cloth_wine" if i % 2 else "board_green")
 	for i in 5:
 		var z := HALL_Z0 - 7.0 - i * 9.6
 		kit.tube("iron", [Vector3(A.x, y1, z), Vector3(A.x, y0 + 9.4, z)], 0.035, 6)
 		c.hanging_vessel(Vector3(A.x, y0 + 9.4, z), 0.55)
-		kit.torus("copper", MeshKit.at(Vector3(A.x, y0 + 8.6, z)), 1.5, 0.06, 40, 6)
-		var light := _glow(Vector3(A.x, y0 + 6.9, z), Color(0.62, 0.55, 1.0), 4.2, 15.0, i % 2 == 0)
+		_chandelier(Vector3(A.x, y0 + 8.6, z), y0 + 10.2, 1.5)
+		var light := _glow(Vector3(A.x, y0 + 6.9, z), Color(0.92, 0.72, 0.78), 5.6, 17.0, i % 2 == 0)
 		light.distance_fade_begin = 90.0
 		light.distance_fade_shadow = 60.0
 		city.archive_lights.append(light)
-	kit.box("cloth_wine", MeshKit.at(Vector3(A.x, y0 + 0.056, HALL_Z0 - 21.0)), Vector3(2.6, 0.012, 40.0))
+	kit.box("carpet", MeshKit.at(Vector3(A.x, y0 + 0.056, HALL_Z0 - 21.0)), Vector3(2.6, 0.012, 40.0))
 	for s: float in [-1.0, 1.0]:
 		kit.box("gold", MeshKit.at(Vector3(A.x + s * 1.24, y0 + 0.063, HALL_Z0 - 21.0)), Vector3(0.05, 0.006, 40.0))
 	_zone("ZoneArchive", Vector3(A.x, y0 + 8.0, middle), Vector3(HALL_W - 2.0, 16.0, HALL_Z0 - HALL_Z1 - 1.0), &"ReverbHall", 0.75)

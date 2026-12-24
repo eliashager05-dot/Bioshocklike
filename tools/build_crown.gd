@@ -18,7 +18,7 @@ func _ready() -> void:
 	city_root = crown
 	mats["glass"] = mats["cabin_glass"]  # Up here the night belongs into the picture.
 	kit = MeshKit.new(crown, mats)
-	c = CityKit.new(kit, 911)
+	c = CityFacades.new(kit, 911)
 	_environment()
 	sun.visible = false
 	bolt.visible = false
@@ -32,6 +32,8 @@ func _ready() -> void:
 	e.fog_density = 0.002
 	e.fog_light_color = Color(0.1, 0.09, 0.16)
 	e.fog_sky_affect = 0.05
+	e.adjustment_contrast = 1.0
+	e.adjustment_saturation = 1.08
 	e.volumetric_fog_density = 0.012
 	crown.supply = _circuit("Wheel", false)
 	crown.spark = _circuit("Spark", false)
@@ -83,11 +85,13 @@ func _foyer() -> void:
 		kit.box("gold", MeshKit.at(Vector3(x, 1.8, 7.98)), Vector3(1.4, 3.3, 0.05), 0.02)
 	_sign("AUFZUG\nnur für Leichte", MeshKit.at(Vector3(0, 4.2, 7.68), Vector3(0, 180, 0)), 0.24, Color(0.95, 0.78, 0.45))
 	_sign("UHRWERK", MeshKit.at(Vector3(0, 4.85, -5.68)), 0.42, Color(0.95, 0.78, 0.45))
-	kit.box("sail_red", MeshKit.at(Vector3(0, 0.012, 1.0)), Vector3(2.6, 0.012, 13.4))
+	kit.box("carpet", MeshKit.at(Vector3(0, 0.012, 1.0)), Vector3(2.6, 0.012, 13.4))
 	for z: float in [-2.8, 3.4]:
 		kit.tube("iron", [Vector3(0, 6.5, z), Vector3(0, 5.2, z)], 0.03, 6)
 		c.hanging_vessel(Vector3(0, 5.2, z), 0.32)
 		_glow(Vector3(0, 3.8, z), Color(1.0, 0.68, 0.4), 4.5, 12.0, z > 0.0)
+	_foyer_dressing()
+	kit.chunk = "foyer"
 	_melting_scale(MeshKit.at(Vector3(-5.4, 0, -3.8), Vector3(0, 90, 0)))
 	# Desk with the voice, the orders and the supplies.
 	kit.block("walnut", MeshKit.at(Vector3(5.7, 0.45, -1.2)), Vector3(1.1, 0.9, 5.0), "wood", 0.04)
@@ -107,6 +111,43 @@ func _foyer() -> void:
 		crown.spares[spare[0]] = level.get_node("Spare" + (spare[0] as String).capitalize()) as Pickup
 	_zone("ZoneFoyer", Vector3(0, 3.2, 1.0), Vector3(13.4, 6.4, 13.4), &"ReverbRoom", 0.4)
 	_probe(Vector3(0, 3.2, 1.0), Vector3(14, 6.6, 14), Color(0.05, 0.05, 0.08))
+
+
+## Waiting room of the last lift: mahogany, velvet, and the gallery of everybody who came up before.
+func _foyer_dressing() -> void:
+	kit.chunk = "foyer_dressing"
+	for s: float in [-1.0, 1.0]:
+		var wall := s * 6.7
+		kit.panelling(Z, wall, -s, -5.7, 7.7, [], 1.1, "mahogany")
+		kit.cornice(Z, wall, -s, -5.7, 7.7, 6.3, "mahogany")
+		for z: float in [-4.6, -0.8, 3.0, 6.8]:
+			var pier := MeshKit.at(Vector3(wall, 0, z), Vector3(0, -s * 90.0, 0))
+			kit.box("mahogany", pier * MeshKit.at(Vector3(0, 3.7, 0.03)), Vector3(1.5, 5.2, 0.06), 0.01)
+			for t: float in [-1.0, 1.0]:
+				kit.box("mahogany", pier * MeshKit.at(Vector3(t * 0.68, 3.7, 0.08)), Vector3(0.14, 5.2, 0.12), 0.02)
+			_sconce(pier * MeshKit.at(Vector3(0, 4.5, 0.06)))
+		for z: float in [-2.7, 1.1, 4.9]:
+			var top := MeshKit.at(Vector3(wall - s * 0.06, 5.5, z), Vector3(0, -s * 90.0, 0))
+			kit.tube("gold", [top * Vector3(-1.2, 0.02, 0.08), top * Vector3(1.2, 0.02, 0.08)], 0.03, 8)
+			for t: float in [-1.0, 1.0]:
+				_drape(top * MeshKit.at(Vector3(t * 0.75, 0, 0)), 0.8, 4.2, t, "cloth_wine")
+		_banner(MeshKit.at(Vector3(s * 4.6, 6.1, -5.68)), 1.1, 1.9)
+	# Ten visits, ten sitters without a face. The eleventh frame is ready.
+	for i in 11:
+		var s := -1.0 if i % 2 else 1.0
+		var place := MeshKit.at(Vector3(s * 6.62, 2.75, [-4.6, -0.8, 3.0, 6.8][i / 2 % 4]), Vector3(0, -s * 90.0, 0))
+		if i >= 8:
+			place = MeshKit.at(Vector3([-4.6, 4.6, 4.6][i - 8], 2.75, 7.68 if i == 10 else -5.68), Vector3(0, 180.0 if i == 10 else 0.0, 0))
+		_picture(place, 0.95, 1.3, "portrait" if i < 10 else "")
+		kit.box("gold", place * MeshKit.at(Vector3(0, -0.92, 0.03)), Vector3(0.7, 0.2, 0.03), 0.01)
+		_small_sign("%d. Besuch" % (i + 1) if i < 10 else "11. Besuch\nBitte stillhalten", place * MeshKit.at(Vector3(0, -0.92, 0.05)), 0.09 if i < 10 else 0.065, Color(0.12, 0.06, 0.02))
+	_chandelier(Vector3(0, 4.9, 0.3), 6.5, 1.3)
+	for z: float in [0.4, 1.9]:
+		_treatment_chair(MeshKit.at(Vector3(-5.6, 0, z), Vector3(0, 90, 0)))
+	for p: Vector3 in [Vector3(-5.9, 0, -5.0), Vector3(3.1, 0, -5.1), Vector3(-2.6, 0, 7.0)]:
+		c.urn(p, 0.95)
+		c.blooms(p + Vector3.UP * 0.95, Vector2(0.7, 0.7), 60, Basis.IDENTITY, 0.35, ["petals_white", "violet"])
+		kit.solid("stone", MeshKit.at(p + Vector3.UP * 0.5), Vector3(0.7, 1.0, 0.7))
 
 
 # --- clockwork hall -----------------------------------------------------------------------------

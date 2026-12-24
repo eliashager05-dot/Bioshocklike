@@ -73,7 +73,8 @@ tests/        Automatischer Spieldurchlauf und Bildaufnahmen
 `LevelBuilder` enthält gemeinsame Helfer. `build_station.gd` baut `world/weather_station.scn`, `build_ascent.gd` (mit `CityKit`) baut
 `world/ascent.scn`. Beide Szenen lassen sich normal im Editor öffnen. **Achtung:** Ein erneuter Lauf überschreibt Handarbeit darin. Pro Raum und Material entsteht ein Mesh.
 
-Die Stadt entsteht aus einer Kette: `SkylineBuilder` (Himmel, Wolken, Fernsicht), `CityAvenue`, `CityGardens`, `CityArchive`, zuletzt
+Die Stadt entsteht aus einer Kette: `SkylineBuilder` (Himmel, Wolken, Fernsicht), `CityDressing` (Läden, Straßenmöbel), `CityHeights`
+(Schwebebahn, Fahnen, nahe Inseln), `CityParlours` (Innenausbau), `CityAvenue`, `CityGardens`, `CityArchive`, zuletzt
 `build_city.gd`, das `world/city.scn` speichert. `build_skyline.gd` backt die Fernsicht einmal nach `world/skyline.scn`, die Flug und Stadt
 gemeinsam nutzen. Beide Level haben dieselben Koordinaten, deshalb passt der Blick vor und hinter dem Tor zusammen.
 
@@ -115,6 +116,8 @@ keine geworfenen Gegenstände)
 
 ## Darstellung
 
+- **Dichte ohne Kosten:** Kleinteile gehören in Chunks mit "fine" im Namen. `MeshKit` blendet sie ab 75 m aus und lässt sie keinen Schatten werfen. Lange Reihen
+  mit `_cell()` in Stücke teilen. `CityFacades` baut Häuser aus vier Stilen, `build_ascent.gd` nutzt dieselben Bausteine.
 - **Effekte:** `Fx` hält je Partikelart ein gemeinsames Mesh und behält die Materialien aus `prewarm()`. Neue Effektarten dort ergänzen, sonst ruckelt ihr
   erster Einsatz. Prüfen mit `dev.ps1 profile`.
 - **Grafikstufen:** `Quality` ändert Auflösung (FSR 2), Schatten, Nebel und Umgebungseffekte. Was ein Level selbst abschaltet, bleibt aus.

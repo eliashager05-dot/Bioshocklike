@@ -40,6 +40,10 @@ func flush() -> void:
 		instance.set_surface_override_material(0, material(pair[1]))
 		if pair[1].ends_with("glass"):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if "fine" in pair[0]:  # Small ornament: gone at a distance, never in the shadow maps.
+			instance.visibility_range_end = 75.0
+			instance.visibility_range_end_margin = 8.0
+			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(instance, true)
 	_tools.clear()
 

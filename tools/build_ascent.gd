@@ -1,4 +1,4 @@
-extends SkylineBuilder
+extends CityAvenue
 ## Bakes world/ascent.scn: rocket cabin, silo, winter mountains, Vesperine and its arrival district.
 ## Re-running this tool overwrites the scene.
 ## Run: godot --headless --path . res://tools/build_ascent.tscn
@@ -21,6 +21,7 @@ func _ready() -> void:
 	noise.frequency = 0.0011
 	noise.fractal_octaves = 6
 	_all_materials()
+	load_district_materials()
 	ascent = Ascent.new()
 	ascent.name = "Ascent"
 	level = ascent
@@ -622,8 +623,11 @@ const PLAZA_R := 27.0
 
 func _plaza() -> void:
 	var home := _add(Node3D.new(), "Arrival", Transform3D.IDENTITY, ascent.city)
-	var c := CityKit.new(kit.part(home), 61)
-	var k := c.k
+	var outer := kit  # Everything here hangs on the city, which moves past the rocket.
+	kit = kit.part(home)
+	level = home
+	c = CityFacades.new(kit, 61)
+	var k := kit
 	k.chunk = "keel"
 	c.island(PLAZA, PLAZA_R, 46.0, 6)
 	k.lathe("paving", MeshKit.at(Vector3(36, -0.02, 31)), [Vector2(26, 0), Vector2(0, 0)], 48)
@@ -631,16 +635,20 @@ func _plaza() -> void:
 	k.chunk = "plaza"
 	for i in 24:  # Floor collision as wedges of a disc.
 		k.solid("stone", Transform3D(Basis(Vector3.UP, TAU * i / 24.0), PLAZA + _polar(i * 15.0, PLAZA_R * 0.5, -0.25)), Vector3(PLAZA_R * 0.27, 0.5, PLAZA_R))
+	k.lathe("flagstone", MeshKit.at(PLAZA + Vector3.UP * 0.006), [Vector2(23.5, 0), Vector2(0, 0)], 64)
 	for ring: Vector2 in [Vector2(23.4, 0.45), Vector2(15.0, 0.3), Vector2(8.6, 0.6)]:
 		k.lathe("marble", MeshKit.at(PLAZA + Vector3.UP * 0.012), [Vector2(ring.x + ring.y, 0), Vector2(ring.x, 0)], 64)
 	for i in 12:
 		k.box("copper", Transform3D(Basis(Vector3.UP, TAU * i / 12.0), PLAZA + _polar(i * 30.0, 11.8, 0.0)), Vector3(0.24, 0.03, 5.6))
 	c.balustrade(PLAZA, PLAZA_R - 0.7, [Vector2(270, 4.2), Vector2(90, 9.5), Vector2(0, 52)], true)
 	_gangway(c)
-	_arcade(c)
+	_arcade()
 	_gate(c)
 	_furniture(c)
+	_dress_plaza()
 	k.flush()
+	kit = outer
+	level = ascent
 
 
 func _gangway(c: CityKit) -> void:
@@ -664,42 +672,93 @@ func _gangway(c: CityKit) -> void:
 		k.solid("stone", MeshKit.at(Vector3(10.9, 1.5, z)), Vector3(0.6, 3.0, 0.6))
 
 
-## Curved arcade with shops on the south side, houses rising behind it.
-func _arcade(c: CityKit) -> void:
-	var k := c.k
-	k.chunk = "arcade"
-	const R := 24.6
-	const BAYS := 11
-	const STEP := 9.4
-	var names := ["ABGABE", "HUTMACHEREI WEHR", "VERGESSEN & SÖHNE", "CAFÉ ABENDROT", "ANKUNFT", "WAAGENAMT", "GESICHTER NACH MASS", "FEINE GEFÄSSE", "FOTOGRAFIE OHNE NAMEN", "TEE & TROST", "POST. NUR EINGANG"]
-	for i in BAYS:
-		var deg := (i - (BAYS - 1) * 0.5) * STEP
+## Four houses with shops around the south side, no two alike, and the towers of the district behind them.
+func _arcade() -> void:
+	const R := 24.9
+	const STEP := 25.8
+	const S := CityFacades.Style
+	var lots: Array = [
+		[4, S.NOUVEAU, "ochre", ["TEE & TROST", "tea", "board_green", "copper"], ["WAAGENAMT", "bank", "board", "cloth_wine"]],
+		[5, S.BRICK, "brick", ["HUTMACHEREI WEHR", "hats", "board", "board_blue", true], ["ANKUNFT", "parcels", "board_green", "sail_red"]],
+		[4, S.PALACE, "bluegrey", ["UHREN, STEHEND", "clocks", "board", "sail_red"], ["BLUMEN", "flowers", "board_green", "cloth_wine", true]],
+		[5, S.GABLE, "rose", ["FEINE GEFÄSSE", "vessels", "board_blue", "copper", true], ["SCHLAFWAREN", "sleep", "board", "velvet"]]]
+	for i in 4:
+		var deg := (i - 1.5) * STEP
 		var out := Transform3D(Basis(Vector3.UP, deg_to_rad(deg + 180.0)), PLAZA + _polar(deg, R, 0.0))  # +Z points at the plaza.
-		var w := deg_to_rad(STEP) * R * 1.02
-		k.solid("stone", out * MeshKit.at(Vector3(0, 3, -1.2)), Vector3(w * 1.05, 6, 1.6))
-		# Column between two bays, arch, shop window behind.
-		for s: float in [-0.5, 0.5]:
-			k.lathe("marble", out * MeshKit.at(Vector3(s * w, 0, 0.6)), [Vector2(0.36, 0), Vector2(0.36, 0.28), Vector2(0.25, 0.4), Vector2(0.2, 3.2), Vector2(0.3, 3.4), Vector2(0.34, 3.6)], 16)
-		k.box("walnut", out * MeshKit.at(Vector3(0, 1.9, -0.38)), Vector3(w, 3.8, 0.1))
-		k.box("window_lit" if i % 3 != 1 else "window_dark", out * MeshKit.at(Vector3(-0.45, 1.75, -0.31)), Vector3(w * 0.52, 1.9, 0.03))
-		for t in 4:
-			k.box("gold", out * MeshKit.at(Vector3(-0.45 + (t - 1.5) * w * 0.173, 1.75, -0.29)), Vector3(0.05, 1.96, 0.06))
-		for y: float in [0.78, 2.72]:
-			k.box("gold", out * MeshKit.at(Vector3(-0.45, y, -0.29)), Vector3(w * 0.54, 0.07, 0.08))
-		k.box("copper", out * MeshKit.at(Vector3(w * 0.34, 1.25, -0.3)), Vector3(0.86, 2.3, 0.06), 0.02)
-		k.sphere("gold", out * Vector3(w * 0.34 - 0.32, 1.15, -0.24), 0.045, 10)
-		k.box("cloth_red" if i % 2 else "sailcloth", out * MeshKit.at(Vector3(-0.1, 3.05, 0.1), Vector3(28, 0, 0)), Vector3(w * 0.86, 0.04, 1.0))
-		k.box("marble", out * MeshKit.at(Vector3(0, 3.9, 0.12)), Vector3(w * 1.03, 0.62, 1.6))
-		k.box("marble", out * MeshKit.at(Vector3(0, 4.28, 0.2)), Vector3(w * 1.05, 0.16, 1.95))
-		_sign(names[i], out * MeshKit.at(Vector3(0, 3.92, 0.94)), 0.34, Color(0.16, 0.1, 0.05), k.root)
-		k.box("paving", out * MeshKit.at(Vector3(0, 0.05, 0.3)), Vector3(w * 1.04, 0.1, 1.9))
-		# Houses above and behind.
-		c.house(out * MeshKit.at(Vector3(0, 0, -0.5)), w * 0.98, 9.0, 4 + (i * 7) % 3, true)
-	for i in 9:
-		var deg := (i - 4) * 15.0
-		c.house(Transform3D(Basis(Vector3.UP, deg_to_rad(deg + 180.0)), PLAZA + _polar(deg, 38.5, 0.0)), 8.6, 10.0, 6 + (i * 5) % 3)
+		var lot: Array = lots[i]
+		kit.chunk = "lot%d" % i
+		c.town_house(out, 11.3, 9.0, lot[0], lot[1], lot[2])
+		kit.solid("stone", out * MeshKit.at(Vector3(0, 4, -4.4)), Vector3(11.6, 8, 9.2))
+		kit.box("mosaic", out * MeshKit.at(Vector3(0, 0.03, 1.1)), Vector3(11.2, 0.06, 2.6))
+		kit.chunk = "lot%d_shops" % i
+		for s: float in [-1.0, 1.0]:
+			var shop: Array = lot[3 if s < 0.0 else 4]
+			_shop(out * MeshKit.at(Vector3(s * 2.8, 0, 0.1)), 5.35, shop[0], shop[1], shop[2], shop[3], shop.size() > 4)
+			_trade_sign(out * MeshKit.at(Vector3(s * 5.3, 4.95, 0.2)), shop[1], (shop[0] as String).split(" ")[0].trim_suffix(","), shop[2])
+		kit.chunk = "roofs"
+	_roof_sign(Transform3D(Basis(Vector3.UP, deg_to_rad(167.1)), PLAZA + _polar(-12.9, R + 0.6, 24.0)), "VESPERINE", 9.0, 1.7)
+	for i in 5:
+		var deg := (i - 2) * 26.0
+		c.house(Transform3D(Basis(Vector3.UP, deg_to_rad(deg + 180.0)), PLAZA + _polar(deg, 39.5, 0.0)), 9.0, 10.0, 5 + (i * 5) % 3)
 	c.tower(PLAZA + _polar(-14.0, 52.0, -1.0), 6.0, 58.0, 3, 10, 6.0)
 	c.tower(PLAZA + _polar(33.0, 49.0, -1.0), 4.5, 42.0, 2, 8, 6.0)
+
+
+## Beds, flags, kiosks and lights of the arrival plaza.
+func _dress_plaza() -> void:
+	var gold := Color(1.0, 0.86, 0.55)
+	var red := Color(0.4, 0.03, 0.02)
+	var mixes := [["petals", "petals_white"], ["petals_yellow", "petals"], ["petals_pink", "petals_white"], ["violet", "petals_yellow"]]
+	var index := 0
+	for deg: float in [20.0, 55.0, 125.0, 160.0, 200.0, 235.0, 305.0, 340.0]:
+		_flower_bed(PLAZA + _polar(deg, 10.4, 0.0), 4.2, mixes[index % 4], deg)
+		index += 1
+	# Flowers all around the basin of the monument.
+	kit.chunk = "basin"
+	kit.lathe("trim", MeshKit.at(PLAZA), [Vector2(5.7, 0), Vector2(5.7, 0.34), Vector2(5.5, 0.36), Vector2(5.45, 0.2)], 48)
+	kit.lathe("soil", MeshKit.at(PLAZA + Vector3.UP * 0.26), [Vector2(5.5, 0), Vector2(4.5, 0)], 48)
+	for i in 16:
+		kit.solid("stone", Transform3D(Basis(Vector3.UP, TAU * i / 16.0), PLAZA + _polar(i * 22.5, 5.1, 0.4)), Vector3(2.3, 0.8, 1.2))
+	for i in 8:
+		var arc := PackedVector3Array()
+		for j in 8:
+			var u := j / 7.0
+			arc.append(PLAZA + _polar(i * 45.0 + 22.5, 1.5 + 2.1 * u, 1.1 + 2.2 * u - 2.9 * u * u))
+		kit.tube("ice", arc, 0.035, 5)
+		c.urn(PLAZA + _polar(i * 45.0, 4.45, 0.55), 0.6)
+	kit.chunk = "fine_basin"
+	for i in 32:
+		c.blooms(PLAZA + _polar(i * 11.25, 5.05, 0.28), Vector2(0.9, 0.9), 44, Basis(Vector3.UP, deg_to_rad(i * 11.25)), 0.26, mixes[i % 4])
+	kit.chunk = "plaza_kiosks"
+	_sweet_stall(MeshKit.at(PLAZA + _polar(120.0, 20.6, 0.0), Vector3(0, 300, 0)))
+	_newsstand(MeshKit.at(PLAZA + _polar(284.0, 20.0, 0.0), Vector3(0, 285, 0)))
+	_street_clock(PLAZA + _polar(66.0, 17.6, 0.0))
+	_advert_column(PLAZA + _polar(112.0, 13.0, 0.0), [[270.0, "LEICHT IST RECHT", "Wiegen Sie sich täglich.", "cream_flat", red, "scale"], [0.0, "GESICHTER NACH MASS", "Abendallee, linke Seite", "board_blue", gold, "face"],
+			[180.0, "GIB ES AB", "Annahme rund um die Uhr", "sail_red", gold, "vessel"]])
+	_clutter(MeshKit.at(PLAZA + _polar(258.0, 23.4, 0.0), Vector3(0, 78, 0)), "luggage")
+	_clutter(MeshKit.at(PLAZA + _polar(281.0, 23.6, 0.0), Vector3(0, 101, 0)), "crates")
+	# Flags between the houses and on the gate, masks above them.
+	kit.chunk = "plaza_flags"
+	for deg: float in [-25.8, 0.0, 25.8]:
+		_banner(Transform3D(Basis(Vector3.UP, deg_to_rad(deg + 180.0)), PLAZA + _polar(deg, 24.7, 13.2)), 1.7, 6.4, "cloth_wine" if deg else "board_green")
+	for z: float in [-5.2, 5.2]:
+		_banner(MeshKit.at(Vector3(61.8, 7.9, z), Vector3(0, -90, 0)), 1.5, 5.2)
+		_face(kit, MeshKit.at(Vector3(61.85, 9.8, z), Vector3(0, -90, 0)), 5.6, 0.0, 18)
+		_ivy(MeshKit.at(Vector3(61.87, 0.9, z * 1.36), Vector3(0, -90, 0)), Vector2(0.9, 7.0), int(z))
+	for deg: float in [102.0, 78.0]:
+		c.urn(PLAZA + _polar(deg, 22.6, 0.0), 1.4)
+		c.blooms(PLAZA + _polar(deg, 22.6, 1.4), Vector2(1.0, 1.0), 110, Basis.IDENTITY, 0.4)
+		kit.solid("stone", MeshKit.at(PLAZA + _polar(deg, 22.6, 0.7)), Vector3(0.9, 1.4, 0.9))
+	kit.chunk = "plaza_lights"
+	for link: Vector2 in [Vector2(-38.0, 330.0), Vector2(-13.0, 330.0), Vector2(13.0, 30.0), Vector2(38.0, 30.0), Vector2(44.0, 75.0)]:
+		_lights(PLAZA + _polar(link.x, 24.4, 8.4), PLAZA + _polar(link.y, 14.8, 4.3), 0.7)
+	_bunting(PLAZA + _polar(-30.0, 24.4, 9.4), PLAZA + _polar(30.0, 24.4, 9.4))
+	for deg: float in [30.0, 75.0, 120.0, 155.0, 205.0, 240.0, 285.0, 330.0]:
+		for s: float in [-1.0, 1.0]:
+			var p := PLAZA + _polar(deg, 14.8, 3.15)
+			kit.tube("copper", [p + Vector3(0, 0.1, 0), p + Vector3(s * 0.35, 0.28, 0), p + Vector3(s * 0.7, 0.15, 0)], 0.025, 5)
+			_hanging_basket(p + Vector3(s * 0.7, 0.15, 0), 0.25)
+
 
 
 ## Gate with the weighbridge, and the avenue behind it.
@@ -761,7 +820,11 @@ func _gate(c: CityKit) -> void:
 	k.block("paving", MeshKit.at(Vector3(66.5, -0.3, 0)), Vector3(9, 0.6, 9), "stone")
 	for i in 5:
 		for z: float in [-1.0, 1.0]:
-			c.house(Transform3D(Basis(Vector3.UP, 0.0 if z < 0.0 else PI), Vector3(76 + i * 15.5, 0, z * 9.0)), 13.6, 10.0, 3 + (i * 3 + int(z)) % 3)
+			if i == 2 and z < 0.0:
+				continue  # The square with the bridge to the gardens.
+			var look: Array = [[0, "brick", 4], [1, "ashlar", 5], [], [3, "sage", 5], [2, "ochre", 4]][i] if z < 0.0 else [[2, "rose", 4], [0, "brick", 5], [3, "cream", 4], [1, "bluegrey", 4], [0, "rose", 5]][i]
+			c.town_house(Transform3D(Basis(Vector3.UP, 0.0 if z < 0.0 else PI), Vector3(76 + i * 15.5, 0, z * 9.0)), 13.6, 10.0, look[2], look[0], look[1])
+
 	c.tower(Vector3(150, 0, 17), 5.0, 60.0, 3, 10)
 	c.tower(Vector3(150, 0, -17), 5.0, 60.0, 3, 10)
 	for i in 6:
@@ -814,16 +877,8 @@ func _furniture(c: CityKit) -> void:
 	_abgabe(k)
 	# Poster column.
 	var column := PLAZA + _polar(318.0, 17.5, 0.0)
-	k.lathe("copper", MeshKit.at(column), [Vector2(0.85, 0), Vector2(0.8, 0.35), Vector2(0.72, 0.4)], 28)
-	k.lathe("cream", MeshKit.at(column), [Vector2(0.7, 0.4), Vector2(0.7, 2.9)], 28)
-	k.lathe("copper", MeshKit.at(column), [Vector2(0.72, 2.9), Vector2(0.95, 3.0), Vector2(0.6, 3.4), Vector2(0.1, 3.9)], 28)
-	k.solid("stone", MeshKit.at(column + Vector3.UP * 1.6), Vector3(1.2, 3.2, 1.2))
-	for poster: Array in [[230.0, "HEUTE ABEND", "wie jeden Abend"], [285.0, "NIEMAND IST SCHWER", "Melden Sie, wer es doch ist."], [340.0, "VERMISST?", "Dann haben Sie es gut gemacht."]]:
-		var face := Transform3D(Basis(Vector3.UP, deg_to_rad(poster[0])), column + _polar(poster[0], 0.705, 1.9))
-		k.box("sailcloth", face, Vector3(0.62, 0.95, 0.02))
-		k.box("cloth_red", face * MeshKit.at(Vector3(0, -0.38, 0.006)), Vector3(0.62, 0.05, 0.02))
-		_sign(poster[1], face * MeshKit.at(Vector3(0, 0.16, 0.025)), 0.085, Color(0.3, 0.04, 0.03), k.root, 0.58)
-		_sign(poster[2], face * MeshKit.at(Vector3(0, -0.2, 0.025)), 0.05, Color(0.1, 0.07, 0.05), k.root, 0.52)
+	_advert_column(column, [[230.0, "HEUTE ABEND", "wie jeden Abend", "sail_red", Color(1.0, 0.86, 0.55), "sun"], [310.0, "NIEMAND IST SCHWER", "Melden Sie, wer es doch ist.", "cream_flat", Color(0.4, 0.03, 0.02), "scale"],
+			[60.0, "VERMISST?", "Dann haben Sie es gut gemacht.", "board_blue", Color(1.0, 0.86, 0.55), "face"]])
 	# Pennants on tall masts at the edge.
 	for deg: float in [112.0, 142.0, 172.0, 196.0, 228.0, 254.0]:
 		var p := PLAZA + _polar(deg, PLAZA_R - 0.7, 0.9)

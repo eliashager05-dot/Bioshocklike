@@ -1,5 +1,5 @@
 class_name CityAvenue
-extends SkylineBuilder
+extends CityParlours
 ## First district of world/city.scn: the Abendallee with its shops, the mask maker, a café, house number
 ## nine and the square in front of the bridge. The street runs along +X; north (-Z) leads to the gardens.
 
@@ -10,7 +10,6 @@ const NORTH := -1.0
 const SOUTH := 1.0
 
 var city: City
-var c: CityKit
 var crown_wings: Array[AnimatableBody3D] = []
 
 
@@ -25,23 +24,13 @@ func _avenue() -> void:
 	_house_nine()
 	_bridge_square()
 	_belvedere()
+	_dress_avenue()
+	_sky_rail()
+	_islets()
 	_avenue_people()
 
 
 # --- helpers ------------------------------------------------------------------------------------
-
-func _glow(pos: Vector3, color: Color, energy: float, reach: float, shadows := false) -> OmniLight3D:
-	var light := OmniLight3D.new()
-	light.light_color = color
-	light.light_energy = energy
-	light.omni_range = reach
-	light.shadow_enabled = shadows
-	light.shadow_bias = 0.06
-	light.distance_fade_enabled = true
-	light.distance_fade_begin = 42.0
-	light.distance_fade_shadow = 24.0
-	return _add(light, "Glow", MeshKit.at(pos)) as OmniLight3D
-
 
 func _resident(node_name: String, model: String, p: Vector3, yaw: float, tint: Color, speaker: String, lines: Array,
 		chatter: Array = [], masked: Array = []) -> Citizen:
@@ -126,53 +115,17 @@ func _parapet(from: Vector3, to: Vector3) -> void:
 	kit.solid("stone", Transform3D(turn, middle + Vector3.UP * 1.3), Vector3(0.4, 2.6, length))
 
 
-## One bay of shop front; `xf` is the middle of the wall at street level and faces +Z.
-func _shopfront(xf: Transform3D, w: float, title: String, lit: bool, awning: String) -> void:
-	kit.box("walnut", xf * MeshKit.at(Vector3(0, 1.95, 0.1)), Vector3(w, 3.9, 0.12))
-	kit.box("window_lit" if lit else "window_dark", xf * MeshKit.at(Vector3(-0.7, 1.75, 0.17)), Vector3(w * 0.56, 1.9, 0.03))
-	for t in 4:
-		kit.box("gold", xf * MeshKit.at(Vector3(-0.7 + (t - 1.5) * w * 0.187, 1.75, 0.19)), Vector3(0.05, 1.96, 0.06))
-	for y: float in [0.78, 2.72]:
-		kit.box("gold", xf * MeshKit.at(Vector3(-0.7, y, 0.19)), Vector3(w * 0.58, 0.07, 0.08))
-	for i in 7:  # Goods behind the glass, seen as silhouettes.
-		kit.lathe("walnut", xf * MeshKit.at(Vector3(-0.7 + (i - 3) * w * 0.078, 0.82, 0.21)), [Vector2(0.07, 0), Vector2(0.12, 0.1 + 0.05 * (i % 3)), Vector2(0.04, 0.3 + 0.08 * (i % 2)), Vector2(0.02, 0.34)], 8)
-	kit.box("copper", xf * MeshKit.at(Vector3(w * 0.36, 1.25, 0.18)), Vector3(1.0, 2.4, 0.08), 0.02)
-	kit.sphere("gold", xf * Vector3(w * 0.36 - 0.36, 1.15, 0.26), 0.05, 10)
-	for s: float in [-0.5, 0.5]:
-		kit.box("marble", xf * MeshKit.at(Vector3(s * w, 1.95, 0.16)), Vector3(0.36, 3.9, 0.34), 0.03)
-	kit.box("marble", xf * MeshKit.at(Vector3(0, 3.95, 0.22)), Vector3(w + 0.3, 0.6, 0.5), 0.03)
-	kit.box("gold", xf * MeshKit.at(Vector3(0, 3.66, 0.46)), Vector3(w + 0.2, 0.05, 0.05))
-	_sign(title, xf * MeshKit.at(Vector3(0, 3.95, 0.48)), 0.36, Color(0.16, 0.1, 0.05))
-	_awning(xf, w * 0.84, awning)
-
-
-func _awning(xf: Transform3D, w: float, cloth: String, reach := 1.5) -> void:
-	var stripes := int(w / 0.5)
-	for i in stripes:
-		var x := (i + 0.5) / stripes * w - w * 0.5
-		var mat := cloth if i % 2 == 0 else "sailcloth"
-		var a := Vector3(x - w / stripes * 0.5, 3.45, 0.3)
-		var b := Vector3(x + w / stripes * 0.5, 3.45, 0.3)
-		var down := Vector3(0, -0.75, reach)
-		kit.quad(mat, xf * a, xf * b, xf * (b + down), xf * (a + down), xf.basis * Vector3(0, reach, 0.75))
-		kit.quad(mat, xf * a, xf * b, xf * (b + down), xf * (a + down), xf.basis * Vector3(0, -reach, -0.75))
-		var hem := Vector3.DOWN * 0.24
-		for s: float in [-1.0, 1.0]:
-			kit.quad(mat, xf * (a + down), xf * (b + down), xf * (b + down + hem), xf * (a + down + hem), xf.basis * Vector3(0, 0, s))
-	for s: float in [-0.5, 0.5]:
-		kit.tube("gold", [xf * Vector3(s * w, 2.7, 0.25), xf * Vector3(s * w, 2.7, 0.3 + reach)], 0.02, 6)
-
-
 ## House whose ground floor can be entered: walls, floor, ceiling, and ordinary storeys on top.
 ## `openings` are cut into the street front, positions relative to the middle of the house.
-func _open_house(x: float, side: float, w: float, floors: int, inner: String, floor_mat: String, openings: Array[Rect2]) -> void:
+func _open_house(x: float, side: float, w: float, floors: int, inner: String, floor_mat: String, openings: Array[Rect2],
+		style := CityFacades.Style.PALACE, wall := "ashlar") -> void:
 	var front := side * (FRONT + 0.25)
 	var back := side * (FRONT + DEPTH - 0.25)
 	var moved: Array[Rect2] = []
 	for o in openings:
 		moved.append(Rect2(o.position + Vector2(x, 0), o.size))
-	var near_mat := "cream" if side > 0.0 else inner
-	var far_mat := inner if side > 0.0 else "cream"
+	var near_mat := wall if side > 0.0 else inner
+	var far_mat := inner if side > 0.0 else wall
 	kit.wall(X, front, x - w * 0.5, x + w * 0.5, 0.0, FLOOR, near_mat, far_mat, moved)
 	kit.wall(X, back, x - w * 0.5, x + w * 0.5, 0.0, FLOOR, inner if side > 0.0 else "cream", "cream" if side > 0.0 else inner)
 	var z0 := minf(front, back) + 0.25
@@ -180,25 +133,27 @@ func _open_house(x: float, side: float, w: float, floors: int, inner: String, fl
 	kit.wall(Z, x - w * 0.5 + 0.25, z0, z1, 0.0, FLOOR, "cream", inner)
 	kit.wall(Z, x + w * 0.5 - 0.25, z0, z1, 0.0, FLOOR, inner, "cream")
 	var middle := side * (FRONT + DEPTH * 0.5)
-	kit.block(floor_mat, MeshKit.at(Vector3(x, 0.02, middle)), Vector3(w - 0.4, 0.06, DEPTH - 0.1), "wood" if floor_mat == "floorboards" else "stone")
+	kit.block(floor_mat, MeshKit.at(Vector3(x, 0.02, middle)), Vector3(w - 0.4, 0.06, DEPTH - 0.1), "wood" if floor_mat in ["floorboards", "parquet"] else "stone")
 	kit.block("cream", MeshKit.at(Vector3(x, FLOOR - 0.15, middle)), Vector3(w - 0.4, 0.3, DEPTH - 0.4))
 	for s: float in [-1.0, 1.0]:
 		kit.cornice(Z, x + s * (w * 0.5 - 0.5), -s, z0, z1, FLOOR - 0.3, "marble")
 	kit.cornice(X, back - side * 0.25, -side, x - w * 0.5 + 0.5, x + w * 0.5 - 0.5, FLOOR - 0.3, "marble")
-	c.house(Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, FLOOR, side * FRONT)), w, DEPTH, floors - 1)
+	kit.chunk += "_front"
+	c.town_house(Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, 0, side * FRONT)), w, DEPTH, floors - 1, style, wall, FLOOR)
 
 
 # --- street -------------------------------------------------------------------------------------
 
 func _street() -> void:
 	kit.chunk = "street"
+	kit.box("flagstone", MeshKit.at(Vector3(112.4, 0.0, 0)), Vector3(87.0, 0.02, 11.9))
+	kit.box("flagstone", MeshKit.at(Vector3(107, 0.0, -13.9)), Vector3(17.0, 0.02, 16.0))
 	for s: float in [-1.0, 1.0]:  # Raised pavements along the houses.
 		for part: Vector2 in ([Vector2(69, 156)] if s > 0.0 else [Vector2(69, 98.3), Vector2(115.7, 156)]):
 			kit.block("marble", MeshKit.at(Vector3((part.x + part.y) * 0.5, 0.0, s * 7.5)), Vector3(part.y - part.x, 0.16, 3.2), "stone", 0.03)
-	for x in range(72, 156, 6):
-		kit.box("copper", MeshKit.at(Vector3(x, 0.006, 0)), Vector3(0.12, 0.012, 11.6))
-	for z: float in [-1.6, 1.6]:
-		kit.box("copper", MeshKit.at(Vector3(110, 0.006, z)), Vector3(84, 0.012, 0.09))
+			kit.box("mosaic", MeshKit.at(Vector3((part.x + part.y) * 0.5, 0.081, s * 7.62)), Vector3(part.y - part.x - 0.4, 0.012, 2.5))
+	for z: float in [-5.85, 5.85]:  # Gutter along the kerb.
+		kit.box("stone", MeshKit.at(Vector3(112.4, 0.008, z)), Vector3(86, 0.02, 0.3))
 	for i in 7:
 		for z: float in [-5.6, 5.6]:
 			var p := Vector3(74 + i * 12.6, 0, z)
@@ -207,11 +162,11 @@ func _street() -> void:
 			kit.lathe("copper", MeshKit.at(p), [Vector2(0.32, 0), Vector2(0.28, 0.35), Vector2(0.1, 0.6), Vector2(0.075, 3.4), Vector2(0.2, 3.55)], 16)
 			_vessel_lamp(kit, p + Vector3.UP * 3.5, 0.3, i % 2 == (0 if z < 0.0 else 1))
 			kit.solid("metal", MeshKit.at(p + Vector3.UP * 1.5), Vector3(0.45, 3.0, 0.45))
-	for p: Vector3 in [Vector3(80.5, 0, 5.4), Vector3(95.6, 0, -5.4), Vector3(118.4, 0, 5.4), Vector3(131, 0, -5.4), Vector3(143.5, 0, 5.4), Vector3(143.5, 0, -5.4)]:
+	for p: Vector3 in [Vector3(80.5, 0, 5.4), Vector3(118.4, 0, 5.4), Vector3(131, 0, -5.4), Vector3(143.5, 0, 5.4), Vector3(143.5, 0, -5.4)]:
 		_tub_tree(p)
 	for x: float in [84.0, 100.0, 127.0, 140.0]:  # Bunting from house to house.
 		_bunting(Vector3(x, 8.6, -FRONT), Vector3(x + 2.5, 8.8, FRONT))
-	for b: Array in [[Vector3(84, 0.08, 7.9), 180.0], [Vector3(124.5, 0.08, -7.9), 0.0], [Vector3(137, 0.08, 7.9), 180.0]]:
+	for b: Array in [[Vector3(80.6, 0, -4.2), 0.0], [Vector3(93.0, 0, 4.2), 180.0], [Vector3(137.2, 0, 4.2), 180.0], [Vector3(146.0, 0, 10.6), 60.0], [Vector3(150.8, 0, -18.6), 0.0]]:
 		_bench(MeshKit.at(b[0], Vector3(0, b[1], 0)))
 	_plum_cart(Vector3(120.5, 0, -3.8))
 
@@ -262,13 +217,13 @@ func _plum_cart(p: Vector3) -> void:
 				kit.box("walnut", wheel * MeshKit.at(Vector3.ZERO, Vector3(0, s * 45, 0)), Vector3(0.74, 0.03, 0.04))
 	for x: float in [-1.1, 1.1]:
 		kit.tube("gold", [xf * Vector3(x, 0.95, -0.5), xf * Vector3(x, 2.4, -0.5)], 0.025, 8)
-	kit.box("sail_red", xf * MeshKit.at(Vector3(0, 2.4, 0.1), Vector3(12, 0, 0)), Vector3(2.6, 0.04, 1.7))
+	_awning(xf * MeshKit.at(Vector3(0, -0.85, -0.85)), 2.6, "violet", 1.6)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
 	for i in 3:
 		kit.box("floorboards", xf * MeshKit.at(Vector3(-0.78 + i * 0.78, 1.02, 0.05), Vector3(10, 0, 0)), Vector3(0.7, 0.16, 0.9), 0.02)
-		for n in 46:
-			kit.sphere("plum", xf * Vector3(-0.78 + i * 0.78 + rng.randf_range(-0.28, 0.28), 1.13 + rng.randf() * 0.09, 0.05 + rng.randf_range(-0.36, 0.36)), 0.042, 8)
+		for n in 150:
+			kit.sphere("plum", xf * Vector3(-0.78 + i * 0.78 + rng.randf_range(-0.28, 0.28), 1.12 + rng.randf() * 0.13, 0.05 + rng.randf_range(-0.36, 0.36)), 0.042, 8)
 	_sign("PFLAUMEN\numsonst", xf * MeshKit.at(Vector3(0, 0.82, 0.61)), 0.13, Color(0.9, 0.78, 0.5))
 
 
@@ -299,26 +254,110 @@ func _west_gate() -> void:
 
 
 func _house_rows() -> void:
-	kit.chunk = "row_north"
-	for lot: Array in [[76.0, 4, "BLUMEN FÜR NIEMANDEN", "HÜTE, LEICHT"], [122.5, 5, "VERGESSEN & SÖHNE", "FOTOGRAFIE OHNE NAMEN"], [138.0, 4, "TEE & TROST", "WÄSCHEREI REUE"]]:
-		_solid_house(lot[0], NORTH, lot[1], lot[2], lot[3])
-	kit.chunk = "row_south"
-	for lot: Array in [[91.5, 5, "UHREN, STEHEND", "SCHLAFWAREN"], [122.5, 4, "FEINE GEFÄSSE", "POST. NUR EINGANG"], [138.0, 5, "SPARKASSE FÜR KUMMER", "ZAHNARZT UND TRÄUME"]]:
-		_solid_house(lot[0], SOUTH, lot[1], lot[2], lot[3])
-	# The gaps between houses are closed by walls with blind arches.
+	const S := CityFacades.Style
+	for lot: Array in [
+			[76.0, NORTH, 4, S.BRICK, "brick", ["BLUMEN FÜR NIEMANDEN", "flowers", "board_green", "sail_red"], ["HÜTE, LEICHT", "hats", "board", "board_blue", true]],
+			[122.5, NORTH, 5, S.NOUVEAU, "sage", ["VERGESSEN & SÖHNE", "vessels", "board", "cloth_wine", true], ["FOTOGRAFIE OHNE NAMEN", "photos", "board_blue", "bluegrey"]],
+			[138.0, NORTH, 4, S.GABLE, "ochre", ["TEE & TROST", "tea", "board_green", "copper"], ["WÄSCHEREI REUE", "laundry", "board_blue", "sail_red"]],
+			[91.5, SOUTH, 5, S.BRICK, "brick", ["UHREN, STEHEND", "clocks", "board", "cloth_wine"], ["SCHLAFWAREN", "sleep", "board_blue", "velvet", true]],
+			[122.5, SOUTH, 4, S.PALACE, "bluegrey", ["FEINE GEFÄSSE", "vessels", "board_green", "sail_red", true], ["POST. NUR EINGANG", "parcels", "board", "ochre"]],
+			[138.0, SOUTH, 5, S.BRICK, "rose", ["SPARKASSE FÜR KUMMER", "bank", "board", "copper"], ["ZAHNARZT UND TRÄUME", "teeth", "board_green", "sail_red", true]]]:
+		kit.chunk = "house_%d_%s" % [lot[0], "n" if lot[1] < 0.0 else "s"]
+		_solid_house(lot[0], lot[1], lot[2], lot[3], lot[4], lot[5], lot[6])
+	# The gaps between houses: garden walls with ivy, a lantern and a blind arch.
+	kit.chunk = "gaps"
 	for side: float in [NORTH, SOUTH]:
 		for x: float in ([83.75, 130.25] if side < 0.0 else [83.75, 99.25, 114.75, 130.25]):
-			kit.block("rose", MeshKit.at(Vector3(x, 2.2, side * 10.5)), Vector3(2.2, 4.4, 0.8), "stone")
-			kit.box("marble", MeshKit.at(Vector3(x, 4.5, side * 10.5)), Vector3(2.3, 0.25, 1.1), 0.03)
-			c.pane(Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, 0.9, side * 10.08)), 1.0, 2.3, true, true)
+			var xf := Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, 0, side * 10.1))
+			kit.block("brick", MeshKit.at(Vector3(x, 2.2, side * 10.5)), Vector3(2.2, 4.4, 0.8), "stone")
+			kit.box("trim", MeshKit.at(Vector3(x, 4.5, side * 10.5)), Vector3(2.3, 0.25, 1.1), 0.03)
+			c.sash(xf * MeshKit.at(Vector3(0, 0.95, 0)), 1.0, 2.3, "arch")
+			for s: float in [-1.0, 1.0]:
+				c.urn(xf * Vector3(s * 0.8, 4.6, -0.4), 0.6)
+			_ivy(xf * MeshKit.at(Vector3(0, 1.4, 0)), Vector2(2.2, 3.3), int(x))
+			_ivy(xf * MeshKit.at(Vector3(0, 4.4, 0.0)), Vector2(2.2, 0.7), int(x) + 1)
 
 
-func _solid_house(x: float, side: float, floors: int, left: String, right: String) -> void:
+## Everything that is not a house: monument, greenery, kiosks, posters, flags, lights.
+func _dress_avenue() -> void:
+	_monument(Vector3(107, 0, -0.6))
+	var mixes := [["petals", "petals_white"], ["petals_yellow", "petals"], ["petals_pink", "petals_white"], ["violet", "petals_yellow"]]
+	var beds: Array = [[78.4, -5.35, 4.2], [82.9, -5.35, 3.4], [128.0, -5.35, 3.2], [140.6, -5.35, 3.6], [84.0, 5.35, 3.6], [90.2, 5.35, 3.8], [95.2, 5.35, 3.2], [121.4, 5.35, 3.4], [128.6, 5.35, 3.0], [134.2, 5.35, 3.4], [140.2, 5.35, 3.4]]
+	for i in beds.size():
+		_flower_bed(Vector3(beds[i][0], 0, beds[i][1]), beds[i][2], mixes[i % 4])
+	kit.chunk = "kiosks"
+	_sweet_stall(MeshKit.at(Vector3(101.0, 0, -11.2), Vector3(0, 35, 0)))
+	_newsstand(MeshKit.at(Vector3(131.4, 0, 5.7), Vector3(0, 180, 0)))
+	_street_clock(Vector3(115.2, 0, 4.9))
+	_fountain(Vector3(149.6, 0, 13.4))
+	var gold := Color(1.0, 0.86, 0.55)
+	var red := Color(0.4, 0.03, 0.02)
+	_advert_column(Vector3(114.2, 0, -7.2), [[-90.0, "WIEGE DICH TÄGLICH", "Ein leichter Bürger ist ein guter Bürger.", "cream_flat", red, "scale"], [0.0, "ABENDFEST", "Musik. Tanz. Danach nichts mehr.", "sail_red", gold, "sun"],
+			[90.0, "SIE LÄCHELN JA GAR NICHT", "Gesichter nach Maß hilft.", "board_blue", gold, "face"], [180.0, "GIB ES AB", "Annahme rund um die Uhr", "board_green", gold, "vessel"]])
+	_advert_column(Vector3(145.2, 0, 6.6), [[-90.0, "DIE KRONE", "Nur für Leichte", "board_blue", gold, "sun"], [180.0, "NICHT NACH UNTEN SEHEN", "Da ist nichts. Da war nie etwas.", "cream_flat", red, "vessel"], [0.0, "GIB ES AB", "Annahme rund um die Uhr", "board_green", gold, "vessel"]])
+	# The belvedere: house ends with windows, advertising and ivy, tubs and benches around the fountain.
+	kit.chunk = "belvedere_ends"
+	for side: float in [NORTH, SOUTH]:
+		var flank := MeshKit.at(Vector3(144.8, 0, side * (FRONT + DEPTH * 0.5)), Vector3(0, 90, 0))
+		kit.box("trim", flank * MeshKit.at(Vector3(0, 0.4, 0.08)), Vector3(DEPTH, 0.8, 0.24), 0.03)
+		for x: float in [-3.3, 3.3]:
+			c.sash(flank * MeshKit.at(Vector3(x, 1.1, 0)), 1.25, 2.5, "arch", "trim", "", true, side > 0.0)
+		_ivy(flank * MeshKit.at(Vector3(-1.6 * side, 0, 0.02)), Vector2(1.5, 8.0), 70 + int(side))
+		_banner(flank * MeshKit.at(Vector3(0, 13.0, 0.1)), 2.2, 6.0, "board_green" if side < 0.0 else "cloth_wine")
+	_poster(MeshKit.at(Vector3(144.86, 2.1, -13.6), Vector3(0, 90, 0)), Vector2(1.2, 1.75), "AUSBLICK", "Bitte nur nach oben.", "board_blue", gold, "sun")
+	_poster(MeshKit.at(Vector3(144.86, 2.1, 13.7), Vector3(0, 90, 0)), Vector2(1.2, 1.75), "WASSER VERGISST", "Trinken Sie ruhig zweimal.", "board_green", gold, "vessel")
+	for p: Vector3 in [Vector3(154.0, 0, 8.4), Vector3(154.0, 0, 19.6), Vector3(146.4, 0, 19.8), Vector3(154.0, 0, -8.0), Vector3(154.0, 0, -19.8)]:
+		_tub_tree(p)
+	for p: Vector3 in [Vector3(146.6, 0, 16.4), Vector3(152.6, 0, 17.2), Vector3(153.2, 0, 10.4), Vector3(146.4, 0, -16.4), Vector3(153.4, 0, -14.0)]:
+		c.urn(p, 1.35)
+		c.blooms(p + Vector3.UP * 1.35, Vector2(1.0, 1.0), 110, Basis.IDENTITY, 0.4)
+		kit.solid("stone", MeshKit.at(p + Vector3.UP * 0.7), Vector3(0.9, 1.4, 0.9))
+	_bench(MeshKit.at(Vector3(150.0, 0, 18.2), Vector3(0, 180, 0)))
+	# Between the shops: things that stand around.
+	kit.chunk = "clutter"
+	for it: Array in [[Vector3(83.7, 0.08, -8.6), 0.0, "crates"], [Vector3(114.9, 0.08, 8.5), 180.0, "luggage"], [Vector3(130.3, 0.08, 8.6), 180.0, "churns"], [Vector3(130.2, 0.08, -8.6), 0.0, "luggage"], [Vector3(99.0, 0.08, 8.6), 180.0, "crates"]]:
+		_clutter(MeshKit.at(it[0], Vector3(0, it[1], 0)), it[2])
+	# Flags on the square and along the avenue, names on the roofs.
+	kit.chunk = "flags"
+	for s: float in [-1.0, 1.0]:
+		var flank := MeshKit.at(Vector3(107.0 + s * 8.65, 0, -14.0), Vector3(0, -s * 90.0, 0))
+		_banner(flank * MeshKit.at(Vector3(0, 10.4, 0.1)), 2.4, 6.4)
+		kit.box("trim", flank * MeshKit.at(Vector3(0, 0.45, 0.08)), Vector3(10.0, 0.9, 0.24), 0.03)
+		for x: float in [-3.2, 0.0, 3.2]:
+			c.sash(flank * MeshKit.at(Vector3(x, 1.15, 0.0)), 1.25, 2.5, "arch", "trim", "", x != 0.0, x == 0.0)
+		_ivy(flank * MeshKit.at(Vector3(-3.4, 0, 0.05)), Vector2(2.4, 7.5), 40 + int(s))
+		_ivy(flank * MeshKit.at(Vector3(3.6, 0, 0.05)), Vector2(2.0, 5.0), 50 + int(s))
+	_poster(MeshKit.at(Vector3(115.56, 2.1, -12.4), Vector3(0, -90, 0)), Vector2(1.15, 1.7), "WIR SIND OBEN", "Unten gibt es nicht mehr.", "sail_red", gold, "sun")
+	_poster(MeshKit.at(Vector3(98.44, 2.1, -15.6), Vector3(0, 90, 0)), Vector2(1.15, 1.7), "GIB ES AB", "Kummer, Schuld, Namen. Annahme rund um die Uhr.", "board_blue", gold, "vessel")
+	for f: Array in [[Vector3(84.0, 11.4, -8.2), 0.0], [Vector3(84.0, 11.4, 8.2), 180.0], [Vector3(130.3, 11.4, -8.2), 0.0], [Vector3(130.3, 11.4, 8.2), 180.0], [Vector3(99.3, 11.4, 8.2), 180.0], [Vector3(114.7, 11.4, 8.2), 180.0]]:
+		_banner(MeshKit.at(f[0], Vector3(0, f[1], 0)), 1.5, 5.2, "cloth_wine" if f[1] > 0.0 else "board_green")
+	_roof_sign(MeshKit.at(Vector3(122.5, 24.0, -9.6)), "VERGESSEN & SÖHNE", 12.0, 1.5)
+	_roof_sign(MeshKit.at(Vector3(91.5, 24.4, 9.6), Vector3(0, 180, 0)), "UHREN, STEHEND", 10.5, 1.5)
+	kit.chunk = "lights"
+	for x: float in [80.0, 92.0, 121.0, 128.0, 136.0]:
+		_lights(Vector3(x, 7.4, -FRONT), Vector3(x + 1.5, 7.4, FRONT), 1.1)
+	kit.chunk = "baskets"
+	for i in 7:
+		for z: float in [-5.6, 5.6]:
+			var p := Vector3(74 + i * 12.6, 3.15, z)
+			if z < 0.0 and p.x > 97.0 and p.x < 117.0:
+				continue
+			for s: float in [-1.0, 1.0]:
+				kit.tube("copper", [p + Vector3(0, 0.1, 0), p + Vector3(s * 0.35, 0.28, 0), p + Vector3(s * 0.7, 0.15, 0)], 0.025, 5)
+				_hanging_basket(p + Vector3(s * 0.7, 0.15, 0), 0.25)
+
+
+
+func _solid_house(x: float, side: float, floors: int, style: CityFacades.Style, wall: String, left: Array, right: Array) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, 0.0 if side < 0.0 else PI), Vector3(x, 0, side * FRONT))
-	c.house(xf, 13.6, DEPTH, floors, true)
+	c.town_house(xf, 13.6, DEPTH, floors, style, wall)
 	kit.solid("stone", xf * MeshKit.at(Vector3(0, 4, -DEPTH * 0.5)), Vector3(13.9, 8, DEPTH + 0.3))
-	_shopfront(xf * MeshKit.at(Vector3(-3.35, 0, 0.12)), 6.3, left, int(x) % 2 == 0, "sail_red")
-	_shopfront(xf * MeshKit.at(Vector3(3.35, 0, 0.12)), 6.3, right, int(x) % 3 != 0, "cloth_wine")
+	kit.chunk += "_shops"
+	_shop(xf * MeshKit.at(Vector3(-3.4, 0, 0.1)), 6.5, left[0], left[1], left[2], left[3], left.size() > 4)
+	_shop(xf * MeshKit.at(Vector3(3.4, 0, 0.1)), 6.5, right[0], right[1], right[2], right[3], right.size() > 4)
+	_trade_sign(xf * MeshKit.at(Vector3(-6.62, 4.95, 0.2)), left[1], left[0].split(" ")[0].trim_suffix(","), left[2])
+	_trade_sign(xf * MeshKit.at(Vector3(6.62, 4.95, 0.2)), right[1], right[0].split(" ")[0].trim_suffix("."), right[2])
+
 
 
 # --- mask maker ---------------------------------------------------------------------------------
@@ -375,7 +414,9 @@ func _mask_shop() -> void:
 	kit.chunk = "mask_shop"
 	const MX := 91.5
 	var openings: Array[Rect2] = [Rect2(-0.9, 0.0, 1.8, 2.9), Rect2(-5.6, 0.75, 3.8, 2.2), Rect2(1.8, 0.75, 3.8, 2.2)]
-	_open_house(MX, NORTH, 13.6, 5, "wallpaper", "floorboards", openings)
+	_open_house(MX, NORTH, 13.6, 5, "damask", "parquet", openings)
+	_mask_parlour(MX)
+	kit.chunk = "mask_shop"
 	for o in openings:
 		var there := Rect2(o.position + Vector2(MX, 0), o.size)
 		if o.position.y > 0.0:
@@ -386,9 +427,6 @@ func _mask_shop() -> void:
 	_sign("GESICHTER NACH MASS", MeshKit.at(Vector3(MX, 3.78, -8.68)), 0.5, Color(1.0, 0.82, 0.48))
 	_awning(MeshKit.at(Vector3(MX - 3.7, -0.15, -9.0)), 4.0, "cloth_wine", 1.1)
 	_awning(MeshKit.at(Vector3(MX + 3.7, -0.15, -9.0)), 4.0, "cloth_wine", 1.1)
-	kit.panelling(Z, MX - 6.3, 1.0, -18.5, -9.5)
-	kit.panelling(Z, MX + 6.3, -1.0, -18.5, -9.5)
-	kit.panelling(X, -18.5, 1.0, MX - 6.3, MX + 6.3)
 	# Faces for sale: shop windows, back wall, side walls.
 	for s: float in [-1.0, 1.0]:
 		for i in 4:
@@ -413,9 +451,9 @@ func _mask_shop() -> void:
 	kit.box("gold", MeshKit.at(Vector3(MX, 1.42, -18.34)), Vector3(0.9, 0.14, 0.02), 0.005)
 	_sign("DER ABDRUCK. Herkunft unbekannt.", MeshKit.at(Vector3(MX, 1.42, -18.325)), 0.05, Color(0.1, 0.05, 0.02))
 	# Counter with the three faces on offer.
-	kit.block("walnut", MeshKit.at(Vector3(MX, 0.55, -14.6)), Vector3(5.0, 1.0, 0.8), "wood", 0.03)
+	kit.block("mahogany", MeshKit.at(Vector3(MX, 0.55, -14.6)), Vector3(5.0, 1.0, 0.8), "wood", 0.03)
 	kit.box("marble", MeshKit.at(Vector3(MX, 1.07, -14.6)), Vector3(5.2, 0.06, 0.95), 0.02)
-	kit.panelling(X, -14.2, 1.0, MX - 2.5, MX + 2.5, [], 0.95, "walnut")
+	kit.panelling(X, -14.2, 1.0, MX - 2.5, MX + 2.5, [], 0.95, "mahogany")
 	for i in 3:
 		var stand := _add(Node3D.new(), "Face%d" % i, MeshKit.at(Vector3(MX - 1.3 + i * 1.3, 1.1, -14.5)))
 		var k := kit.part(stand)
@@ -469,15 +507,17 @@ func _cafe() -> void:
 	kit.chunk = "cafe"
 	const CX := 107.0
 	var openings: Array[Rect2] = [Rect2(-5.6, 0.0, 3.2, 3.1), Rect2(-1.6, 0.0, 3.2, 3.1), Rect2(2.4, 0.0, 3.2, 3.1)]
-	_open_house(CX, SOUTH, 13.6, 4, "rose", "tiles", openings)
+	_open_house(CX, SOUTH, 13.6, 4, "wallpaper", "parquet", openings, CityFacades.Style.NOUVEAU, "cream")
+	_cafe_parlour(CX)
+	kit.chunk = "cafe"
 	for o in openings:
 		kit.casing("walnut", X, 9.25, Rect2(o.position + Vector2(CX, 0), o.size), 0.66, 0.16)
 	kit.box("walnut", MeshKit.at(Vector3(CX, 3.75, 8.85)), Vector3(11.8, 0.8, 0.3), 0.03)
 	_sign("CAFÉ ABENDROT", MeshKit.at(Vector3(CX, 3.78, 8.68), Vector3(0, 180, 0)), 0.5, Color(1.0, 0.82, 0.48))
 	_awning(MeshKit.at(Vector3(CX, 0.0, 9.0), Vector3(0, 180, 0)), 12.0, "sail_red", 1.9)
-	kit.block("walnut", MeshKit.at(Vector3(CX, 0.58, 16.4)), Vector3(8.0, 1.06, 0.8), "wood", 0.03)
+	kit.block("mahogany", MeshKit.at(Vector3(CX, 0.58, 16.4)), Vector3(8.0, 1.06, 0.8), "wood", 0.03)
 	kit.box("marble", MeshKit.at(Vector3(CX, 1.13, 16.4)), Vector3(8.3, 0.07, 1.0), 0.02)
-	kit.panelling(X, 16.0, -1.0, CX - 4.0, CX + 4.0, [], 1.0, "walnut")
+	kit.panelling(X, 16.0, -1.0, CX - 4.0, CX + 4.0, [], 1.0, "mahogany")
 	for shelf in 4:
 		kit.box("walnut", MeshKit.at(Vector3(CX, 1.3 + shelf * 0.62, 18.32)), Vector3(9.0, 0.05, 0.34), 0.01)
 		for i in 30:
@@ -507,13 +547,33 @@ func _house_nine() -> void:
 	kit.chunk = "house_nine"
 	const HX := 76.0
 	var openings: Array[Rect2] = [Rect2(-0.55, 0.0, 1.1, 2.3), Rect2(-4.9, 1.0, 1.8, 2.0), Rect2(3.1, 1.0, 1.8, 2.0)]
-	_open_house(HX, SOUTH, 13.6, 4, "wallpaper", "floorboards", openings)
+	_open_house(HX, SOUTH, 13.6, 4, "wallpaper", "floorboards", openings, CityFacades.Style.GABLE, "rose")
 	for o in openings:
 		var there := Rect2(o.position + Vector2(HX, 0), o.size)
 		if o.position.y > 0.0:
 			kit.window(X, 9.25, there, 2, 3)
 		else:
 			kit.casing("marble", X, 9.25, there, 0.66, 0.18)
+	var front := MeshKit.at(Vector3(HX, 0, 9.0), Vector3(0, 180, 0))
+	kit.box("trim", front * MeshKit.at(Vector3(-3.8, 0.4, 0.05)), Vector3(6.2, 0.8, 0.16), 0.02)
+	kit.box("trim", front * MeshKit.at(Vector3(3.8, 0.4, 0.05)), Vector3(6.2, 0.8, 0.16), 0.02)
+	for x: float in [-4.0, 4.0]:
+		for s: float in [-1.0, 1.0]:
+			kit.box("trim", front * MeshKit.at(Vector3(x + s * 1.02, 2.0, 0.06)), Vector3(0.22, 2.3, 0.16), 0.02)
+			kit.box("shutter", front * MeshKit.at(Vector3(x + s * 1.5, 2.0, 0.05)), Vector3(0.7, 2.05, 0.07), 0.01)
+			for i in 12:
+				kit.box("shutter", front * MeshKit.at(Vector3(x + s * 1.5, 1.15 + i * 0.155, 0.1), Vector3(25, 0, 0)), Vector3(0.56, 0.11, 0.02))
+		kit.box("trim", front * MeshKit.at(Vector3(x, 3.2, 0.12)), Vector3(2.6, 0.22, 0.34), 0.03)
+		c.window_box(front * MeshKit.at(Vector3(x, 0.98, 0.1)), 1.9)
+	for s: float in [-1.0, 1.0]:  # Porch.
+		kit.lathe("trim", front * MeshKit.at(Vector3(s * 0.95, 0, 0.62)), [Vector2(0.17, 0), Vector2(0.17, 0.2), Vector2(0.11, 0.3), Vector2(0.095, 2.5), Vector2(0.17, 2.65)], 16)
+		kit.solid("stone", front * MeshKit.at(Vector3(s * 0.95, 1.3, 0.62)), Vector3(0.24, 2.6, 0.24))
+		c.urn(front * Vector3(s * 0.95, 2.9, 0.6), 0.55)
+		_sconce(front * MeshKit.at(Vector3(s * 1.5, 2.3, 0.06)))
+	kit.box("trim", front * MeshKit.at(Vector3(0, 2.8, 0.42)), Vector3(2.5, 0.26, 0.9), 0.03)
+	kit.box("trim", front * MeshKit.at(Vector3(0, 0.05, 0.7)), Vector3(2.2, 0.1, 0.9), 0.02)
+	_ivy(front * MeshKit.at(Vector3(-6.0, 0, 0.02)), Vector2(1.5, 6.5), 9)
+	_ivy(front * MeshKit.at(Vector3(2.2, 0, 0.02)), Vector2(0.9, 3.4), 10)
 	_door("HouseNineDoor", MeshKit.at(Vector3(HX - 0.55, 0.05, 9.25)), Vector2(1.1, 2.25), "walnut")
 	kit.cylinder("porcelain", MeshKit.at(Vector3(HX + 1.05, 1.9, 8.96), Vector3(90, 0, 0)), 0.17, 0.03, 24)
 	_sign("9", MeshKit.at(Vector3(HX + 1.05, 1.9, 8.93), Vector3(0, 180, 0)), 0.24, Color(0.08, 0.1, 0.3))
@@ -604,18 +664,15 @@ func _house_nine() -> void:
 func _bridge_square() -> void:
 	kit.chunk = "bridge_square"
 	for ring: Vector2 in [Vector2(5.2, 0.3), Vector2(3.0, 0.2)]:
-		kit.lathe("copper", MeshKit.at(Vector3(107, 0.01, -13.5)), [Vector2(ring.x + ring.y, 0), Vector2(ring.x, 0)], 48)
+		kit.lathe("copper", MeshKit.at(Vector3(107, 0.018, -13.5)), [Vector2(ring.x + ring.y, 0), Vector2(ring.x, 0)], 48)
 	_parapet(Vector3(98.6, 0, -21.6), Vector3(103.4, 0, -21.6))
 	_parapet(Vector3(110.6, 0, -21.6), Vector3(115.4, 0, -21.6))
 	for x: float in [103.4, 110.6]:
 		kit.block("marble", MeshKit.at(Vector3(x, 2.0, -21.2)), Vector3(1.0, 4.0, 1.0), "stone", 0.05)
 		_vessel_lamp(kit, Vector3(x, 4.0, -21.2), 0.42)
 	for s: float in [-1.0, 1.0]:  # Bare flanks of the neighbouring houses.
-		var x := 107.0 + s * 8.3
 		for z: float in [-17.6, -13.8]:
 			_tub_tree(Vector3(107.0 + s * 6.9, 0, z))
-		kit.box("cloth_wine", MeshKit.at(Vector3(x - s * 0.1, 6.4, -14.0)), Vector3(0.05, 5.0, 2.4))
-		kit.torus("gold", MeshKit.at(Vector3(x - s * 0.14, 6.9, -14.0), Vector3(0, 0, 90)), 0.7, 0.05, 32, 6)
 	# Barrier: a gilded grille that swings up for proper faces.
 	var barrier := _add(AnimatableBody3D.new(), "Barrier", MeshKit.at(Vector3(104.1, 0.1, -20.6))) as AnimatableBody3D
 	_shape(barrier, Vector3(5.8, 2.6, 0.16), Vector3(2.9, 1.3, 0))
@@ -642,6 +699,7 @@ func _belvedere() -> void:
 	for z: float in [-4.6, 4.6]:
 		kit.block("marble", MeshKit.at(Vector3(155.2, 3.4, z)), Vector3(1.8, 6.8, 1.8), "stone", 0.06)
 		c.bell(Vector3(155.2, 6.8, z), 1.1, 4.2)
+		_gate_pillar(Vector3(155.2, 0, z))
 	for s: float in [-1.0, 1.0]:  # Two wings that swing outwards once the gatekeeper is gone.
 		var wing := _add(AnimatableBody3D.new(), "CrownWing", MeshKit.at(Vector3(155.4, 0, s * 3.75))) as AnimatableBody3D
 		_shape(wing, Vector3(0.3, 6.0, 3.8), Vector3(0, 3.0, -s * 1.9))
@@ -697,6 +755,23 @@ func _belvedere() -> void:
 			"In der rechten Schale brennt Licht. Dort wohnt laut Stadtplan niemand."])
 
 
+## Panels, a mask, a lantern and two flags on the pillars of the gate to the Crown.
+func _gate_pillar(p: Vector3) -> void:
+	kit.box("trim", MeshKit.at(p + Vector3.UP * 0.45), Vector3(2.3, 0.9, 2.3), 0.06)
+	kit.box("trim", MeshKit.at(p + Vector3.UP * 6.55), Vector3(2.4, 0.4, 2.4), 0.08)
+	kit.torus("gold", MeshKit.at(p + Vector3.UP * 6.95), 1.05, 0.08, 32, 6)
+	for i in 4:
+		var face := MeshKit.at(p, Vector3(0, i * 90.0, 0)) * MeshKit.at(Vector3(0, 0, 0.9))
+		kit.box("board_green", face * MeshKit.at(Vector3(0, 3.4, 0.02)), Vector3(1.25, 4.6, 0.04))
+		for s: float in [-1.0, 1.0]:
+			kit.box("gold", face * MeshKit.at(Vector3(s * 0.62, 3.4, 0.04)), Vector3(0.05, 4.6, 0.04))
+			kit.box("gold", face * MeshKit.at(Vector3(0, 3.4 + s * 2.3, 0.04)), Vector3(1.29, 0.05, 0.04))
+		_face(kit, face * MeshKit.at(Vector3(0, 4.7, 0.05)), 4.0, 0.0, 14)
+		kit.torus("gold", face * MeshKit.at(Vector3(0, 4.7, 0.05), Vector3(90, 0, 0)), 0.52, 0.035, 28, 6)
+		if i != 3:
+			_banner(face * MeshKit.at(Vector3(0, 3.8, 0.02)), 0.9, 2.3)
+
+
 # --- people -------------------------------------------------------------------------------------
 
 func _avenue_people() -> void:
@@ -745,8 +820,8 @@ func _avenue_people() -> void:
 			["Ein Walzer. Der einzige, den ich noch habe. Die anderen musste ich abgeben, sie waren in Moll."])
 	_resident("CrownGazer", "woman", Vector3(153.4, 0, 9.5), -110.0, Color(0.85, 0.85, 0.95), "FRAU AM GELÄNDER",
 			["Dort oben in der Krone wohnen die ganz Leichten. Man sieht sie nie. Man hört sie auch nie.", "Mein Sohn ist dort. Falls ich einen Sohn habe."])
-	for w: Array in [["WalkA", "man", 0.55, [Vector3(74, 0, 3.6), Vector3(100, 0, 3.2), Vector3(126, 0, 0.4)]], ["WalkB", "woman", 0.02, [Vector3(142, 0, -2.6), Vector3(112, 0, -3.0), Vector3(94, 0, -2.4)]],
-			["WalkC", "woman", 0.3, [Vector3(118, 0, 0.0), Vector3(136, 0, 1.2), Vector3(150, 0, 2.0), Vector3(148, 0, -6.0)]], ["WalkD", "man", 0.12, [Vector3(106, 0, -11), Vector3(106, 0, -2), Vector3(84, 0, -1)]]]:
+	for w: Array in [["WalkA", "man", 0.55, [Vector3(74, 0, 2.6), Vector3(100, 0, 3.4), Vector3(113, 0, 3.4), Vector3(126, 0, 0.4)]], ["WalkB", "woman", 0.02, [Vector3(142, 0, -1.6), Vector3(113, 0, -4.8), Vector3(103, 0, -5.4), Vector3(86, 0, -2.4)]],
+			["WalkC", "woman", 0.3, [Vector3(118, 0, 0.0), Vector3(136, 0, 1.2), Vector3(150, 0, 2.0), Vector3(148, 0, -6.0)]], ["WalkD", "man", 0.12, [Vector3(106, 0, -11), Vector3(102.6, 0, -5), Vector3(98, 0, 0), Vector3(84, 0, -1)]]]:
 		var stroller := _resident(w[0], w[1], w[3][0], 0.0, Color.from_hsv(w[2], 0.28, 0.85), "SPAZIERGÄNGER" if w[1] == "man" else "SPAZIERGÄNGERIN",
 				[["Guten Abend. Guten Abend. Das ist alles, was ich noch kann.", "Ein wunderbarer Abend. Der wievielte? Der erste, natürlich.", "Ich gehe nur. Ankommen macht schwer.", "Entschuldigung, wohne ich hier?"][int(w[2] * 100.0) % 4]])
 		stroller.route.assign(w[3])

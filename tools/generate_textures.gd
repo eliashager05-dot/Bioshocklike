@@ -37,6 +37,11 @@ func _ready() -> void:
 	_bake("patina", _patina, 1.4)
 	_bake("grass", _grass, 6.0)
 	_bake("gravel", _gravel, 5.0)
+	_bake("brick", _brick, 5.0)
+	_bake("flagstone", _flagstone, 6.0)
+	_bake("damask", _damask, 1.5)
+	_bake("parquet", _parquet, 2.5)
+	_bake("carpet", _carpet, 2.0)
 	get_tree().quit()
 
 
@@ -371,3 +376,126 @@ func _gravel(x: int, y: int) -> void:
 	var color := Color(0.6, 0.5, 0.36).lerp(Color(0.78, 0.7, 0.56), id) * (0.45 + 0.55 * h)
 	color = color.lerp(Color(0.42, 0.38, 0.36), smoothstep(0.8, 1.0, id) * 0.6)
 	_put(x, y, color, h * 0.7, 0.4 + 0.6 * h, 0.85)
+
+
+## Fired brick in running bond, some headers burnt dark, pale lime joints.
+func _brick(x: int, y: int) -> void:
+	var row := y >> 6
+	var shifted := (x + (row & 1) * 64) & 1023
+	var column := shifted >> 7
+	var lx := shifted & 127
+	var ly := y & 63
+	var fine := _n("fine", x, y)
+	var edge := minf(minf(lx, 127 - lx), minf(ly, 63 - ly)) + (_n("medium", x, y) - 0.5) * 3.0
+	var body := smoothstep(2.5, 6.5, edge)
+	var kind := _rand(row * 7 + 3, column)
+	var color := Color(0.47, 0.185, 0.115).lerp(Color(0.6, 0.29, 0.17), kind) * (0.86 + _rand(row, column + 40) * 0.26)
+	if kind > 0.9:
+		color = Color(0.25, 0.12, 0.1)
+	color *= 0.82 + fine * 0.36
+	color = color.lerp(Color(0.62, 0.54, 0.43) * (0.85 + fine * 0.2), 1.0 - body)
+	color = color.lerp(Color(0.7, 0.6, 0.5), smoothstep(0.62, 0.85, _n("large", x, y)) * 0.18)
+	_put(x, y, color, body * (0.6 + kind * 0.12) + fine * 0.14, 0.55 + body * 0.45, 0.82 + fine * 0.12)
+
+
+## Big sun-bleached street slabs in uneven courses, worn round at the edges.
+func _flagstone(x: int, y: int) -> void:
+	var wx := (x + int((_n("medium", x, y) - 0.5) * 10.0)) & 1023
+	var wy := (y + int((_n("medium", x + 400, y) - 0.5) * 10.0)) & 1023
+	var row := wy >> 8
+	var shifted := (wx + int(_rand(row, 19) * 900.0)) & 1023
+	var cuts: Array[int] = [0, 250 + int(_rand(row, 5) * 110.0), 610 + int(_rand(row, 6) * 130.0), 1024]
+	var column := 0 if shifted < cuts[1] else (1 if shifted < cuts[2] else 2)
+	var ly := wy & 255
+	var edge := minf(minf(shifted - cuts[column], cuts[column + 1] - shifted), minf(ly, 255 - ly))
+	var slab := smoothstep(2.0, 13.0, edge)
+	var fine := _n("fine", x, y)
+	var worn := _n("large", x + column * 211, y + row * 97)
+	var tone := 0.84 + _rand(row, column + 60) * 0.3
+	var color := Color(0.56, 0.44, 0.3).lerp(Color(0.68, 0.57, 0.43), worn) * tone * (0.85 + fine * 0.3)
+	color = color.lerp(Color(0.36, 0.26, 0.18), smoothstep(0.62, 0.9, _n("ridge", x + row * 77, y)) * 0.35)
+	color = color.lerp(Color(0.2, 0.165, 0.12), (1.0 - slab) * 0.85)
+	color = color.lerp(Color(0.24, 0.26, 0.13), (1.0 - smoothstep(4.0, 26.0, edge)) * smoothstep(0.52, 0.72, _n("medium", x + 90, y + 40)) * 0.6)
+	_put(x, y, color, slab * (0.6 + _rand(row, column) * 0.14) + fine * 0.12 + worn * 0.1, 0.4 + slab * 0.6, 0.62 + fine * 0.2 + (1.0 - slab) * 0.15 - worn * 0.14)
+
+
+## Crimson damask with a gilded palmette, every second row shifted.
+func _damask(x: int, y: int) -> void:
+	var row := y >> 8
+	var u := absf(fposmod(x + (128 if row & 1 else 0), 256.0) - 128.0) / 128.0
+	var v := ((y & 255) - 128.0) / 128.0
+	var leaf := func(cx: float, cy: float, angle: float, length: float, width: float) -> float:
+		var dx := u - cx
+		var dy := v - cy
+		var a := (dx * cos(angle) + dy * sin(angle)) / length
+		var b := (-dx * sin(angle) + dy * cos(angle)) / (width * (1.0 - 0.45 * clampf(a, -1.0, 1.0)))
+		return 1.0 - sqrt(a * a + b * b)
+	var shape: float = leaf.call(0.0, -0.36, -PI * 0.5, 0.4, 0.13)
+	for petal: Array in [[0.17, -0.27, -1.05, 0.29, 0.085], [0.27, -0.08, -0.5, 0.27, 0.08], [0.24, 0.12, 0.15, 0.24, 0.07], [0.13, 0.42, 1.0, 0.24, 0.075], [0.3, 0.33, 0.35, 0.17, 0.06]]:
+		shape = maxf(shape, leaf.call(petal[0], petal[1], petal[2], petal[3], petal[4]))
+	shape = maxf(shape, leaf.call(0.0, 0.42, PI * 0.5, 0.36, 0.075))
+	shape = maxf(shape, 1.0 - Vector2(u, v - 0.05).length() / 0.1)
+	var gold := smoothstep(0.0, 0.09, shape) * (1.0 - 0.75 * smoothstep(0.42, 0.55, shape) * smoothstep(0.75, 0.62, shape))
+	var stripe := 0.94 + 0.06 * signf(sin(x * TAU / 128.0))
+	var age := _n("large", x, y)
+	var fine := _n("fine", x, y)
+	var thread := 0.94 + 0.06 * sin((x + y) * TAU / 8.0)
+	var color := Color(0.36, 0.032, 0.028) * stripe * thread * (0.78 + age * 0.45) * (0.92 + fine * 0.16)
+	color = color.lerp(Color(0.74, 0.5, 0.2) * (0.8 + fine * 0.35), gold * 0.9)
+	_put(x, y, color, gold * 0.3 + fine * 0.05, 1.0, 0.72 - gold * 0.32, gold * 0.35)
+
+
+## Panelled parquet: diagonal boards in framed squares, a dark inlay at the crossings.
+func _parquet(x: int, y: int) -> void:
+	var lx := x & 511
+	var ly := y & 511
+	var edge := minf(minf(lx, 511 - lx), minf(ly, 511 - ly))
+	var flip := ((x >> 9) + (y >> 9)) & 1
+	var u := 0
+	var v := 0
+	var plank := 0
+	var gap := 1.0
+	if edge < 46.0:  # Frame around each panel.
+		var along := lx if minf(ly, 511 - ly) < minf(lx, 511 - lx) else ly
+		u = int(edge)
+		v = along
+		plank = 90 + (1 if along == lx else 0) + flip * 2
+		gap = smoothstep(0.5, 2.5, minf(edge, 46.0 - edge)) * smoothstep(0.5, 2.5, absf(lx - ly) if absf(lx - ly) < absf(511 - lx - ly) else absf(511.0 - lx - ly))
+	else:
+		var d := (lx + ly) if flip else (lx - ly + 1024)
+		v = (lx - ly + 1024) if flip else (lx + ly)
+		u = d % 64
+		plank = d / 64 + flip * 30
+		gap = smoothstep(0.5, 3.0, minf(u, 63 - u)) * smoothstep(0.5, 2.5, edge - 46.0)
+	var grain := _noises["medium"][((u * 7 + plank * 131) & 1023) * SIZE + (((v + plank * 211) >> 1) & 1023)] / 255.0
+	var fine := _noises["fine"][((u * 5 + plank * 67) & 1023) * SIZE + (((v + plank * 97) >> 2) & 1023)] / 255.0
+	var color := Color(0.3, 0.155, 0.065).lerp(Color(0.58, 0.35, 0.16), clampf(grain * 0.7 + fine * 0.4 - 0.05, 0.0, 1.0)) * (0.8 + _rand(plank, 13) * 0.36)
+	var cross := minf(lx, 511 - lx) + minf(ly, 511 - ly)
+	if cross < 60.0:
+		color = Color(0.09, 0.045, 0.025) * (0.8 + fine * 0.5)
+		gap = smoothstep(1.0, 4.0, absf(cross - 60.0))
+	var scuff := smoothstep(0.55, 0.85, _n("large", x, y))
+	color = color * (0.35 + gap * 0.65)
+	color = color.lerp(Color(0.34, 0.24, 0.15), scuff * 0.25)
+	_put(x, y, color, gap * 0.5 + fine * 0.08, 0.5 + gap * 0.5, 0.26 + scuff * 0.26 + fine * 0.12 + (1.0 - gap) * 0.3)
+
+
+## Runner with a ring border: wine, gold and night blue.
+func _carpet(x: int, y: int) -> void:
+	var lx := x & 255
+	var ly := y & 255
+	var p := Vector2(lx - 127.5, ly - 127.5)
+	var r := p.length()
+	var star := r * (1.0 + 0.16 * cos(atan2(p.y, p.x) * 8.0))
+	var fuzz := _n("grain", x, y)
+	var color := Color(0.27, 0.028, 0.03)
+	if star < 26.0:
+		color = Color(0.7, 0.49, 0.22)
+	elif star < 58.0:
+		color = Color(0.05, 0.07, 0.16)
+	elif star < 66.0:
+		color = Color(0.7, 0.49, 0.22)
+	elif absf(p.x) + absf(p.y) > 190.0:
+		color = Color(0.05, 0.07, 0.16) if absf(p.x) + absf(p.y) > 204.0 else Color(0.66, 0.46, 0.2)
+	color *= (0.62 + fuzz * 0.62) * (0.8 + _n("medium", x, y) * 0.35)
+	_put(x, y, color, fuzz * 0.6, 0.8 + fuzz * 0.2, 0.96)

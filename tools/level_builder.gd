@@ -29,7 +29,8 @@ func _own(node: Node) -> void:
 func _make_materials() -> void:
 	for entry: Array in [["stone", 2.6], ["plaster", 3.2], ["wood", 1.5], ["floorboards", 1.7],
 			["tiles", 2.4], ["iron", 2.0], ["brass", 1.1], ["snow", 4.5], ["concrete", 3.4], ["wallpaper", 1.5],
-			["ashlar", 4.0], ["stucco", 3.0], ["mosaic", 4.4], ["patina", 4.0], ["grass", 2.2], ["gravel", 1.6]]:
+			["ashlar", 4.0], ["stucco", 3.0], ["mosaic", 4.4], ["patina", 4.0], ["grass", 2.2], ["gravel", 1.6],
+			["brick", 1.7], ["flagstone", 3.4], ["damask", 1.5], ["parquet", 2.6], ["carpet", 2.0]]:
 		for object_space: bool in [false, true]:
 			var m := ORMMaterial3D.new()
 			var base: String = "res://assets/textures/" + entry[0]

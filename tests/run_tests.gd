@@ -935,7 +935,10 @@ func _test_journey() -> void:
 	if ascent == null:
 		return
 	_check(player.weapons.owned.size() == weapons, "still owns the weapons")
-	var way := await _walk_to(Vector3(24, 0, 5)) and await _walk_to(Vector3(46, 0, 5), 20.0) and await _walk_to(Vector3(57, 0, 0), 15.0) and await _walk_to(Vector3(60.5, 0, 0), 8.0, 0.8)
+	var way := true
+	for p: Vector3 in [Vector3(24, 0, 1.5), Vector3(28.4, 0, 2.6), Vector3(30.4, 0, 5.8), Vector3(36, 0, 8), Vector3(41.6, 0, 5.8), Vector3(44, 0, 2)]:  # Around the basin.
+		way = way and await _walk_to(p, 12.0)
+	way = way and await _walk_to(Vector3(57, 0, 0), 15.0) and await _walk_to(Vector3(60.5, 0, 0), 8.0, 0.8)
 	_check(way, "crosses the square to the gate")
 	_check(await _until(func() -> bool: return ascent.get("_weighed"), 15.0), "the scale weighs the visitor and the gate opens")
 	await _ticks(220)

@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 6 abgeschlossen, technischer Teil von Meilenstein 7 fertig (24.12.2026).
+**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 6 abgeschlossen, technischer Teil von Meilenstein 7 fertig, Bildsprache nach Referenzbildern überarbeitet (24.12.2026).
 
 ## Befehle
 
@@ -150,6 +150,18 @@ Kampfgefühl und Klang bleiben offen, bis ein Mensch gespielt hat.
 - **Animation:** Köpfe folgen dem, was die Figur ansieht. Treffer stoßen den Körper in Schussrichtung. Körper lehnen sich beim Anlaufen und Wenden.
 - **Krone:** Pilaster, Gesimse, Wandlampen, Bodenstrahlen, Leitungen, klarer Nachthimmel über der Kuppel.
 - 246 automatische Prüfungen
+
+## Bildsprache nach Elias' Referenzbildern: erster Durchgang fertig (0.8.0)
+
+Vorgabe: sonnige, dicht geschmückte Himmelsstadt mit warmen Innenräumen, aber eigene Zeichen (Masken, Gefäße, Ring, Waagen).
+
+- **Himmel und Licht:** blauer Himmel mit hohen Wolken, warme Sonne im Rücken des Ankommenden, kräftigere Farben. Innen und nachts zurückgenommen.
+- **Ankunftsplatz:** vier verschiedene Häuser mit acht Läden, Blumenring und Wasserspiele am Denkmal, Kioske, Fahnen, Lichterketten.
+- **Allee:** vier Haustypen (Backstein, Palais, Giebelhaus, Jugendstil), Läden mit modellierter Ware, Ausleger, Dachschriften, Plakate, Beete, Efeu,
+  Denkmal des Gründers, Schwebebahn mit fahrendem Wagen, sechs nahe Inseln.
+- **Innenräume:** Maskenladen und Café mit Mahagoni, Damast, Kassettendecke, Vorhängen und Lichttafeln. Foyer der Krone mit Porträts der zehn früheren Besuche.
+- **Gärten:** Rosenbögen, Formschnitt, Blumenuhr, Musikpavillon, "Die Schlafende", bepflanzte Brücke. **Archiv:** Fahnen und Kronleuchter.
+- **Leistung** (1920x1080, Hoch, RTX 2080): Stadt 5,3 bis 10,5 ms je Bild, vorher 5,5 bis 10,2 ms. Kleinteile verschwinden ab 75 m und werfen keinen Schatten.
 
 ## Bekannte Punkte
 

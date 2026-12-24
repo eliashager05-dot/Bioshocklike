@@ -1,0 +1,15 @@
+[gd_resource type="ORMMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_albedo.png" id="1_novk7"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_normal.png" id="2_8ao02"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_orm.png" id="3_ovryr"]
+
+[resource]
+albedo_texture = ExtResource("1_novk7")
+orm_texture = ExtResource("3_ovryr")
+normal_enabled = true
+normal_texture = ExtResource("2_8ao02")
+uv1_scale = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true
+uv1_triplanar_sharpness = 8.0
+texture_filter = 5

@@ -20,8 +20,8 @@ const BELL_SECONDS := 9.0
 const BELL_EVERY := 170.0
 ## Air of the districts: fog colour, fog density, ambient light, sun.
 const MOODS := {
-	"avenue": [Color(0.95, 0.72, 0.52), 0.00016, 0.62, 2.6],
-	"gardens": [Color(0.9, 0.78, 0.56), 0.0004, 0.68, 2.4],
+	"avenue": [Color(0.86, 0.8, 0.76), 0.00016, 0.75, 3.6],
+	"gardens": [Color(0.84, 0.82, 0.68), 0.0004, 0.78, 3.4],
 	"archive": [Color(0.6, 0.52, 0.72), 0.0006, 0.5, 1.8],
 }
 
@@ -273,8 +273,12 @@ func _breathe(delta: float) -> void:
 	var k := 1.0 - exp(-0.7 * delta)
 	e.fog_light_color = e.fog_light_color.lerp(mood[0], k)
 	e.fog_density = lerpf(e.fog_density, mood[1], k)
-	e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.12 if inside and stage < Stage.REVEALED else mood[2], 1.0 - exp(-2.0 * delta))
+	e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.34 if inside and stage < Stage.REVEALED else mood[2], 1.0 - exp(-2.0 * delta))
 	sun.light_energy = lerpf(sun.light_energy, mood[3], k)
+	# Daylight takes strong colours; dark rooms and the night would drown in them.
+	var bright := stage < Stage.REVEALED and not inside
+	e.adjustment_contrast = lerpf(e.adjustment_contrast, 1.1 if bright else 1.0, k)
+	e.adjustment_saturation = lerpf(e.adjustment_saturation, 1.2 if bright else 1.05, k)
 	if _busy:
 		return
 	var quiet := -16.0 if bell_left > 0.0 else -8.0 * night.music.heat

@@ -15,19 +15,19 @@ func _ready() -> void:
 	level = city
 	city_root = city
 	kit = MeshKit.new(city, mats)
-	c = CityKit.new(kit, 505)
+	c = CityFacades.new(kit, 505)
 	_environment()
 	moon.visible = false
 	bolt.visible = false
-	sun.light_energy = 2.6
+	sun.light_energy = 3.6
 	city.sun = sun
 	city.environment = world_environment
 	var e := world_environment.environment
 	(e.sky.sky_material as ShaderMaterial).set_shader_parameter("dawn", 1.0)
 	e.fog_density = 0.00016
-	e.fog_light_color = Color(0.95, 0.72, 0.52)
+	e.fog_light_color = Color(0.86, 0.8, 0.76)
 	e.fog_sky_affect = 0.1
-	e.ambient_light_energy = 0.62
+	e.ambient_light_energy = 0.75
 	e.volumetric_fog_enabled = false
 	_skyline()
 	_cloud_sea()

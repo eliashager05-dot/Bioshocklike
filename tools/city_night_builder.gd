@@ -121,34 +121,3 @@ func _city_navigation() -> void:
 	_bake(source, "NavigationArchive", AABB(Vector3(70, 10.5, -326), Vector3(74, 4.5, 84)))
 
 
-## Colours shared by the districts of the city and the Crown.
-func load_district_materials() -> void:
-	mats["porcelain"] = mats["model/porcelain"]
-	mats["lash"] = mats["model/hair"]
-	mats["lips"] = mats["model/paint"]
-	mats["linen_flat"] = _plain("linen_flat", Color(0.62, 0.55, 0.44), 0.9)
-	var pond := _plain("pond", Color(0.015, 0.045, 0.035, 0.93), 0.1)
-	pond.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pond.metallic_specular = 0.22
-	pond.normal_enabled = true
-	pond.normal_scale = 0.12
-	pond.normal_texture = load("res://assets/textures/snow_normal.png")
-	_store("pond", pond)
-	_plain("plum", Color(0.13, 0.03, 0.12), 0.35)
-	_plain("soil", Color(0.05, 0.033, 0.022), 0.95)
-	_plain("violet", Color(0.34, 0.2, 0.55), 0.8)
-	_plain("patina_dark", Color(0.02, 0.05, 0.045), 0.6)
-	_tinted("bark", "wood", Color(0.55, 0.42, 0.34), 1.2)
-	_tinted("night_marble", "stone", Color(0.3, 0.29, 0.38), 1.6)
-	_tinted("night_floor", "tiles", Color(0.42, 0.4, 0.52), 1.4)
-	_glowing("blossom", Color(0.72, 0.55, 1.0), 0.3)
-	(mats["blossom"] as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
-	_store("blossom", mats["blossom"])
-	_glowing("shelf_amber", Color(1.0, 0.46, 0.13), 0.85)
-	_glowing("shelf_violet", Color(0.5, 0.33, 0.95), 1.3)
-	_glowing("green_lamp", Color(0.12, 0.42, 0.2), 0.8)
-	var pane := _plain("green_glass", Color(0.55, 0.85, 0.6, 0.09), 0.05)
-	pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pane.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_store("green_glass", pane)
-	_glowing("heart_glow", Color(1.0, 0.55, 0.22), 1.7)

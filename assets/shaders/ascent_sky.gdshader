@@ -1,7 +1,7 @@
 shader_type sky;
 render_mode use_half_res_pass;
 
-// One sky for the whole journey: winter night below (dawn = 0), endless evening above (dawn = 1).
+// One sky for the whole journey: winter night below (dawn = 0), endless golden afternoon above (dawn = 1).
 
 uniform float dawn : hint_range(0.0, 1.0) = 0.0;
 uniform float flash = 0.0;
@@ -44,8 +44,8 @@ vec4 towers(vec3 dir, vec3 sun, float scale, float height, float seed) {
 	vec2 toward = vec2(side * 0.018, 0.02);
 	float lit = clamp((body - fbm(uv + toward)) * 5.0 + 0.45 + dir.y * 0.8, 0.0, 1.0);
 	float close = pow(max(dot(dir, sun), 0.0), 5.0);
-	vec3 shade = mix(vec3(0.36, 0.3, 0.42), vec3(0.75, 0.46, 0.36), close);
-	vec3 bright = mix(vec3(1.0, 0.8, 0.64), vec3(1.7, 1.15, 0.62), close);
+	vec3 shade = mix(vec3(0.5, 0.56, 0.74), vec3(0.78, 0.56, 0.46), close);
+	vec3 bright = mix(vec3(1.32, 1.2, 1.04), vec3(1.75, 1.3, 0.82), close);
 	return vec4(mix(shade, bright, lit), density);
 }
 
@@ -53,18 +53,25 @@ vec3 evening(vec3 dir) {
 	vec3 sun = normalize(sun_direction);
 	float up = max(dir.y, 0.0);
 	float close = max(dot(dir, sun), 0.0);
-	vec3 color = mix(vec3(1.0, 0.66, 0.42), vec3(0.62, 0.6, 0.68), smoothstep(0.0, 0.22, up));
-	color = mix(color, vec3(0.16, 0.3, 0.52), smoothstep(0.12, 0.85, up));
+	vec3 color = mix(vec3(0.98, 0.8, 0.62), vec3(0.5, 0.68, 0.88), smoothstep(0.0, 0.2, up));
+	color = mix(color, vec3(0.085, 0.27, 0.62), smoothstep(0.1, 0.75, up));
 	color += vec3(1.0, 0.55, 0.22) * pow(close, 6.0) * 0.55;
 	color += vec3(1.0, 0.75, 0.45) * pow(close, 90.0) * 1.2;
 	color += vec3(1.0, 0.86, 0.66) * smoothstep(0.99962, 0.9998, close) * 22.0;
 	float veil = smoothstep(0.45, 0.8, fbm(dir.xz / (up + 0.25) * vec2(0.05, 0.16) + TIME * 0.0004)) * smoothstep(0.08, 0.4, up);
-	color = mix(color, vec3(1.0, 0.76, 0.66) * (1.0 + close * 0.6), veil * 0.55);
-	vec4 far = towers(dir, sun, 5.0, 0.13, 0.17);
-	color = mix(color, mix(far.rgb, vec3(1.0, 0.7, 0.5), 0.35), far.a * 0.85);
-	vec4 near = towers(dir, sun, 3.0, 0.2, 0.61);
-	color = mix(color, near.rgb, near.a * 0.92);
-	color = mix(color, vec3(0.95, 0.66, 0.48), smoothstep(0.03, -0.03, dir.y));
+	color = mix(color, vec3(1.0, 0.93, 0.86) * (1.0 + close * 0.6), veil * 0.4);
+	vec4 far = towers(dir, sun, 5.0, 0.15, 0.17);
+	color = mix(color, mix(far.rgb, vec3(0.92, 0.84, 0.78), 0.35), far.a * 0.88);
+	vec4 near = towers(dir, sun, 3.0, 0.3, 0.61);
+	color = mix(color, near.rgb, near.a * 0.95);
+	if (up > 0.12) {  // Loose fair-weather clouds overhead.
+		vec2 roof = dir.xz / (up + 0.12) * 0.085 + TIME * 0.0005;
+		float body = fbm(roof);
+		float puff = smoothstep(0.52, 0.66, body) * smoothstep(0.12, 0.3, up);
+		float lit = clamp((body - fbm(roof - sun.xz * 0.02)) * 5.0 + 0.7, 0.0, 1.0);
+		color = mix(color, mix(vec3(0.6, 0.66, 0.82), vec3(1.3, 1.2, 1.06), lit), puff * 0.9);
+	}
+	color = mix(color, vec3(0.95, 0.8, 0.68), smoothstep(0.03, -0.03, dir.y));
 	return color;
 }
 

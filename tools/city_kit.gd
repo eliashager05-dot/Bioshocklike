@@ -312,13 +312,13 @@ func foliage(center: Vector3, r: float, leaves: int) -> void:
 		lumps.append(Vector3(rng.randfn(), rng.randfn() * 0.7, rng.randfn()).normalized() * r * 0.5)
 	for lump in lumps:
 		k.sphere("hedge", center + lump, r * 0.44, 10)
-	for i in leaves:
+	for i in leaves * 2:
 		var lump := lumps[rng.randi() % lumps.size()]
 		var out := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
 		var p := center + lump + out * r * rng.randf_range(0.42, 0.66)
 		var side := out.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized()
 		var tip := (out.cross(side) * 0.8 + out * 0.6).normalized()
-		var size := rng.randf_range(0.11, 0.19)
+		var size := rng.randf_range(0.07, 0.13)
 		var n := (p - center).normalized()
 		var a := p - side * size * 0.5
 		var b := p + tip * size * 1.7

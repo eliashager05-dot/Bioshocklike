@@ -20,6 +20,7 @@ func _gardens() -> void:
 	_shed()
 	_underside()
 	_station()
+	_dress_gardens()
 	_garden_people()
 	city.garden_zone = _zone("GardenZone", G + Vector3(0, 2, 33), Vector3(20, 5, 6), &"ReverbHall", 0.02)
 
@@ -344,6 +345,207 @@ func _pond() -> void:
 		kit.solid("metal", MeshKit.at(q + Vector3.UP * 1.5), Vector3(0.45, 3.0, 0.45))
 	for q: Vector3 in [Vector3(16, 0, -20), Vector3(24, 0, -14), Vector3(10, 0, 27)]:
 		_tub_tree(G + q)
+
+
+# --- flowers, sculpture, pavilion ---------------------------------------------------------------
+
+func _dress_gardens() -> void:
+	# The bridge: flower troughs on the parapets, flags on the lantern posts.
+	const FROM := Vector3(107, 0, -21.8)
+	const TO := Vector3(107, 2, -62.8)
+	for i in 14:
+		var u := (i + 0.7) / 14.4
+		var p := FROM.lerp(TO, u) + Vector3.UP * 1.5 * 4.0 * u * (1.0 - u)
+		for s: float in [-1.0, 1.0]:
+			kit.chunk = "fine_bridge%d" % (i / 5)
+			var edge := p + Vector3(s * 3.12, 1.2, 0)
+			kit.box("board_green", MeshKit.at(edge + Vector3.UP * 0.14), Vector3(0.42, 0.28, 2.2), 0.02)
+			for n in 4:
+				c.blooms(edge + Vector3(0, 0.24, (n - 1.5) * 0.55), Vector2(0.5, 0.6), 26, Basis(Vector3.UP, -s * PI * 0.5), 0.3, [["petals", "petals_white"], ["petals_yellow", "petals_pink"], ["violet", "petals_white"]][i % 3])
+			for n in 5:  # What spills over the edge.
+				c.blooms(edge + Vector3(-s * 0.27, -0.35, (n - 2) * 0.45), Vector2(0.4, 0.12), 12, Basis(Vector3.UP, -s * PI * 0.5), 0.5, ["petals_pink", "petals_white"])
+			kit.box("trim", MeshKit.at(edge + Vector3(-s * 0.24, -0.62, 0)), Vector3(0.08, 0.5, 1.7), 0.02)
+			kit.torus("gold", MeshKit.at(edge + Vector3(-s * 0.29, -0.62, 0), Vector3(0, 0, 90)), 0.17, 0.018, 20, 5)
+	kit.chunk = "bridge_flags"
+	for i in range(1, 4):
+		var u := i / 4.0
+		var p := FROM.lerp(TO, u) + Vector3.UP * 1.5 * 4.0 * u * (1.0 - u)
+		for s: float in [-1.0, 1.0]:
+			_banner(MeshKit.at(p + Vector3(s * 2.8, 3.9, 0), Vector3(0, -s * 90.0, 0)), 0.7, 2.1, "cloth_wine" if i % 2 else "board_green")
+	# Borders along the lawns.
+	var n := 0
+	for sector: Vector2 in [Vector2(14, 80), Vector2(100, 164), Vector2(196, 346)]:
+		for deg: float in [sector.x + 1.8, sector.y - 1.8]:
+			for part in 3:
+				_border(G + _polar(deg, 18.2 + part * 4.7, 0.06), G + _polar(deg, 22.2 + part * 4.7, 0.06), n)
+				n += 1
+	for deg: float in [22.0, 38.0, 54.0, 70.0, 108.0, 124.0, 140.0, 156.0, 204.0, 220.0, 322.0, 338.0]:
+		_topiary(G + _polar(deg, 18.6, 0.05), n)
+		n += 1
+	_rose_walk()
+	_sleeping_head(G + _polar(33.0, 25.2, 0.0))
+	_flower_clock(G + _polar(147.0, 25.2, 0.05))
+	_pavilion(G + _polar(212.0, 25.5, 0.0))
+	for i in 6:  # Drifts of flowers in the grass.
+		kit.chunk = "fine_drift%d" % i
+		var deg: float = [30.0, 72.0, 118.0, 250.0, 283.0, 318.0][i]
+		var middle := G + _polar(deg, [30.6, 21.0, 29.5, 29.5, 30.5, 21.5][i], 0.05)
+		for j in 7:
+			c.blooms(middle + _polar(j * 51.0, 0.75 if j else 0.0, 0.0), Vector2(1.3, 1.3), 70, Basis.IDENTITY, 0.3, [["petals_yellow", "petals_white"], ["petals", "petals_pink"], ["violet", "petals_white"]][i % 3])
+
+
+## Clipped knee-high hedge with flowers on both sides.
+func _border(a: Vector3, b: Vector3, index: int) -> void:
+	var turn := Basis.looking_at(b - a)
+	var length := a.distance_to(b)
+	kit.chunk = "borders"
+	kit.box("hedge", Transform3D(turn, (a + b) * 0.5 + Vector3.UP * 0.2), Vector3(0.32, 0.4, length), 0.06)
+	kit.chunk = "fine_border%d" % (index / 3)
+	var colors: Array = [["petals", "petals_white"], ["petals_yellow", "petals"], ["petals_pink", "petals_white"], ["violet", "petals_yellow"]][index % 4]
+	c.blooms((a + b) * 0.5 + Vector3.UP * 0.32, Vector2(0.4, length), int(length * 40), turn, 0.18, ["leaves"])
+	for s: float in [-1.0, 1.0]:
+		c.blooms((a + b) * 0.5 + turn.x * s * 0.34, Vector2(length, 0.4), int(length * 45), Basis(turn.z * s, Vector3.UP, turn.x * s).orthonormalized(), 0.26, colors)
+
+
+## Clipped figures in tubs: balls on a stem, cones, spirals.
+func _topiary(p: Vector3, index: int) -> void:
+	kit.chunk = "topiary"
+	kit.lathe("trim", MeshKit.at(p), [Vector2(0.34, 0), Vector2(0.42, 0.45), Vector2(0.47, 0.5), Vector2(0.4, 0.52), Vector2(0, 0.46)], 16)
+	kit.torus("gold", MeshKit.at(p + Vector3.UP * 0.4), 0.42, 0.018, 20, 5)
+	kit.solid("stone", MeshKit.at(p + Vector3.UP * 0.9), Vector3(0.75, 1.8, 0.75))
+	match index % 3:
+		0:
+			kit.tube("bark", [p + Vector3.UP * 0.4, p + Vector3.UP * 2.2], 0.05, 6)
+			for i in 3:
+				c.foliage(p + Vector3.UP * (0.95 + i * 0.72), 0.42 - i * 0.09, 130)
+		1:
+			kit.lathe("hedge", MeshKit.at(p), [Vector2(0.36, 0.5), Vector2(0.4, 0.65), Vector2(0.02, 2.6)], 14)
+			for i in 7:
+				c.foliage(p + Vector3.UP * (0.75 + i * 0.26), 0.44 - i * 0.055, 60)
+		2:
+			for i in 22:
+				var u := i / 21.0
+				kit.sphere("hedge", p + _polar(u * 1000.0, 0.27 * (1.0 - u), 0.62 + u * 1.9), 0.22 - 0.13 * u, 9)
+
+
+## Five arches with climbing roses over the way to the palm house.
+func _rose_walk() -> void:
+	for i in 5:
+		var z := 32.0 - i * 3.3
+		var arch := PackedVector3Array()
+		for j in 17:
+			var a := PI * j / 16.0
+			arch.append(G + Vector3(cos(a) * 3.1, 2.5 + sin(a) * 1.7, z))
+		arch.insert(0, G + Vector3(3.1, 0, z))
+		arch.append(G + Vector3(-3.1, 0, z))
+		kit.chunk = "rose_walk"
+		for s: float in [-0.22, 0.22]:
+			var bow := PackedVector3Array()
+			for q in arch:
+				bow.append(q + Vector3(0, 0, s))
+			kit.tube("copper", bow, 0.04, 6)
+		for j in arch.size():
+			kit.box("copper", MeshKit.at(arch[j]), Vector3(0.05, 0.05, 0.44))
+		for s: float in [-3.1, 3.1]:
+			kit.solid("metal", MeshKit.at(G + Vector3(s, 1.2, z)), Vector3(0.3, 2.4, 0.6))
+			kit.lathe("trim", MeshKit.at(G + Vector3(s, 0, z)), [Vector2(0.42, 0), Vector2(0.42, 0.3), Vector2(0.36, 0.36), Vector2(0, 0.36)], 14)
+		c.hanging_vessel(G + Vector3(0, 3.9, z), 0.12)
+		kit.chunk = "fine_roses%d" % (i / 2)
+		for j in arch.size() - 1:
+			for part in 3:
+				var q := arch[j].lerp(arch[j + 1], (part + 0.5) / 3.0)
+				if q.y < 2.3 and part == 1:
+					q.z += 0.15
+				var out := (q - (G + Vector3(0, 1.6, z))).normalized()
+				c.blooms(q, Vector2(0.5, 0.7), 16 if j % 16 else 45, Basis(Quaternion(Vector3.UP, out)), 0.22, ["petals", "petals_pink", "petals_white"])
+
+
+## A colossal face asleep in the lawn. Children are allowed to climb on it, but there are none.
+func _sleeping_head(p: Vector3) -> void:
+	kit.chunk = "sleeping_head"
+	var tilt := Transform3D(Basis(Vector3.UP, deg_to_rad(-52.0)) * Basis(Vector3.RIGHT, deg_to_rad(-38.0)), p + Vector3.UP * 1.75)
+	_face(kit, tilt, 25.0, 2.5, 40)
+	for i in 90:  # Grass and ivy have grown into hair.
+		var a := deg_to_rad(-100.0 + 200.0 * fmod(i * 0.618, 1.0))
+		var r := lerpf(0.68, 1.0, fmod(i * 0.377, 1.0))
+		if cos(a) * r > 0.42 + 0.12 * sin(a * 7.0) or r > 0.95:
+			c.foliage(tilt * Vector3(sin(a) * r * 2.1, cos(a) * r * 3.05, 2.3 * sqrt(1.0 - r * r) - 0.05), 0.33, 40)
+	kit.solid("stone", tilt * MeshKit.at(Vector3(0, 0, -0.4)), Vector3(3.6, 4.6, 1.8))
+	for i in 26:
+		var q := p + _polar(i * 13.8, 2.5 + 0.35 * sin(i * 2.7), 0.05)
+		c.foliage(q + Vector3.UP * 0.12, 0.34 + 0.1 * sin(i * 1.9), 45)
+	kit.chunk = "fine_head"
+	for i in 20:
+		c.blooms(p + _polar(i * 18.0, 3.1, 0.05), Vector2(0.9, 0.9), 34, Basis.IDENTITY, 0.28, ["petals_white", "violet"])
+	kit.chunk = "sleeping_head"
+	var plate := MeshKit.at(p + Vector3(-3.4, 0.0, 1.4), Vector3(0, -60, 0))
+	kit.box("walnut", plate * MeshKit.at(Vector3(0, 0.4, -0.05)), Vector3(0.08, 0.8, 0.06))
+	kit.box("board_green", plate * MeshKit.at(Vector3(0, 0.85, 0), Vector3(-20, 0, 0)), Vector3(1.1, 0.5, 0.05), 0.01)
+	_small_sign("DIE SCHLAFENDE\nWecken verboten", plate * MeshKit.at(Vector3(0, 0.85, 0.03), Vector3(-20, 0, 0)), 0.11, Color(1.0, 0.84, 0.5))
+
+
+## Floral clock: twelve hours in bloom, the hands grown over.
+func _flower_clock(p: Vector3) -> void:
+	kit.chunk = "flower_clock"
+	var dial := Transform3D(Basis(Vector3.UP, deg_to_rad(-33.0)) * Basis(Vector3.RIGHT, deg_to_rad(14.0)), p + Vector3.UP * 0.55)
+	kit.lathe("trim", MeshKit.at(p), [Vector2(3.5, 0), Vector2(3.5, 0.3), Vector2(3.2, 0.34), Vector2(3.1, 0.1)], 40)
+	kit.lathe("soil", dial, [Vector2(3.05, -0.1), Vector2(3.0, 0.02), Vector2(0, 0.05)], 36)
+	kit.torus("trim", dial * MeshKit.at(Vector3(0, 0.05, 0)), 2.95, 0.09, 40, 6)
+	for i in 12:
+		kit.solid("stone", Transform3D(Basis(Vector3.UP, TAU * i / 12.0), p + _polar(i * 30.0, 2.9, 0.5)), Vector3(1.7, 1.0, 1.2))
+	kit.chunk = "fine_clock"
+	for ring: Array in [[0.5, 6, "petals_yellow"], [1.05, 10, "petals"], [1.6, 14, "petals_white"], [2.6, 24, "violet"]]:
+		for i: int in ring[1]:
+			c.blooms(dial * _polar(i * 360.0 / ring[1], ring[0], 0.03), Vector2(0.72, 0.62), 26, dial.basis, 0.14, [ring[2]])
+	for i in 12:
+		var hour := dial * MeshKit.at(Vector3(0, 0.16, 0), Vector3(0, i * 30.0, 0))
+		kit.box("gold", hour * MeshKit.at(Vector3(0, 0, 2.1)), Vector3(0.12, 0.08, 0.62 if i % 3 == 0 else 0.4), 0.02)
+	for hand: Vector2 in [Vector2(20, 1.6), Vector2(138, 1.1)]:
+		var h := dial * MeshKit.at(Vector3(0, 0.24, 0), Vector3(0, hand.x, 0))
+		kit.box("copper", h * MeshKit.at(Vector3(0, 0, hand.y * 0.5)), Vector3(0.12, 0.05, hand.y), 0.02)
+		c.blooms(h * Vector3(0, 0.02, hand.y * 0.6), Vector2(0.4, 0.9), 30, h.basis, 0.12, ["leaves", "petals_white"])
+
+
+## Bandstand with music stands for a band that has forgotten how to play.
+func _pavilion(p: Vector3) -> void:
+	kit.chunk = "pavilion"
+	var turn := MeshKit.at(p, Vector3(0, 22.5, 0))
+	kit.lathe("trim", turn, [Vector2(3.9, 0), Vector2(3.9, 0.22), Vector2(3.6, 0.22), Vector2(3.6, 0.44), Vector2(3.3, 0.44)], 8)
+	kit.lathe("mosaic", turn * MeshKit.at(Vector3(0, 0.44, 0)), [Vector2(3.35, 0), Vector2(0, 0)], 8)
+	for i in 4:
+		kit.solid("stone", Transform3D(Basis(Vector3.UP, TAU * i / 8.0), p + Vector3.UP * 0.11), Vector3(3.2, 0.22, 7.2))
+		kit.solid("stone", Transform3D(Basis(Vector3.UP, TAU * i / 8.0), p + Vector3.UP * 0.33), Vector3(2.9, 0.22, 6.65))
+	for i in 8:
+		var foot := p + _polar(i * 45.0 + 22.5, 3.1, 0.44)
+		kit.lathe("trim", MeshKit.at(foot), [Vector2(0.2, 0), Vector2(0.2, 0.3), Vector2(0.11, 0.42), Vector2(0.1, 2.9), Vector2(0.24, 3.1)], 14)
+		kit.torus("gold", MeshKit.at(foot + Vector3.UP * 2.85), 0.12, 0.025, 14, 5)
+		kit.solid("stone", MeshKit.at(foot + Vector3.UP * 1.5), Vector3(0.3, 3.0, 0.3))
+		var next := p + _polar(i * 45.0 + 67.5, 3.1, 0.44)
+		var bow := PackedVector3Array()
+		for j in 9:
+			var u := j / 8.0
+			bow.append(foot.lerp(next, u) + Vector3.UP * (2.5 + 0.55 * sin(PI * u)))
+		kit.tube("gold", bow, 0.03, 5)
+		kit.box("trim", Transform3D(Basis(Vector3.UP, deg_to_rad(i * 45.0 + 45.0)), (foot + next) * 0.5 + Vector3.UP * 3.2), Vector3(2.5, 0.3, 0.3), 0.03)
+		for j in 7:
+			kit.sphere("bulbs", foot.lerp(next, (j + 0.5) / 7.0) + _polar(i * 45.0 + 45.0, 0.18, 3.05), 0.035, 6)
+		if i % 2:
+			var rail := foot.lerp(next, 0.5)
+			kit.tube("gold", [foot + Vector3.UP * 0.9, next + Vector3.UP * 0.9], 0.03, 6)
+			for j in 10:
+				var q := foot.lerp(next, (j + 0.5) / 10.0)
+				kit.tube("iron", [q, q + Vector3.UP * 0.9], 0.014, 4)
+			kit.solid("metal", Transform3D(Basis(Vector3.UP, deg_to_rad(i * 45.0 + 45.0)), rail + Vector3.UP * 0.5), Vector3(2.3, 1.0, 0.1))
+	kit.lathe("copper", turn, [Vector2(3.7, 3.75), Vector2(3.6, 3.9), Vector2(3.1, 4.5), Vector2(2.0, 5.3), Vector2(0.9, 5.7), Vector2(0.5, 6.2), Vector2(0.12, 6.4), Vector2(0.05, 7.3)], 8)
+	kit.lathe("cream_flat", turn, [Vector2(0, 4.0), Vector2(3.6, 3.78)], 8)
+	kit.sphere("gold", p + Vector3.UP * 7.35, 0.14, 10)
+	c.hanging_vessel(p + Vector3.UP * 3.5, 0.2)
+	for i in 5:
+		var stand := MeshKit.at(p + _polar(i * 34.0 - 68.0 + 32.0, 1.7, 0.44), Vector3(0, i * 34.0 - 36.0, 0))
+		kit.tube("gold", [stand.origin, stand.origin + Vector3.UP * 1.05], 0.014, 5)
+		kit.box("gold", stand * MeshKit.at(Vector3(0, 1.15, 0), Vector3(25, 0, 0)), Vector3(0.46, 0.32, 0.015))
+		kit.box("paper", stand * MeshKit.at(Vector3(0, 1.17, -0.015), Vector3(25, 0, 0)), Vector3(0.4, 0.28, 0.006))
+	_glow(p + Vector3.UP * 3.0, Color(1.0, 0.66, 0.36), 1.0, 6.0)
 
 
 # --- shed and underside -------------------------------------------------------------------------

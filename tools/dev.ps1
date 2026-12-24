@@ -17,7 +17,7 @@ switch ($Task) {
     "level"   { foreach ($s in "skyline", "station", "ascent", "city", "crown") { & $godot --headless --path . "res://tools/build_$s.tscn" } }
     "models"  {
         $blender = if ($env:BLENDER) { $env:BLENDER } else { "blender" }
-        foreach ($s in "viewmodels", "collector", "citizen", "cabin") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }
+        foreach ($s in "viewmodels", "collector", "citizen", "cabin", "statue") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }
         & $blender -b --factory-startup -P tools/blender/collector.py -- assets/models --weigher
         & $blender -b --factory-startup -P tools/blender/strangers.py -- assets/models
         & $blender -b --factory-startup -P tools/blender/strangers.py -- assets/models --heavy
