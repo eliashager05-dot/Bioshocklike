@@ -45,8 +45,12 @@ func tick(delta: float) -> StringName:
 	enemy.face(enemy.global_position + _way, delta)
 	_reach -= enemy.data.charge_speed * delta
 	_strike(target)
-	var before := enemy.get_position_delta()
-	_blocked = _blocked + delta if Vector2(before.x, before.z).length() < enemy.data.charge_speed * delta * 0.3 and time > warn + 0.15 else 0.0
+	var hits_wall := false
+	for i in enemy.get_slide_collision_count():
+		var hit := enemy.get_slide_collision(i)
+		if not hit.get_collider() is CharacterBody3D and not hit.get_collider() is RigidBody3D and hit.get_normal().dot(_way) < -0.55:
+			hits_wall = true
+	_blocked = _blocked + delta if hits_wall and time > warn + 0.1 else 0.0
 	if _blocked > 0.06:
 		return _crash()
 	if _reach <= 0.0 or _drop_ahead():

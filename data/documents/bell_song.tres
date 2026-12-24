@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DocumentData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/document_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Notenblatt, Kinderschrift"
+date = "Triest, Sommer 1910"
+body = "Fünf Glocken hat das Haus am Hafen.
+So geht mein Lied:
+
+Zwei, vier, eins, fünf, drei.
+
+Mama sagt, es klingt falsch. Ich finde, es klingt nach uns."
+signature = "Jonas"

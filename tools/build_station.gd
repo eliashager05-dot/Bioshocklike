@@ -66,7 +66,6 @@ func _ready() -> void:
 	_finish(OUT)
 
 
-
 ## Brass wall sconce; `out` points away from the wall.
 func _sconce(pos: Vector3, out: Vector3, delay: float, shadows := false, unstable := false) -> void:
 	var basis := Basis.looking_at(-out, Vector3.UP)
@@ -91,7 +90,6 @@ func _canister(pos: Vector3) -> void:
 		k.torus("brass", MeshKit.at(Vector3(0, y, 0)), 0.14, 0.009, 24, 6)
 	k.cylinder("brass", MeshKit.at(Vector3(0, 0.225, 0)), 0.035, 0.04, 12, 0.005)
 	k.flush()
-
 
 
 # --- exterior -----------------------------------------------------------------------------------
@@ -1249,16 +1247,6 @@ func _pump_house() -> void:
 	_probe(Vector3(12.75, 2.5, 13.75), Vector3(9.0, 5.2, 13.0), Color(0.07, 0.075, 0.085))
 
 
-## A body the player can take, with a box collider of the given size around its middle.
-func _pickup(node_name: String, xf: Transform3D, size: Vector3, prompt: String) -> Pickup:
-	var pickup := _add(Pickup.new(), node_name, xf) as Pickup
-	var body := _add(StaticBody3D.new(), "Body", Transform3D.IDENTITY, pickup) as StaticBody3D
-	body.collision_layer = 8
-	_shape(body, size + Vector3.ONE * 0.08, Vector3.UP * size.y * 0.5)
-	pickup.interactable = _usable(body, prompt)
-	return pickup
-
-
 func _supplies() -> void:
 	# Reuß left his service revolver on the table beside the recorder.
 	var gun := _pickup("RevolverPickup", MeshKit.at(Vector3(11.0, 0.78, -2.45), Vector3(0, 65, 0)), Vector3(0.12, 0.08, 0.34), "Revolver nehmen")
@@ -1349,80 +1337,6 @@ func _ring(degrees: float, radius: float, y := 0.02) -> Vector3:
 
 func _ring_xf(degrees: float, radius: float, y := 0.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, deg_to_rad(degrees)), _ring(degrees, radius, y))
-
-
-## Puts a copy of a viewmodel weapon, without the hand, on a pickup.
-func _display_gun(model_name: String, parent: Node3D) -> void:
-	var model := (load("res://assets/models/%s.glb" % model_name) as PackedScene).instantiate() as Node3D
-	for limb: String in ["Glove", "Arm"]:
-		var part := model.find_child(limb, true, false)
-		part.get_parent().remove_child(part)
-		part.free()
-	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		var copy := MeshInstance3D.new()
-		copy.mesh = node.mesh
-		for i in node.mesh.get_surface_count():
-			copy.set_surface_override_material(i, load(MaterialLibrary.DIR + node.mesh.surface_get_material(i).resource_name + ".tres"))
-		_add(copy, node.name, MeshKit.at(Vector3(0, 0.02, 0.06), Vector3(0, 0, 90)) * node.transform, parent)
-	model.free()
-
-
-func _ammo(p: Vector3, type: String, count: int, mat: String) -> void:
-	var box := _pickup("AmmoBox", MeshKit.at(p, Vector3(0, p.x * 40.0, 0)), Vector3(0.16, 0.07, 0.11), "Patronen nehmen")
-	box.ammo_type = type
-	box.rounds = count
-	box.notice = "%d %s" % [count, WeaponRig.AMMO_NAMES[type]]
-	var k := kit.part(box)
-	k.box(mat, MeshKit.at(Vector3(0, 0.035, 0)), Vector3(0.16, 0.07, 0.11), 0.004)
-	k.box("paper", MeshKit.at(Vector3(0, 0.0715, 0)), Vector3(0.11, 0.002, 0.07))
-	k.flush()
-
-
-func _bandages(p: Vector3) -> void:
-	var box := _pickup("Bandages", MeshKit.at(p, Vector3(0, p.z * 25.0, 0)), Vector3(0.3, 0.12, 0.22), "Verbandskasten benutzen")
-	box.healing = 50.0
-	box.notice = "Verbunden"
-	var k := kit.part(box)
-	k.box("dial", MeshKit.at(Vector3(0, 0.06, 0)), Vector3(0.3, 0.12, 0.22), 0.012)
-	k.box("cloth_red", MeshKit.at(Vector3(0, 0.121, 0)), Vector3(0.12, 0.002, 0.035))
-	k.box("cloth_red", MeshKit.at(Vector3(0, 0.121, 0)), Vector3(0.035, 0.002, 0.12))
-	k.box("brass", MeshKit.at(Vector3(0, 0.075, 0.112)), Vector3(0.05, 0.03, 0.008), 0.002)
-	k.flush()
-
-
-func _vessel(node_name: String, p: Vector3, ability: String, glow: String, color: Color, notice: String, hint: String) -> void:
-	var vessel := _pickup(node_name, MeshKit.at(p), Vector3(0.24, 0.5, 0.24), "Gefäß öffnen")
-	vessel.interactable.hold_time = 1.0
-	vessel.ability = load("res://data/abilities/%s.tres" % ability)
-	vessel.checkpoint = true
-	vessel.notice = notice
-	vessel.hint = hint
-	var v := kit.part(vessel)
-	v.cylinder("brass", MeshKit.at(Vector3(0, 0.03, 0)), 0.12, 0.06, 24, 0.012)
-	v.cylinder(glow, MeshKit.at(Vector3(0, 0.23, 0)), 0.055, 0.28, 16)
-	v.cylinder("glass", MeshKit.at(Vector3(0, 0.24, 0)), 0.1, 0.38, 24)
-	v.lathe("brass", MeshKit.at(Vector3(0, 0.42, 0)), [Vector2(0.12, 0), Vector2(0.115, 0.05), Vector2(0.04, 0.09), Vector2(0, 0.12)], 24)
-	v.flush()
-	var shine := OmniLight3D.new()
-	shine.light_color = color
-	shine.light_energy = 1.6
-	shine.omni_range = 5.5
-	shine.shadow_enabled = true
-	_add(shine, "Shine", MeshKit.at(Vector3(0.0, 0.62, 0.1)), vessel)
-
-
-func _tonic(p: Vector3, stat: String, amount: float, mat: String, notice: String) -> void:
-	var tonic := _pickup("Upgrade", MeshKit.at(p), Vector3(0.12, 0.26, 0.12), "Verbesserung nehmen")
-	tonic.upgrade = stat
-	tonic.upgrade_amount = amount
-	tonic.notice = notice
-	tonic.checkpoint = true
-	var k := kit.part(tonic)
-	k.lathe("glass", MeshKit.at(Vector3.ZERO), [Vector2(0.05, 0), Vector2(0.052, 0.13), Vector2(0.02, 0.17), Vector2(0.02, 0.21)], 20)
-	k.cylinder(mat, MeshKit.at(Vector3(0, 0.06, 0)), 0.044, 0.11, 18)
-	k.cylinder("brass", MeshKit.at(Vector3(0, 0.215, 0)), 0.025, 0.03, 16, 0.004)
-	k.torus("brass", MeshKit.at(Vector3(0, 0.012, 0)), 0.052, 0.007, 24, 6)
-	k.flush()
 
 
 func _bridge() -> void:

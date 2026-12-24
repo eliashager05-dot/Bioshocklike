@@ -26,13 +26,14 @@ func _ready() -> void:
 	player = PLAYER.instantiate()
 	player.transform = level.spawn.global_transform
 	add_child(player)
-	_introduce()
 	var hud := Hud.new()
 	add_child(hud)
 	Events.travel_requested.connect(_travel)
-	if not data.is_empty():
+	Events.game_finished.connect(_back_to_title)
+	if not data.is_empty():  # Before the level meets the player: it looks at what they carry and remember.
 		SaveGame.apply_player(player, data)
-	elif not tree.has_meta("automation"):
+	_introduce()
+	if data.is_empty() and not tree.has_meta("automation"):
 		hud.show_start_menu()
 
 
@@ -67,3 +68,8 @@ func _travel(path: String) -> void:
 	_introduce()
 	player.controls_locked = false
 	Events.fade_requested.emit(0.0, 1.6)
+
+
+func _back_to_title() -> void:
+	if not get_tree().has_meta("automation"):
+		get_tree().reload_current_scene()

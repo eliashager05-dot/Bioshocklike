@@ -1,4 +1,4 @@
-# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|edit|test|capture|level|models|pack|export
+# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|crown|edit|test|balance|capture|level|models|pack|export
 param([string]$Task = "play")
 $root = Split-Path $PSScriptRoot -Parent
 $godot = & "$PSScriptRoot\find_godot.ps1"
@@ -7,14 +7,18 @@ if (-not (Test-Path ".godot\imported")) { & $godot --headless --path . --import 
 switch ($Task) {
     "play"    { & $godot --path . }
     "city"    { & $godot --path . -- --level=city }
+    "crown"   { & $godot --path . -- --level=crown }
     "edit"    { & $godot --path . --editor }
     "test"    { & $godot --headless --path . --fixed-fps 60 res://tests/run_tests.tscn }
-    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_ascent.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_city.tscn }
-    "level"   { foreach ($s in "skyline", "station", "ascent", "city") { & $godot --headless --path . "res://tools/build_$s.tscn" } }
+    "balance" { & $godot --headless --path . --fixed-fps 60 res://tests/balance.tscn }
+    "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_ascent.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_city.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_night.tscn }
+    "level"   { foreach ($s in "skyline", "station", "ascent", "city", "crown") { & $godot --headless --path . "res://tools/build_$s.tscn" } }
     "models"  {
         $blender = if ($env:BLENDER) { $env:BLENDER } else { "blender" }
         foreach ($s in "viewmodels", "collector", "citizen", "cabin") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }
         & $blender -b --factory-startup -P tools/blender/collector.py -- assets/models --weigher
+        & $blender -b --factory-startup -P tools/blender/strangers.py -- assets/models
+        & $blender -b --factory-startup -P tools/blender/strangers.py -- assets/models --heavy
         & $blender -b --factory-startup -P tools/blender/citizen.py -- assets/models --man
         & $godot --headless --path . --import
     }

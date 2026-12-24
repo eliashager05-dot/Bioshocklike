@@ -445,3 +445,185 @@ func _sign(text: String, xf: Transform3D, height: float, color := Color(0.05, 0.
 		label.width = width / label.pixel_size
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return _add(label, "Sign", xf, parent) as Label3D
+
+
+# --- things to take and use ---------------------------------------------------------------------
+
+
+## A body the player can take, with a box collider of the given size around its middle.
+func _pickup(node_name: String, xf: Transform3D, size: Vector3, prompt: String) -> Pickup:
+	var pickup := _add(Pickup.new(), node_name, xf) as Pickup
+	var body := _add(StaticBody3D.new(), "Body", Transform3D.IDENTITY, pickup) as StaticBody3D
+	body.collision_layer = 8
+	_shape(body, size + Vector3.ONE * 0.08, Vector3.UP * size.y * 0.5)
+	pickup.interactable = _usable(body, prompt)
+	return pickup
+
+
+func _ammo(p: Vector3, type: String, count: int, mat: String) -> void:
+	var box := _pickup("AmmoBox", MeshKit.at(p, Vector3(0, p.x * 40.0, 0)), Vector3(0.16, 0.07, 0.11), "Patronen nehmen")
+	box.ammo_type = type
+	box.rounds = count
+	box.notice = "%d %s" % [count, WeaponRig.AMMO_NAMES[type]]
+	var k := kit.part(box)
+	k.box(mat, MeshKit.at(Vector3(0, 0.035, 0)), Vector3(0.16, 0.07, 0.11), 0.004)
+	k.box("paper", MeshKit.at(Vector3(0, 0.0715, 0)), Vector3(0.11, 0.002, 0.07))
+	k.flush()
+
+
+func _bandages(p: Vector3) -> void:
+	var box := _pickup("Bandages", MeshKit.at(p, Vector3(0, p.z * 25.0, 0)), Vector3(0.3, 0.12, 0.22), "Verbandskasten benutzen")
+	box.healing = 50.0
+	box.notice = "Verbunden"
+	var k := kit.part(box)
+	k.box("dial", MeshKit.at(Vector3(0, 0.06, 0)), Vector3(0.3, 0.12, 0.22), 0.012)
+	k.box("cloth_red", MeshKit.at(Vector3(0, 0.121, 0)), Vector3(0.12, 0.002, 0.035))
+	k.box("cloth_red", MeshKit.at(Vector3(0, 0.121, 0)), Vector3(0.035, 0.002, 0.12))
+	k.box("brass", MeshKit.at(Vector3(0, 0.075, 0.112)), Vector3(0.05, 0.03, 0.008), 0.002)
+	k.flush()
+
+
+func _vessel(node_name: String, p: Vector3, ability: String, glow: String, color: Color, notice: String, hint: String) -> void:
+	var vessel := _pickup(node_name, MeshKit.at(p), Vector3(0.24, 0.5, 0.24), "Gefäß öffnen")
+	vessel.interactable.hold_time = 1.0
+	vessel.ability = load("res://data/abilities/%s.tres" % ability)
+	vessel.checkpoint = true
+	vessel.notice = notice
+	vessel.hint = hint
+	var v := kit.part(vessel)
+	v.cylinder("brass", MeshKit.at(Vector3(0, 0.03, 0)), 0.12, 0.06, 24, 0.012)
+	v.cylinder(glow, MeshKit.at(Vector3(0, 0.23, 0)), 0.055, 0.28, 16)
+	v.cylinder("glass", MeshKit.at(Vector3(0, 0.24, 0)), 0.1, 0.38, 24)
+	v.lathe("brass", MeshKit.at(Vector3(0, 0.42, 0)), [Vector2(0.12, 0), Vector2(0.115, 0.05), Vector2(0.04, 0.09), Vector2(0, 0.12)], 24)
+	v.flush()
+	var shine := OmniLight3D.new()
+	shine.light_color = color
+	shine.light_energy = 1.6
+	shine.omni_range = 5.5
+	shine.shadow_enabled = true
+	_add(shine, "Shine", MeshKit.at(Vector3(0.0, 0.62, 0.1)), vessel)
+
+
+func _tonic(p: Vector3, stat: String, amount: float, mat: String, notice: String) -> void:
+	var tonic := _pickup("Upgrade", MeshKit.at(p), Vector3(0.12, 0.26, 0.12), "Verbesserung nehmen")
+	tonic.upgrade = stat
+	tonic.upgrade_amount = amount
+	tonic.notice = notice
+	tonic.checkpoint = true
+	var k := kit.part(tonic)
+	k.lathe("glass", MeshKit.at(Vector3.ZERO), [Vector2(0.05, 0), Vector2(0.052, 0.13), Vector2(0.02, 0.17), Vector2(0.02, 0.21)], 20)
+	k.cylinder(mat, MeshKit.at(Vector3(0, 0.06, 0)), 0.044, 0.11, 18)
+	k.cylinder("brass", MeshKit.at(Vector3(0, 0.215, 0)), 0.025, 0.03, 16, 0.004)
+	k.torus("brass", MeshKit.at(Vector3(0, 0.012, 0)), 0.052, 0.007, 24, 6)
+	k.flush()
+
+
+## Puts a copy of a viewmodel weapon, without the hand, on a pickup.
+func _display_gun(model_name: String, parent: Node3D) -> void:
+	var model := (load("res://assets/models/%s.glb" % model_name) as PackedScene).instantiate() as Node3D
+	for limb: String in ["Glove", "Arm"]:
+		var part := model.find_child(limb, true, false)
+		part.get_parent().remove_child(part)
+		part.free()
+	for node: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var copy := MeshInstance3D.new()
+		copy.mesh = node.mesh
+		for i in node.mesh.get_surface_count():
+			copy.set_surface_override_material(i, load(MaterialLibrary.DIR + node.mesh.surface_get_material(i).resource_name + ".tres"))
+		_add(copy, node.name, MeshKit.at(Vector3(0, 0.02, 0.06), Vector3(0, 0, 90)) * node.transform, parent)
+	model.free()
+
+
+func _enemy(node_name: String, kind: String, at: Vector3, yaw: float, wake: PowerCircuit, alerted := true, loot := "revolver", rounds := 4, route: Array[Vector3] = []) -> Enemy:
+	var enemy := _add(Enemy.new(), node_name, MeshKit.at(at, Vector3(0, yaw, 0))) as Enemy
+	enemy.data = load("res://data/enemies/%s.tres" % kind)
+	enemy.loot_type = loot
+	enemy.loot_rounds = rounds
+	enemy.route = route
+	enemy.wake_circuit = wake
+	enemy.wake_alerted = alerted
+	return enemy
+
+
+## Broken pieces of memories, the currency of the melting scale.
+func _shards(p: Vector3, count: int) -> Pickup:
+	var pickup := _pickup("Shards", MeshKit.at(p, Vector3(0, p.x * 53.0, 0)), Vector3(0.26, 0.14, 0.26), "Splitter aufheben")
+	pickup.fragments = count
+	pickup.notice = "Splitter einer Erinnerung"
+	var k := kit.part(pickup)
+	for i in 3 + mini(count, 5):
+		var a := i * 2.4
+		var r := 0.03 + 0.016 * i
+		var h := 0.05 + 0.03 * ((i * 7) % 4)
+		k.lathe("glow_blue" if i % 2 else "glow_violet", MeshKit.at(Vector3(sin(a) * r, 0.0, cos(a) * r), Vector3(20.0 * sin(a * 3.0), i * 40.0, 24.0 * cos(a * 2.0))),
+				[Vector2(0.004, 0), Vector2(0.018, h * 0.4), Vector2(0.002, h)], 4)
+	k.flush()
+	var shine := OmniLight3D.new()
+	shine.light_color = Color(0.55, 0.6, 1.0)
+	shine.light_energy = 0.7
+	shine.omni_range = 2.2
+	shine.distance_fade_enabled = true
+	shine.distance_fade_begin = 25.0
+	_add(shine, "Shine", MeshKit.at(Vector3(0, 0.3, 0)), pickup)
+	return pickup
+
+
+## Where shards become upgrades: a cauldron hanging from a balance beam.
+func _melting_scale(xf: Transform3D) -> MeltingScale:
+	var scale := _add(MeltingScale.new(), "MeltingScale", xf) as MeltingScale
+	kit.lathe("copper", xf, [Vector2(0.62, 0), Vector2(0.58, 0.1), Vector2(0.4, 0.16), Vector2(0.36, 0.5), Vector2(0.44, 0.56)], 28)
+	kit.solid("metal", xf * MeshKit.at(Vector3(0, 0.6, 0)), Vector3(1.0, 1.2, 1.0))
+	kit.lathe("brass", xf, [Vector2(0.1, 0.6), Vector2(0.36, 0.68), Vector2(0.46, 0.86), Vector2(0.44, 0.98), Vector2(0.38, 0.96)], 32)
+	kit.lathe("glow_violet", xf, [Vector2(0.4, 0.9), Vector2(0, 0.93)], 28)
+	for s: float in [-1.0, 1.0]:
+		kit.tube("copper", [xf * Vector3(s * 0.56, 0.05, -0.2), xf * Vector3(s * 0.66, 1.3, -0.2), xf * Vector3(s * 0.4, 2.0, -0.2), xf * Vector3(0, 2.15, -0.2)], 0.04, 8)
+	var beam := _add(Node3D.new(), "Beam", MeshKit.at(Vector3(0, 1.95, -0.2)), scale)
+	var k := kit.part(beam)
+	k.tube("brass", [Vector3(-0.62, 0, 0), Vector3(0, 0.08, 0), Vector3(0.62, 0, 0)], 0.022, 8)
+	for s: float in [-1.0, 1.0]:
+		k.tube("brass", [Vector3(s * 0.62, 0, 0), Vector3(s * 0.62, -0.42, 0)], 0.007, 5)
+		k.lathe("brass", MeshKit.at(Vector3(s * 0.62, -0.5, 0)), [Vector2(0, 0), Vector2(0.12, 0.02), Vector2(0.18, 0.08)], 18)
+	k.flush()
+	scale.beam = beam
+	var body := _add(StaticBody3D.new(), "Body", MeshKit.at(Vector3(0, 0.9, 0)), scale) as StaticBody3D
+	body.collision_layer = 8
+	_shape(body, Vector3(1.1, 1.0, 1.1))
+	scale.interactable = _usable(body, "Schmelzwaage benutzen")
+	var shine := OmniLight3D.new()
+	shine.light_color = Color(0.72, 0.5, 1.0)
+	shine.light_energy = 2.4
+	shine.omni_range = 5.5
+	shine.distance_fade_enabled = true
+	shine.distance_fade_begin = 45.0
+	_add(shine, "Shine", MeshKit.at(Vector3(0, 1.3, 0.3)), scale)
+	_sign("SCHMELZWAAGE", xf * MeshKit.at(Vector3(0, 0.33, 0.385)), 0.085, Color(0.95, 0.78, 0.45))
+	return scale
+
+
+## Somebody's memory with a name on it. The player decides what becomes of it.
+func _memory(p: Vector3, yaw: float, person: String, title: String, text: String) -> MemoryVessel:
+	var memory := _add(MemoryVessel.new(), "Memory" + person.capitalize(), MeshKit.at(p, Vector3(0, yaw, 0))) as MemoryVessel
+	memory.person = person
+	memory.title = title
+	memory.text = text
+	var body := _add(StaticBody3D.new(), "Body", MeshKit.at(Vector3(0, 0.3, 0)), memory) as StaticBody3D
+	body.collision_layer = 8
+	_shape(body, Vector3(0.45, 0.7, 0.45))
+	memory.interactable = _usable(body, "Gefäß von %s" % title)
+	var look := _add(Node3D.new(), "Vessel", Transform3D.IDENTITY, memory)
+	var k := kit.part(look)
+	k.lathe("brass", Transform3D.IDENTITY, [Vector2(0.14, 0), Vector2(0.15, 0.04), Vector2(0.1, 0.07)], 22)
+	k.lathe("glow_fire", Transform3D.IDENTITY, [Vector2(0.09, 0.07), Vector2(0.17, 0.18), Vector2(0.15, 0.34), Vector2(0.07, 0.44)], 24)
+	k.lathe("brass", Transform3D.IDENTITY, [Vector2(0.12, 0.42), Vector2(0.07, 0.5), Vector2(0.0, 0.55)], 22)
+	k.box("paper", MeshKit.at(Vector3(0, 0.24, 0.175), Vector3(-4, 0, 0)), Vector3(0.2, 0.09, 0.005))
+	k.flush()
+	_sign(title, MeshKit.at(Vector3(0, 0.24, 0.179), Vector3(-4, 0, 0)), 0.035, Color(0.1, 0.05, 0.03), look)
+	var shine := OmniLight3D.new()
+	shine.light_color = Color(1.0, 0.62, 0.3)
+	shine.light_energy = 1.6
+	shine.omni_range = 4.0
+	shine.distance_fade_enabled = true
+	shine.distance_fade_begin = 35.0
+	_add(shine, "Shine", MeshKit.at(Vector3(0, 0.6, 0.2)), look)
+	memory.look = look
+	return memory

@@ -264,12 +264,14 @@ func _build_overlay() -> void:
 	_subtitle.add_theme_font_size_override("normal_font_size", 27)
 	_subtitle.add_theme_constant_override("outline_size", 8)
 	_subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	_subtitle.z_index = 1  # Readable on a black screen.
 	_place(_subtitle, Vector2(0.5, 1.0), Rect2(-560, -190, 1120, 110))
 	_objective = _label(24, Color("f0e6d2"), false)
 	_objective.modulate.a = 0.0
 	_place(_objective, Vector2.ZERO, Rect2(48, 44, 900, 70))
 	_title_box = Control.new()
 	_title_box.modulate.a = 0.0
+	_title_box.z_index = 1
 	_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(_title_box, Vector2(0.5, 0.5), Rect2(-800, -330, 1600, 200))
 	_title = _label(92, BRASS, true)
@@ -581,6 +583,7 @@ func _dimmed(alpha: float) -> Control:
 	backdrop.color = Color(0.02, 0.025, 0.035, alpha)
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.visible = false
+	backdrop.z_index = 2
 	add_child(backdrop)
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)

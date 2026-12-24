@@ -32,3 +32,4 @@ signal workshop_opened  ## The player stands at a melting scale.
 signal choice_requested(title: String, text: String, options: PackedStringArray, answer: Callable)  ## answer.call(index)
 
 signal boss_appeared(enemy: Enemy)  ## Shows its health at the top of the screen.
+signal game_finished  ## An ending has been told; back to the start menu.

@@ -27,6 +27,29 @@ func _ready() -> void:
 		print("\n%d checks, %d failed" % [checks, failures])
 		get_tree().quit(failures)
 		return
+	if "night" in OS.get_cmdline_user_args():  # Straight to the way back.
+		_busy = true
+		get_tree().set_meta("start_level", "res://world/city.scn")
+		await _restart()
+		var city := main.get("level") as City
+		city.stage = City.Stage.REVEALED
+		city.car.far = true
+		city.car.position = city.car.stops[1]
+		city.car.allow(true)
+		city.night.fall()
+		city.night.wake_archive()
+		await _night_walk()
+		print("\n%d checks, %d failed" % [checks, failures])
+		get_tree().quit(failures)
+		return
+	if "crown" in OS.get_cmdline_user_args():
+		_busy = true
+		get_tree().set_meta("start_level", "res://world/crown.scn")
+		await _restart()
+		await _crown_walk()
+		print("\n%d checks, %d failed" % [checks, failures])
+		get_tree().quit(failures)
+		return
 	if "systems" in OS.get_cmdline_user_args():
 		await _test_systems()
 		print("\n%d checks, %d failed" % [checks, failures])
@@ -303,7 +326,7 @@ func _path_x(z: float) -> float:
 # --- combat -------------------------------------------------------------------------------------
 
 func _enemy(node_name: String) -> Enemy:
-	return level.get_node(node_name) as Enemy
+	return (main.get("level") as Node).get_node(node_name) as Enemy
 
 
 func _put(enemy: Enemy, position: Vector3, yaw_degrees: float, passive := true) -> void:
@@ -1051,7 +1074,12 @@ func _city(weapons: int) -> void:
 	_check(city != null and city.stage == City.Stage.REVEALED and not city.machine.vessel_use.enabled, "the ending survives saving and loading")
 	if city == null:
 		return
-	# Nobody falls off anywhere.
+	await _parapets()
+	await _night_walk()
+
+
+## Nobody falls off anywhere.
+func _parapets() -> void:
 	var lost: Array[Vector3] = []
 	for run: Array in [
 			[Vector3(100, 0.05, -14), 0.0], [Vector3(114, 0.05, -14), 0.0], [Vector3(150, 0.05, 6), -90.0], [Vector3(150, 0.05, 6), 180.0], [Vector3(150, 0.05, -10), 0.0], [Vector3(148, 0.05, 0), -90.0],
@@ -1142,6 +1170,7 @@ func _test_systems() -> void:
 	bearer.senses.alert(player.global_position)
 	bearer.change_state(&"chase")
 	_check(await _until(func() -> bool: return bearer.state_name == &"charge", 10.0), "it charges from afar")
+	await _until(func() -> bool: return bearer._state.get("_running") == true, 5.0)  # Its way is fixed now.
 	player.teleport(Transform3D(Basis.IDENTITY, Vector3(3.6, 0.05, 6.0)))
 	_check(await _until(func() -> bool: return bearer.state_name == &"stunned", 6.0), "and is dazed when it meets a wall")
 	bearer.queue_free()
@@ -1213,3 +1242,219 @@ func _test_systems() -> void:
 	_busy = false
 	await _restart()
 	_check(is_equal_approx(ward.strength, 70.0), "a new game starts without upgrades")
+
+
+## Strikes down everything awake near the player, so the walk only checks the story and the way.
+func _clear_out(names: Array) -> void:
+	for enemy_name: String in names:
+		var enemy := main.get("level").get_node_or_null(enemy_name) as Enemy
+		if enemy and not enemy.is_dead():
+			Damage.new(9999.0, Damage.Type.FIRE, player).apply_to(enemy)
+	await _ticks(5)
+
+
+## Milestone 6: from the revelation back through the dark city to the gate of the Crown.
+func _night_walk() -> void:
+	print("-- night")
+	var city := main.get("level") as City
+	var night := city.night
+	_check(player.hands_free() and player.weapons.owned.size() >= 2, "the weapons are back in the hands")
+	await _until(func() -> bool: return night.archive.energized, 6.0)
+	_check(night.archive.energized and not night.gardens.energized, "only the archive is awake")
+	_check(get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return not e.dormant).size() == 3, "three hunters in the archive")
+	player.health.maximum = 5000.0
+	player.health.current = 5000.0
+	await _place(Vector3(107, 12.1, -307.5), 0.0)
+	var weigher := _enemy("NightWeigherB")
+	var from := weigher.global_position
+	weigher.senses.alert(player.global_position)
+	weigher.change_state(&"chase")
+	await _ticks(360)
+	_check(weigher.global_position.distance_to(from) > 1.0 or player.health.current < 5000.0, "they find their way through the shelves")
+	await _clear_out(["NightWeigherA", "NightWeigherB", "NightLightA"])
+	await _walk_to(Vector3(103.0, 0, -308.0), 6.0, 0.6)
+	await _use(Vector3(102.4, 13.6, -308.4), 75)
+	_check(player.abilities.owned.any(func(a: Ability) -> bool: return a is WillAbility), "takes the sermon from Graz")
+	# A name on a vessel: giving it back.
+	await _place(Vector3(115.3, 12.1, -289.0), -90.0)
+	var plum := city.get_node("MemoryPlum") as MemoryVessel
+	await _use(plum.global_position + Vector3.UP * 0.3)
+	var hud := main.get_children().filter(func(n: Node) -> bool: return n is Hud)[0] as Hud
+	_check(get_tree().paused, "asks what should become of the memory")
+	if get_tree().paused:
+		((hud.get("_choice_list") as Node).get_child(0) as Button).pressed.emit()
+	await _ticks(5)
+	_check("plum" in player.progress.returned and plum.decided, "gives it back")
+	await _place(Vector3(108.0, 12.1, -246.4), 0.0)
+	await _use(_spot_of(city.car.boardings[1]))
+	_check(await _until(func() -> bool: return city.stage == City.Stage.RETURN, 40.0), "the cable car brings the player back")
+	_check(night.gardens.energized, "the gardens wake up")
+	await _ticks(90)
+	await _clear_out(["NightLightB", "NightLightC", "NightCollectorA", "NightWeigherC"])
+	await _walk_to(Vector3(111.8, 0, -132.0), 10.0, 0.5)
+	await _use(Vector3(112.0, 3.2, -130.4), 75)
+	_check(player.abilities.owned.any(func(a: Ability) -> bool: return a is WardAbility), "takes the second face")
+	await _ticks(60)
+	await _restart(true)
+	city = await _load_city()
+	night = city.night
+	_check(city.stage == City.Stage.RETURN and night.gardens.energized and player.hands_free() and "plum" in player.progress.returned, "saving keeps night, decisions and weapons")
+	player.health.maximum = 5000.0
+	player.health.current = 5000.0
+	await _clear_out(["NightLightB", "NightLightC", "NightCollectorA", "NightWeigherC"])
+	await _place(Vector3(107, 2.1, -64), 0.0)
+	_check(await _walk_to(Vector3(107, 0, -14), 20.0), "crosses the bridge back to the avenue")
+	_check(city.stage == City.Stage.ALLEY and night.avenue.energized, "the avenue is waiting")
+	await _ticks(60)
+	await _clear_out(["NightCollectorB", "NightCollectorC", "NightLightD", "NightWeigherD"])
+	await _place(Vector3(136, 0.1, 0), -90.0)
+	await _walk_to(Vector3(143, 0, 0), 8.0)
+	_check(night.gate.energized and not night.gatekeeper.dormant, "the gatekeeper steps out")
+	await _ticks(300)
+	_check(night.gatekeeper.is_hunting(), "and hunts")
+	await _clear_out(["Gatekeeper"])
+	_check(city.stage == City.Stage.OPEN, "without it the gate opens")
+	await _ticks(240)
+	_check(await _to_crown(), "walks through to the Crown")
+	if main.get("level") is Crown:
+		await _crown_walk()
+
+
+func _cast(id: String) -> void:
+	player.abilities.select(load("res://data/abilities/%s.tres" % id))
+	await _ticks(40)
+	player.abilities.energy = player.abilities.maximum
+	await _tap("cast")
+
+
+## Milestone 6: the Crown, from the foyer to the last word.
+func _crown_walk() -> void:
+	print("-- crown")
+	var crown := main.get("level") as Crown
+	_check(crown != null and player.hands_free() and player.weapons.owned.size() >= 2, "arrives in the Crown, armed")
+	for ability: String in ["shock", "fire", "telekinesis"]:
+		var spare := crown.get_node_or_null("Spare" + ability.capitalize())
+		if spare:
+			await _walk_to(Vector3(4.6, 0, (spare as Node3D).position.z), 8.0)
+			await _use((spare as Node3D).global_position + Vector3.UP * 0.25, 75)
+	_check(["shock", "fire", "telekinesis"].all(func(a: String) -> bool: return player.abilities.owned.has(load("res://data/abilities/%s.tres" % a))),
+			"nobody stands before the locks without the tools")
+	player.health.maximum = 9000.0
+	player.health.current = 9000.0
+	# Workshop.
+	player.progress.gain(8)
+	await _walk_to(Vector3(-4.0, 0, -3.8), 8.0)
+	await _use(crown.get_node("MeltingScale").global_position + Vector3.UP * 0.9)
+	_check(get_tree().paused, "the melting scale opens its window")
+	await _tap("pause")
+	get_tree().paused = false
+	await _ticks(5)
+	# Lock two before lock one: nothing happens.
+	_check(await _walk_to(Vector3(0, 0, -8.5), 12.0), "enters the clockwork")
+	await _walk_to(Vector3(7.0, 0, -11.5), 8.0)
+	await _walk_to(Vector3(9.4, 0, -14.2), 8.0)
+	_aim(Vector3(12.4, 1.5, -14.2))
+	await _cast("shock")
+	await _ticks(40)
+	_check(not crown.spark.energized, "without the wheel the coil stays dead")
+	await _place(Vector3(-8.4, 0.05, -14.2), 90.0)
+	_aim(Vector3(-11.6, 1.2, -14.2))
+	await _cast("fire")
+	await _ticks(260)
+	_check(crown.get_node_or_null("Ice") == null, "fire melts the ice off the lever")
+	_check(await _walk_to(Vector3(-11.0, 0, -14.2), 8.0), "reaches the lever")
+	await _use(crown.get_node("WheelLever").global_position + Vector3.UP * 0.15, 75)
+	await _ticks(60)
+	_check(crown.supply.energized, "the water wheel turns")
+	await _place(Vector3(9.4, 0.05, -14.2), -90.0)
+	_aim(Vector3(12.4, 1.5, -14.2))
+	await _cast("shock")
+	await _ticks(20)
+	_check(crown.spark.energized, "lightning closes the coil")
+	_check(crown.ambush.energized, "and the noise calls the guards")
+	await _ticks(240)
+	_check(_enemy("AmbushCollector").is_hunting(), "they attack")
+	await _clear_out(["AmbushLightA", "AmbushLightB", "AmbushWeigher", "AmbushCollector"])
+	# Lock three.
+	for kilos: int in [10, 5]:
+		var weight := crown.find_child("Weight%d" % kilos, true, false) as Carryable
+		await _place(Vector3(weight.global_position.x, 0.05, -22.5), 0.0)
+		_aim(weight.global_position)
+		await _cast("telekinesis")
+		await _ticks(90)
+		var there := weight.global_position
+		_check(there.distance_to(player.global_position) < 4.5, "telekinesis brings down %d" % kilos)
+		player.abilities.current.cancel(player)
+		await _ticks(90)
+		await _place(Vector3(weight.global_position.x, 0.05, weight.global_position.z + 1.3), 0.0)
+		await _use(weight.global_position)
+		_check(player.get_node("Interactor").get("carried") == weight, "picks it up")
+		await _walk_to(Vector3(4.0, 0, -26.4), 8.0)
+		await _walk_to(Vector3(-7.4 + (0.35 if kilos == 5 else -0.35), 0, -26.75), 12.0, 0.15)
+		player.view.yaw = 0.0
+		player.view.pitch = deg_to_rad(-12.0)
+		await _ticks(50)
+		await _hold("interact", 3)
+		await _ticks(100)
+	_check(crown.weight.energized, "fifteen: the scale agrees (%d)" % int(crown.pan.load_now))
+	# Jonas' melody.
+	var bells := crown.get_node("Bells") as BellPuzzle
+	for index: int in [1, 0, 1, 3, 0, 4, 2]:  # One wrong start, then the song.
+		bells.bells[index].interact(player)
+		await _ticks(12)
+	await _ticks(100)
+	_check(bells.solved and bells.reward.all(func(n: Node3D) -> bool: return n.visible), "the melody opens the secret")
+	await _ticks(260)
+	var gate := crown.get_node("Gate") as CircuitGate
+	_check(gate.is_open, "all three lamps are green")
+	# Saved in between.
+	await _ticks(60)
+	await _restart(true)
+	crown = main.get("level") as Crown
+	_check(crown != null and crown.supply.energized and (crown.get_node("Gate") as CircuitGate).is_open and (crown.get_node("Bells") as BellPuzzle).solved, "saving keeps the open locks")
+	player.health.maximum = 9000.0
+	player.health.current = 9000.0
+	await _place(Vector3(0, 0.05, -29.5), 0.0)
+	_check(await _walk_to(Vector3(0, 0, -47.0), 15.0), "walks into the round hall")
+	_check(crown.stage == Crown.Stage.TRIAL and not crown.boss.dormant, "the first Bearer wakes")
+	await _ticks(420)
+	var met := func() -> bool: return crown.boss.is_hunting() and crown.boss.global_position.distance_to(player.global_position) < 4.0
+	_check(await _until(met, 14.0), "and comes around the vessel (%s)" % crown.boss.state_name)
+	await _place(Vector3(0, 0.05, -78), 180.0)
+	await _until(func() -> bool: return not crown.boss.state_name in [&"charge", &"slam", &"stunned"], 8.0)
+	_check(await _until(met, 30.0), "from any side (%s at %v)" % [crown.boss.state_name, crown.boss.global_position])
+	Damage.new(crown.boss.health.maximum * 0.4 / Settings.rules().damage_to_enemies, Damage.Type.FIRE, player).apply_to(crown.boss)
+	await _ticks(30)
+	_check(crown.support[0].energized and not crown.support[1].energized, "wounded, she calls the first helpers")
+	for i in 40:
+		if crown.boss.is_dead():
+			break
+		Damage.new(400.0, Damage.Type.FIRE, player).apply_to(crown.boss)
+		await _ticks(5)
+	_check(crown.boss == null or crown.boss.is_dead(), "she lets go")
+	_check(await _until(func() -> bool: return crown.stage == Crown.Stage.VERDICT and crown.marenholt.visible, 8.0), "Marenholt steps out")
+	await _place(Vector3(2.0, 0.05, -53.9), 0.0)
+	await _use(crown.marenholt.global_position + Vector3.UP * 1.3)
+	var hud := main.get_children().filter(func(n: Node) -> bool: return n is Hud)[0] as Hud
+	var finished := [false]
+	Events.game_finished.connect(func() -> void: finished[0] = true)
+	for answer: int in [1, 0]:  # First hesitate, then open it.
+		await _ticks(30)
+		await _place(Vector3(0, 0.05, -55.6), 0.0)
+		await _use(_spot_of(crown.valve), 75)
+		_check(get_tree().paused, "the main valve asks")
+		if get_tree().paused:
+			((hud.get("_choice_list") as Node).get_child(answer) as Button).pressed.emit()
+		await _ticks(5)
+		_check(crown.stage == (Crown.Stage.VERDICT if answer == 1 else Crown.Stage.OVER), "one can still hesitate" if answer == 1 else "or open it")
+	_check(await _until(func() -> bool: return finished[0], 80.0), "the ending is told to the last line")
+
+
+## The level change frees the old city while the walk is still running, so the player simply holds "forward".
+func _to_crown() -> bool:
+	player.view.yaw = deg_to_rad(-90.0)
+	Input.action_press("move_forward")
+	var there := await _until(func() -> bool: return main.get("level") is Crown, 25.0)
+	Input.action_release("move_forward")
+	await _ticks(120)
+	return there and player.global_position.y > -1.0

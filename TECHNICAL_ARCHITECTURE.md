@@ -40,9 +40,9 @@ berechnet und in `Skeleton3D` schreibt. Prüfpunkt: Meilenstein 5.
 core/         Autoloads: Events, Settings, Sfx, Fx (Effekte), SaveGame. Dazu Stairs, MaterialLibrary, LightningArc
 combat/       Damage, Health, Hitbox, Reactive, ConductiveWater, Projectile, Explosion, Burning, Volatile
 weapons/      WeaponData (Werte) und WeaponRig (Schuss, Nachladen, Bewegung in der Hand)
-abilities/    Ability (Basis), ShockAbility, FireAbility, TelekinesisAbility, AbilityUser (linke Hand, Residuum)
+abilities/    Ability (Basis), ShockAbility, FireAbility, TelekinesisAbility, WillAbility, WardAbility, AbilityUser (linke Hand, Residuum)
 ai/           Enemy, Senses, EnemyData, CoverFinder, states/
-player/       Player (Körper), PlayerView (Kamera), Interactor (Benutzen/Tragen), Footsteps
+player/       Player (Körper), PlayerView (Kamera), Interactor (Benutzen/Tragen), Footsteps, Progress (Splitter, Aufrüstungen, Entscheidungen)
 interaction/  Interactable-Komponente und konkrete Objekte (Tür, Hebel, Schleuse, Dokument, Aufnahme ...)
 world/        PowerCircuit und Verbraucher, RoomZone, Levelskript, Einstiegsszene
 npc/          Bewohner der Stadt (Gehen, Zuwenden, Sprechen)
@@ -80,6 +80,10 @@ gemeinsam nutzen. Beide Level haben dieselben Koordinaten, deshalb passt der Bli
 `world/city.gd` führt durch die Stufen (`Stage`), läutet die Glocke und mischt Licht, Nebel und Klang je Bezirk. Viele gleiche Kleinteile
 (Gefäße, Wolken) liegen in `Scatter`. Ein einfaches MultiMesh verliert beim Backen ohne Fenster seine Positionen.
 
+Nach der Wendung übernimmt `world/city_night.gd`: Es weckt je Bezirk einen `PowerCircuit`, an dem Gegner hängen, und zeigt nur nachts
+vorhandene Dinge. Gebaut wird das in `CityNightBuilder`, von dem auch `build_crown.gd` erbt. `world/crown.gd` führt durch die Krone.
+`CircuitGate` öffnet, sobald alle eingetragenen Stromkreise an sind, `CombatMusic` lässt sich in jedes Level setzen.
+
 `world/main.gd` hält Spieler und HUD am Leben und tauscht nur das Level. `Events.travel_requested(pfad)` blendet ab, lädt im
 Hintergrund und blendet wieder auf. Ein Level braucht `spawn` und kann `adopt(player)` anbieten.
 
@@ -109,13 +113,24 @@ keine geworfenen Gegenstände)
   `CoverFinder` prüft Punkte auf dem Navigationsnetz darauf, ob der Spieler sie sieht.
 - **Explosionen** fragen lebende Ziele und Welt getrennt ab, weil die vielen Wandformen sonst das Trefferlimit füllen.
 
+## Fortschritt und Einstellung
+
+- **Neue Aufrüstung:** `UpgradeData` in `data/upgrades` anlegen. Ziel ist der Pfad einer Waffe oder Fähigkeit samt Eigenschaft, oder leer für den Körper.
+- **Neuer Gegner:** `EnemyData` anlegen, `style` wählen (BRAWLER, GUNNER, LEAPER, BRUTE) und ein Modell mit denselben Knochen zuweisen.
+- **Schwierigkeit:** `Settings.rules()` liefert die Werte aus `data/difficulty`. Schaden, Munition, Heilung, Residuum, Pausen und Splitter hängen daran.
+- **Klang:** Fünf Busse mit Reglern. `data/sound_mix.tres` verschiebt ganze Klanggruppen nach Namensanfang.
+- **Entscheidungen:** `Events.choice_requested(titel, text, antworten, rückruf)` öffnet das Auswahlfenster. `Progress.returned` und `kept` merken sich die Personen.
+
 ## Speichern
+
 
 - `SaveGame` sichert jeden Levelknoten mit `save_state()` unter seinem Pfad, dazu den Spieler. Neue Objekte brauchen nur
   `save_state()` und `load_state()`.
 - Fehlt ein Knoten im Speicherstand, wurde er genommen, zerstört oder besiegt und wird beim Laden entfernt.
 - Geladen wird, bevor das Level in den Baum kommt. `load_state()` setzt nur Variablen, das Aussehen entsteht in `_ready()`.
 - Der Speicherstand merkt sich das Level. Beim Fortsetzen wird genau dieses geladen.
+- Der Spieler wird vor `adopt(player)` geladen, damit das Level seine Ausrüstung und Entscheidungen kennt.
+- Gespeichert wird nur, wenn niemand jagt. Nach Schlüsselszenen also erst speichern, dann Gegner wecken.
 - Werden Knoten im Level umbenannt, passt ein alter Speicherstand nicht mehr. Dann `SaveGame.VERSION` erhöhen.
 
 ## Risiken

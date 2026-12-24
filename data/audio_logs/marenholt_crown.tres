@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AudioLogData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/audio_log_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Marenholt, Krone"
+speaker = "DR. MARENHOLT"
+transcript = "Sie werden ihr begegnen. Der Ersten Trägerin. Sie hat damals den Tisch festgehalten, als Ihr Gefäß ihn hob, und sie hat seitdem nicht mehr losgelassen.
+Vorne ist sie Eisen. Hinten trägt sie vier Gefäße, und die sind aus Glas wie alle anderen.
+Sie kann nicht wenden, wenn sie rennt. Stellen Sie sich vor eine Säule. Und dann stellen Sie sich dort nicht mehr hin."

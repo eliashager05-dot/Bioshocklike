@@ -11,6 +11,7 @@ const SOUTH := 1.0
 
 var city: City
 var c: CityKit
+var crown_wings: Array[AnimatableBody3D] = []
 
 
 func _avenue() -> void:
@@ -641,18 +642,25 @@ func _belvedere() -> void:
 	for z: float in [-4.6, 4.6]:
 		kit.block("marble", MeshKit.at(Vector3(155.2, 3.4, z)), Vector3(1.8, 6.8, 1.8), "stone", 0.06)
 		c.bell(Vector3(155.2, 6.8, z), 1.1, 4.2)
-	kit.solid("metal", MeshKit.at(Vector3(155.4, 3.0, 0)), Vector3(0.3, 6.0, 7.6))
-	for i in 21:
-		var z := (i - 10) * 0.36
-		var top := 3.4 + 1.6 * cos(z * 0.42)
-		kit.cylinder("gold", MeshKit.at(Vector3(155.4, top * 0.5, z)), 0.03, top, 8)
-		kit.sphere("gold", Vector3(155.4, top + 0.08, z), 0.07, 8)
-	for y: float in [0.3, 2.4]:
-		kit.box("gold", MeshKit.at(Vector3(155.4, y, 0)), Vector3(0.09, 0.11, 7.4), 0.02)
-	kit.box("sail_red", MeshKit.at(Vector3(155.25, 1.6, 0)), Vector3(0.03, 0.9, 2.6))
-	_sign("ZUR KRONE\nZutritt nur für Leichte", MeshKit.at(Vector3(155.22, 1.6, 0), Vector3(0, -90, 0)), 0.24, Color(1.0, 0.85, 0.55))
+	for s: float in [-1.0, 1.0]:  # Two wings that swing outwards once the gatekeeper is gone.
+		var wing := _add(AnimatableBody3D.new(), "CrownWing", MeshKit.at(Vector3(155.4, 0, s * 3.75))) as AnimatableBody3D
+		_shape(wing, Vector3(0.3, 6.0, 3.8), Vector3(0, 3.0, -s * 1.9))
+		var w := kit.part(wing)
+		for i in 11:
+			var z := s * (i * 0.36)
+			var top := 3.4 + 1.6 * cos(z * 0.42)
+			w.cylinder("gold", MeshKit.at(Vector3(0, top * 0.5, z - s * 3.75)), 0.03, top, 8)
+			w.sphere("gold", Vector3(0, top + 0.08, z - s * 3.75), 0.07, 8)
+		for y: float in [0.3, 2.4]:
+			w.box("gold", MeshKit.at(Vector3(0, y, -s * 1.87)), Vector3(0.09, 0.11, 3.7), 0.02)
+		w.box("sail_red", MeshKit.at(Vector3(-0.15, 1.6, -s * 3.1)), Vector3(0.03, 0.9, 1.28))
+		_sign(["ZUR\nZutritt nur", "KRONE\nfür Leichte"][0 if s < 0.0 else 1], MeshKit.at(Vector3(-0.18, 1.6, -s * 3.1), Vector3(0, -90, 0)), 0.2, Color(1.0, 0.85, 0.55), wing)
+		w.flush()
+		crown_wings.append(wing)
 	c.island(Vector3(171, 0, 0), 10.0, 17.0, 4)
-	kit.box("paving", MeshKit.at(Vector3(159.5, -0.3, 0)), Vector3(8.0, 0.6, 7.6))
+	kit.block("paving", MeshKit.at(Vector3(159.5, -0.3, 0)), Vector3(8.0, 0.6, 7.6), "stone")
+	for z: float in [-3.7, 3.7]:
+		_parapet(Vector3(156.2, 0, z), Vector3(163.0, 0, z))
 	kit.box("marble", MeshKit.at(Vector3(159.5, -1.0, 0)), Vector3(8.0, 1.0, 8.4))
 	c.bell(Vector3(171, 0.0, 6.5), 1.4, 5.5)
 	c.bridge(Vector3(172, 0, -8), Vector3(270, 34, -278), 12.0, 9, 9.0)

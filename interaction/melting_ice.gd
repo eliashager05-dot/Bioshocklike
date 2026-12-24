@@ -5,7 +5,7 @@ extends StaticBody3D
 @export var reactive: Reactive
 @export var visual: Node3D
 @export var interactable: Interactable
-@export var region: NavigationRegion3D  ## Navigation behind the ice, off until it is gone.
+@export var region: NavigationRegion3D  ## Navigation behind the ice, off until it is gone. Optional.
 @export var link: NavigationLink3D
 
 var _melting := false
@@ -34,8 +34,10 @@ func _melt(_damage: Damage) -> void:
 
 
 func _open_navigation(open: bool) -> void:
-	region.enabled = open
-	link.enabled = open
+	if region:
+		region.enabled = open
+	if link:
+		link.enabled = open
 
 
 func save_state() -> Variant:

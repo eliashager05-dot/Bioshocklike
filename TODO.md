@@ -1,21 +1,19 @@
 # Aufgaben
 
-## Hoch (Meilenstein 6)
+## Hoch (Meilenstein 7)
 - [ ] Rückmeldung zu Schwierigkeit, Trefferstärke, Mausgefühl, Klang und Helligkeit einarbeiten
 - [ ] Start, Flug und Anflug mit menschlichem Eindruck abstimmen (Dauer, Wackeln, Lautstärke)
-- [ ] Flucht aus dem Archiv: Wieger greifen an, Waffen zurück in die Hand
-- [ ] Kampf und Fähigkeiten in den Bezirken einsetzbar machen, neue Gegner
+- [ ] Neue Gegner, Endkampf und Rätsel der Krone von einem Menschen spielen lassen
+- [ ] Bildzeit in großen Kämpfen messen und Grafikstufen anbieten
+- [ ] Übergänge der Animationen und Trefferreaktionen verfeinern
 - [ ] Klänge und Lautstärke der Stadt abhören (Glocke, Leierkasten, Gärten)
-- [ ] Zweite Hälfte der Geschichte festlegen (Namen und Grundidee von Elias bestätigen lassen)
+- [ ] Geschichte, Namen und beide Enden von Elias bestätigen lassen
 
 ## Mittel
 - [ ] Weitere begehbare Häuser, Bewohner mit Tagesablauf
 - [ ] Bezirke nachladen, falls die Szene weiter wächst
-- [ ] Bildzeit während eines Kampfes messen
 - [ ] Mehrere Speicherstände, Leichen und Beute mitspeichern
-- [ ] Weitere Aufrüstungen, auch für Fähigkeiten
 - [ ] Texte über Übersetzungsdateien führen (Deutsch, Englisch)
-- [ ] Grafikstufen im Menü
 - [ ] Echte Aufnahmen für Schritte, Wind, Waffen und Stimmen
 - [ ] Eigenständige EXE bauen (Export-Templates für 4.7.2 fehlen noch)
 

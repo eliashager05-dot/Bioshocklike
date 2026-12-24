@@ -462,44 +462,7 @@ func _station() -> void:
 	kit.solid("metal", MeshKit.at(s + Vector3(0, 1.3, -5.1)), Vector3(3.8, 2.6, 0.2))
 	_hall_roof(s)
 	_sign("SEILBAHN ZUM ARCHIV", MeshKit.at(s + Vector3(0, 4.55, 4.35)), 0.42, Color(0.16, 0.1, 0.05))
-	# The scale.
-	var pan := _add(BalancePan.new(), "PassengerScale", MeshKit.at(s + Vector3(-4.7, 0, -1.6))) as BalancePan
-	kit.block("walnut", MeshKit.at(s + Vector3(-4.7, 0.35, -1.6)), Vector3(2.3, 0.7, 1.7), "wood", 0.04)
-	kit.block("copper", MeshKit.at(s + Vector3(-4.7, 0.74, -1.6)), Vector3(2.0, 0.08, 1.5), "metal", 0.02)
-	for side: Array in [[Vector3(0, 0.84, -0.72), Vector3(2.0, 0.14, 0.05)], [Vector3(0, 0.84, 0.72), Vector3(2.0, 0.14, 0.05)], [Vector3(-0.98, 0.84, 0), Vector3(0.05, 0.14, 1.5)], [Vector3(0.98, 0.84, 0), Vector3(0.05, 0.14, 1.5)]]:
-		kit.block("gold", MeshKit.at(s + Vector3(-4.7, 0, -1.6) + side[0]), side[1], "metal", 0.01)
-	var area := Area3D.new()
-	area.collision_layer = 0
-	area.collision_mask = 4
-	_shape(area, Vector3(1.9, 1.2, 1.4), Vector3(0, 1.3, 0))
-	_add(area, "Area", Transform3D.IDENTITY, pan)
-	pan.area = area
-	kit.lathe("copper", MeshKit.at(s + Vector3(-4.7, 0, -3.1)), [Vector2(0.4, 0), Vector2(0.34, 0.2), Vector2(0.14, 0.5), Vector2(0.11, 2.2)], 18)
-	kit.solid("metal", MeshKit.at(s + Vector3(-4.7, 1.5, -3.1)), Vector3(0.6, 3.0, 0.5))
-	var beam := _add(Node3D.new(), "Beam", MeshKit.at(Vector3(0, 3.3, -1.5)), pan)
-	var b := kit.part(beam)
-	b.tube("gold", [Vector3(-1.5, 0, 0), Vector3(0, 0.16, 0), Vector3(1.5, 0, 0)], 0.05, 8)
-	for x: float in [-1.5, 1.5]:
-		b.sphere("gold", Vector3(x, 0, 0), 0.09, 10)
-		b.tube("gold", [Vector3(x, 0, 0), Vector3(x, -0.6, 0)], 0.012, 5)
-		b.lathe("copper", MeshKit.at(Vector3(x, -0.75, 0)), [Vector2(0, 0), Vector2(0.2, 0.04), Vector2(0.3, 0.14)], 18)
-	b.flush()
-	pan.beam = beam
-	var face := s + Vector3(-4.7, 2.45, -2.86)
-	kit.cylinder("dial", MeshKit.at(face, Vector3(90, 0, 0)), 0.62, 0.08, 40)
-	kit.torus("gold", MeshKit.at(face, Vector3(90, 0, 0)), 0.64, 0.05, 40, 8)
-	for i in 9:
-		var a := deg_to_rad(110.0 - 27.5 * i)
-		kit.box("black", MeshKit.at(face + Vector3(-sin(a) * 0.54, cos(a) * 0.54, 0.045), Vector3(0, 0, rad_to_deg(a))), Vector3(0.014, 0.08, 0.004))
-		_sign(str(i * 5), MeshKit.at(face + Vector3(-sin(a) * 0.42, cos(a) * 0.42, 0.046)), 0.1, Color(0.5, 0.03, 0.02) if i == 5 else Color(0.08, 0.05, 0.03))
-	_sign("FAHRGAST\n25", MeshKit.at(face + Vector3(0, -0.26, 0.046)), 0.09, Color(0.5, 0.03, 0.02))
-	var needle := _add(Node3D.new(), "Needle", MeshKit.at(Vector3(0, 2.45, -1.2)), pan)
-	var n := kit.part(needle)
-	n.box("black", MeshKit.at(Vector3(0, 0.2, 0)), Vector3(0.02, 0.5, 0.008))
-	n.sphere("gold", Vector3.ZERO, 0.035, 8)
-	n.flush()
-	pan.needle = needle
-	city.pan = pan
+	city.pan = _passenger_scale(s + Vector3(-4.7, 0, -1.6), 25, "FAHRGAST")
 	# Shelf with the memories.
 	kit.block("walnut", MeshKit.at(s + Vector3(4.9, 0.42, -2.2)), Vector3(3.4, 0.84, 0.8), "wood", 0.03)
 	kit.box("walnut", MeshKit.at(s + Vector3(4.9, 1.5, -2.62)), Vector3(3.4, 1.4, 0.06))
@@ -512,6 +475,48 @@ func _station() -> void:
 	_glow(s + Vector3(-4.7, 3.6, -0.6), Color(1.0, 0.72, 0.42), 2.0, 6.5)
 	_glow(s + Vector3(4.9, 3.4, -0.8), Color(1.0, 0.72, 0.42), 1.8, 6.5)
 	_zone("ZoneStation", s + Vector3(0, 2.2, 0), Vector3(15, 4.4, 9), &"ReverbHall", 0.16)
+
+
+## Large scale with a dial. The load has to match `target`.
+func _passenger_scale(p: Vector3, target: int, title: String) -> BalancePan:
+	var pan := _add(BalancePan.new(), "PassengerScale", MeshKit.at(p)) as BalancePan
+	kit.block("walnut", MeshKit.at(p + Vector3(0, 0.35, 0)), Vector3(2.3, 0.7, 1.7), "wood", 0.04)
+	kit.block("copper", MeshKit.at(p + Vector3(0, 0.74, 0)), Vector3(2.0, 0.08, 1.5), "metal", 0.02)
+	for side: Array in [[Vector3(0, 0.84, -0.72), Vector3(2.0, 0.14, 0.05)], [Vector3(0, 0.84, 0.72), Vector3(2.0, 0.14, 0.05)], [Vector3(-0.98, 0.84, 0), Vector3(0.05, 0.14, 1.5)], [Vector3(0.98, 0.84, 0), Vector3(0.05, 0.14, 1.5)]]:
+		kit.block("gold", MeshKit.at(p + side[0]), side[1], "metal", 0.01)
+	var area := Area3D.new()
+	area.collision_layer = 0
+	area.collision_mask = 4
+	_shape(area, Vector3(1.9, 1.2, 1.4), Vector3(0, 1.3, 0))
+	_add(area, "Area", Transform3D.IDENTITY, pan)
+	pan.area = area
+	kit.lathe("copper", MeshKit.at(p + Vector3(0, 0, -1.5)), [Vector2(0.4, 0), Vector2(0.34, 0.2), Vector2(0.14, 0.5), Vector2(0.11, 2.2)], 18)
+	kit.solid("metal", MeshKit.at(p + Vector3(0, 1.5, -1.5)), Vector3(0.6, 3.0, 0.5))
+	var beam := _add(Node3D.new(), "Beam", MeshKit.at(Vector3(0, 3.3, -1.5)), pan)
+	var b := kit.part(beam)
+	b.tube("gold", [Vector3(-1.5, 0, 0), Vector3(0, 0.16, 0), Vector3(1.5, 0, 0)], 0.05, 8)
+	for x: float in [-1.5, 1.5]:
+		b.sphere("gold", Vector3(x, 0, 0), 0.09, 10)
+		b.tube("gold", [Vector3(x, 0, 0), Vector3(x, -0.6, 0)], 0.012, 5)
+		b.lathe("copper", MeshKit.at(Vector3(x, -0.75, 0)), [Vector2(0, 0), Vector2(0.2, 0.04), Vector2(0.3, 0.14)], 18)
+	b.flush()
+	pan.beam = beam
+	var face := p + Vector3(0, 2.45, -1.26)
+	kit.cylinder("dial", MeshKit.at(face, Vector3(90, 0, 0)), 0.62, 0.08, 40)
+	kit.torus("gold", MeshKit.at(face, Vector3(90, 0, 0)), 0.64, 0.05, 40, 8)
+	for i in 9:
+		var a := deg_to_rad(110.0 - 27.5 * i)
+		kit.box("black", MeshKit.at(face + Vector3(-sin(a) * 0.54, cos(a) * 0.54, 0.045), Vector3(0, 0, rad_to_deg(a))), Vector3(0.014, 0.08, 0.004))
+		_sign(str(i * 5), MeshKit.at(face + Vector3(-sin(a) * 0.42, cos(a) * 0.42, 0.046)), 0.1, Color(0.5, 0.03, 0.02) if i * 5 == target else Color(0.08, 0.05, 0.03))
+	_sign("%s\n%d" % [title, target], MeshKit.at(face + Vector3(0, -0.26, 0.046)), 0.09, Color(0.5, 0.03, 0.02))
+	var needle := _add(Node3D.new(), "Needle", MeshKit.at(Vector3(0, 2.45, -1.2)), pan)
+	var n := kit.part(needle)
+	n.box("black", MeshKit.at(Vector3(0, 0.2, 0)), Vector3(0.02, 0.5, 0.008))
+	n.sphere("gold", Vector3.ZERO, 0.035, 8)
+	n.flush()
+	pan.needle = needle
+	pan.target = target
+	return pan
 
 
 ## Open iron and glass roof shared by both cable car stations.

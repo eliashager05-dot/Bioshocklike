@@ -4,7 +4,7 @@ extends Node
 ## Loading happens before the level enters the tree: nodes only restore variables in load_state()
 ## and build their look from them in _ready().
 
-const VERSION := 2
+const VERSION := 3
 
 var path := "user://save.json"
 

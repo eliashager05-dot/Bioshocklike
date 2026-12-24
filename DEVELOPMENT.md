@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 5 abgeschlossen (24.12.2026).
+**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 6 abgeschlossen (24.12.2026).
 
 ## Befehle
 
@@ -11,9 +11,11 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 | `powershell -ExecutionPolicy Bypass -File tools\dev.ps1 edit` | Projekt im Godot-Editor öffnen |
 | `... dev.ps1 test` | Automatischer Durchlauf ohne Fenster (Exitcode = Fehlerzahl) |
 | `... dev.ps1 city` | Direkt in der Stadt beginnen, mit eigenem Spielstand |
+| `... dev.ps1 crown` | Direkt in der Krone (letztes Level) beginnen, mit Ausrüstung |
+| `... dev.ps1 balance` | Ein Testskript misst die Kämpfe auf allen drei Schwierigkeitsstufen |
 | `... dev.ps1 capture` | Kontrollbilder nach `%APPDATA%\Godot\app_userdata\Vesperine\capture` |
 | `... dev.ps1 models` | Blender-Modelle neu erzeugen (`$env:BLENDER` = Pfad zu blender.exe) |
-| `... dev.ps1 level` | Level neu erzeugen (überschreibt `skyline.scn`, `weather_station.scn`, `ascent.scn` und `city.scn`) |
+| `... dev.ps1 level` | Level neu erzeugen (überschreibt `skyline.scn`, `weather_station.scn`, `ascent.scn`, `city.scn` und `crown.scn`) |
 | `... dev.ps1 pack` | Spieldaten als `build/vesperine.pck` |
 | `... dev.ps1 export` | Eigenständige EXE (braucht die Godot-Export-Templates) |
 
@@ -101,14 +103,47 @@ E benutzen, F Lampe.
 - 172 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zur Wendung und läuft gegen 28 Stellen der Brüstungen.
 - Bildzeit in 1920x1080 auf der RTX 2080: 5 bis 10 ms an 37 festen Blickpunkten der Stadt
 
+## Meilenstein 6: fertig
+
+Das Spiel hat jetzt eine durchgehende Handlung vom Schneepfad bis zu zwei verschiedenen Enden.
+
+- **Flucht durch die nächtliche Stadt:** Nach der Wendung im Archiv kommen die Waffen zurück in die Hand. Kämpfe im Archiv, in den Gärten
+  und auf der Abendallee, am Ende bewacht ein Träger das Tor zur Krone.
+- **Neue Gegner:** Der Leichte (schwebt, springt aus der Distanz), der Träger (vorne gepanzert, rennt an und ist benommen, wenn er eine Wand
+  trifft), dazu als Endgegnerin die Erste Trägerin, die bei zwei Dritteln und einem Drittel Leben Hilfe ruft.
+- **Neue Fähigkeiten:** "Fremder Wille" lässt einen Gegner für die Spielfigur kämpfen. "Zweites Gesicht" fängt Schaden auf und schlägt ihn
+  beim zweiten Einsatz zurück.
+- **Aufrüstung:** Splitter liegen in der Stadt und kommen von besonderen Gegnern. An drei Schmelzwaagen werden daraus elf Aufrüstungen für
+  Körper, Waffen und Fähigkeiten.
+- **Entscheidungen:** Drei Gefäße mit Namen lassen sich zurückgeben oder einschmelzen. Wer sein Gedächtnis zurückbekommt, wartet in der Krone
+  und hilft. Das Ende erzählt davon.
+- **Die Krone (neues Level):** Uhrwerk mit drei Schlössern (Feuer, Strom, Telekinese mit Waage), Glockenrätsel mit Belohnung, runder Saal
+  mit dem großen Gefäß, Begegnung mit Dr. Marenholt, Entscheidung am Hauptventil, zwei Enden.
+- **Einstellbar:** Schwierigkeit Leicht, Ausgewogen, Schwer (`data\/difficulty`) und fünf Lautstärkeregler im Menü. Feinabstimmung einzelner
+  Klanggruppen in `data\/sound_mix.tres`.
+- **Musik:** Kampfmusik blendet in Stadt und Krone ein, sobald jemand die Spielfigur jagt.
+- 241 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zum letzten Satz des Endes.
+- Bildzeit in 1920x1080 auf der RTX 2080: 5 bis 10 ms an 23 festen Blickpunkten der Nachtstadt und der Krone, ohne laufenden Kampf
+
+| Messung mit Testskript (Schaden an der Figur) | Leicht | Ausgewogen | Schwer |
+|---|---|---|---|
+| Archiv, drei Gegner | 18 | 128 | 162 |
+| Allee, drei Gegner | 18 | 0 | 23 |
+| Torwächter | 37 | 128 | 177 |
+| Uhrwerk, vier Gegner | 18 | 48 | 93 |
+| Endgegnerin (danach um ein Sechstel abgeschwächt) | 188 | 594 | 1026 |
+
+Das Skript weicht nicht aus, heilt nicht und benutzt keine Fähigkeiten. Die Figur hat ohne Aufrüstung 100 Leben. Jeder Kampf wurde je Stufe einmal gemessen.
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.
 - Während des Flugs wird nicht gespeichert. Wer dort aufhört, beginnt wieder in der Kabine vor dem Start.
 - Bewohner gehen feste Runden, sie haben noch keinen Tagesablauf.
-- Nach der Wendung im Archiv endet die Handlung vorerst. Die Stadt bleibt begehbar.
 - Aus Vesperine führt kein Weg zurück zur Station. Was dort liegen blieb, ist verloren.
-- Spielstände aus Meilenstein 3 werden nicht übernommen (neue Version des Formats).
+- Spielstände aus früheren Meilensteinen werden nicht übernommen (neue Version des Formats).
+- Bewohner sind nachts nur ausgeblendet, ihre Häuser öffnen sich nicht. Von der Krone führt kein Weg zurück in die Stadt.
+- Nach einem Ende geht es ins Startmenü. "Fortsetzen" führt dann in die Krone vor die Entscheidung.
 - Begehbar sind Maskenladen, Café, Haus Nummer 9, Palmenhaus, Schuppen und Archiv. Alle anderen Fassaden sind geschlossen. Bewohner haben starre Gesichter (Porzellanmasken, Teil der Geschichte).
 - Schwierigkeit ist nur mit dem Testskript abgestimmt, das sehr genau zielt. Menschliches Spielgefühl ist ungeprüft.
 - Der Umhang und der Mantel folgen den Knochen, es gibt keine Stoffsimulation. Bei nahen Schlägen ragt der Arm ins Bild.
@@ -128,5 +163,5 @@ E benutzen, F Lampe.
 3. **Erweitertes Gameplay**: fertig
 4. **Eröffnung**: fertig
 5. **Himmelsstadt**: fertig
-6. **Volle Systeme**: Flucht aus dem Archiv, Kampf in der Stadt, neue Gegner und Fähigkeiten, Aufrüstung, Rätsel, Begegnungen
+6. **Volle Systeme**: fertig
 7. **Feinschliff**: Animation, Leistung, Klang, Stabilität
