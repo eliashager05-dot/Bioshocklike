@@ -5,6 +5,8 @@ extends SkylineBuilder
 
 const OUT := "res://world/skyline.scn"
 
+var backdrop: Array[Vector3] = []
+
 
 func _ready() -> void:
 	_all_materials()
@@ -15,6 +17,7 @@ func _ready() -> void:
 	_city()
 	_scale()
 	_ships()
+	_backdrop()
 	_cloud_banks()
 	_finish(OUT)
 
@@ -30,6 +33,8 @@ func _city() -> void:
 		var p := _polar(i * 60.0 + 15.0, 41.0, 0.0)
 		c.tower(p, 8.0, 74.0 + 26.0 * (i % 2), 3, 10)
 		c.k.tube("copper", [p + Vector3.UP * 46.0, p * 0.75 + Vector3.UP * 60.0, p * 0.52 + Vector3.UP * 66.0], 1.3, 8)
+	for deg: float in [20.0, 62.0, 116.0, 204.0, 262.0, 290.0, 340.0]:
+		c.terrace(Vector3.ZERO, 165.0, deg, 20.0 + fmod(deg, 9.0), 12.0 + fmod(deg, 17.0))
 	for hoop: Vector3 in [Vector3(118, 50, 8), Vector3(168, 41, -10), Vector3(214, 31, 12)]:  # Great hoops around the shaft.
 		var ring := MeshKit.at(Vector3(0, hoop.x, 0), Vector3(hoop.z, 0, hoop.z * 0.6))
 		c.k.torus("gold", ring, hoop.y, 1.5, 72, 8)
@@ -51,6 +56,8 @@ func _city() -> void:
 		q.island(Vector3.ZERO, district[2], district[2] * 1.15)
 		q.quarter(Vector3.ZERO, district[2] - 4.0, district[3], district[4], PackedFloat32Array([0.0, 120.0, 240.0]))
 		q.tower(Vector3.ZERO, district[6], district[7], 4, 12, 7.5)
+		for i in 4:  # Lower terraces between the bridges.
+			q.terrace(Vector3.ZERO, district[2], 28.0 + i * 93.0 + (int(district[5]) % 5) * 11.0, 15.0 + (i * 7) % 9, 9.0 + (i * 5) % 14)
 		for i in 3:
 			q.tower(_polar(60.0 + i * 120.0, district[2] * 0.62, 0.0), district[6] * 0.45, district[7] * 0.5, 2, 8, 6.0)
 		q.k.flush()
@@ -63,6 +70,47 @@ func _city() -> void:
 	span.bridge(Vector3(196, -22, -686), Vector3(250, 120, -1012), 9.0, 6, 12.0)
 	span.bridge(Vector3(720, -16, -776), Vector3(842, 50, -680), 11.0, 3, 6.0)
 	span.k.flush()
+
+
+## The rest of Vesperine: districts beyond everything that can be reached, three kinds placed many times.
+func _backdrop() -> void:
+	var masters: Array[Node3D] = []
+	for kind in 3:
+		var q := _quarter_node("Beyond%d" % kind, Vector3.ZERO, 60 + kind)
+		var r: float = [120.0, 90.0, 150.0][kind]
+		q.island(Vector3.ZERO, r, r * [1.0, 1.5, 0.8][kind], 6)
+		q.quarter(Vector3.ZERO, r - 3.0, 26.0, [7, 10, 6][kind])
+		q.tower(Vector3.ZERO, [15.0, 14.0, 20.0][kind], [150.0, 210.0, 70.0][kind], 4, 12)
+		for i in 5:
+			q.tower(_polar(i * 72.0 + 20.0, r * 0.55, 0.0), 6.5, 70.0 + 22.0 * ((i * 3 + kind) % 4), 3, 8)
+			q.terrace(Vector3.ZERO, r, i * 72.0 + 40.0 * kind, 18.0 + 3.0 * (i % 3), 10.0 + 6.0 * (i % 4))
+		q.k.flush()
+		masters.append((q.k as MeshKit).root)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1931
+	const HEART := Vector3(330, 0, -430)
+	var placed: Array[Vector3] = []
+	var number := 0
+	while placed.size() < 34:
+		var far := placed.size() >= 16
+		var p := HEART + _polar(rng.randf() * 360.0, rng.randf_range(2500.0, 4600.0) if far else rng.randf_range(1050.0, 2300.0), rng.randf_range(-260.0, 420.0))
+		var free := p.length() > 900.0
+		for q in placed:
+			free = free and Vector2(p.x - q.x, p.z - q.z).length() > (420.0 if far else 340.0)
+		if not free:
+			continue
+		placed.append(p)
+		var master := masters[number % 3]
+		var node: Node3D = master if number < 3 else master.duplicate()
+		if number >= 3:
+			city_root.add_child(node)
+			node.name = "Distant%d" % number
+		node.transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.7)), p)
+		for part: Node in node.get_children():
+			(part as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			(part as GeometryInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		number += 1
+	backdrop = placed
 
 
 ## The Great Scale: two inhabited pans on a beam that was level for forty years.
@@ -151,6 +199,11 @@ func _cloud_banks() -> void:
 	quad.size = Vector2.ONE
 	multi.mesh = quad
 	var spots: Array[Transform3D] = []
+	for p in backdrop:
+		for i in 9:
+			var size := rng.randf_range(110.0, 260.0)
+			var a := rng.randf() * TAU
+			spots.append(Transform3D(Basis.from_scale(Vector3(size * 1.7, size, 1.0)), p + Vector3(sin(a) * 170.0, rng.randf_range(-190.0, -70.0), cos(a) * 170.0)))
 	for bank: Array in [[Vector3(330, -130, -430), 210.0, 60], [Vector3(120, -120, -640), 130.0, 30], [Vector3(640, -80, -250), 150.0, 30], [Vector3(600, -160, -790), 160.0, 34],
 			[Vector3(-330, -110, -440), 120.0, 26], [Vector3(-90, -70, -960), 130.0, 26], [Vector3(-420, 40, -1500), 420.0, 40], [Vector3(80, -60, -1700), 500.0, 40], [Vector3(-120, -110, -200), 160.0, 22]]:
 		for i in int(bank[2]):

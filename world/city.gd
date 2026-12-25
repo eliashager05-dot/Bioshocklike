@@ -275,6 +275,7 @@ func _breathe(delta: float) -> void:
 	e.fog_density = lerpf(e.fog_density, mood[1], k)
 	e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.34 if inside and stage < Stage.REVEALED else mood[2], 1.0 - exp(-2.0 * delta))
 	sun.light_energy = lerpf(sun.light_energy, mood[3], k)
+	e.sdfgi_energy = lerpf(e.sdfgi_energy, 1.5 if inside else 3.2, k)
 	# Daylight takes strong colours; dark rooms and the night would drown in them.
 	var bright := stage < Stage.REVEALED and not inside
 	e.adjustment_contrast = lerpf(e.adjustment_contrast, 1.1 if bright else 1.0, k)

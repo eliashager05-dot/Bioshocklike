@@ -40,7 +40,7 @@ func flush() -> void:
 		tool.optimize_indices_for_cache()  # meshoptimizer, via SurfaceTool.
 		var instance := MeshInstance3D.new()
 		instance.name = ("%s_%s" % [pair[0], pair[1]]).to_pascal_case()
-		instance.mesh = _with_levels(tool) if not moving and "fine" not in pair[0] and pair[1] != "foliage" else tool.commit()
+		instance.mesh = _with_levels(tool) if "fine" not in pair[0] and pair[1] != "foliage" else tool.commit()
 		instance.set_surface_override_material(0, material(pair[1]))
 		if pair[1].ends_with("glass"):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -129,7 +129,12 @@ func box(mat: String, xf: Transform3D, size: Vector3, bevel := 0.0) -> void:
 				spots.append(Vector2(uv.x * h[u], uv.y * h[v]))
 			var n := Vector3.ZERO
 			n[axis] = s
-			quad(mat, points[0], points[1], points[2], points[3], xf.basis * n, spots, Vector2.ZERO if seamless else Vector2(h[u], h[v]))
+			if axis == 0 and mat.begins_with("facade"):  # Here the height comes first.
+				for i in 4:
+					spots[i] = Vector2(spots[i].y, spots[i].x)
+				quad(mat, points[0], points[1], points[2], points[3], xf.basis * n, spots, Vector2(h[v], h[u]))
+			else:
+				quad(mat, points[0], points[1], points[2], points[3], xf.basis * n, spots, Vector2.ZERO if seamless else Vector2(h[u], h[v]))
 			if b <= 0.0:
 				continue
 			for t: float in [-1.0, 1.0]:  # Bevel strip between this axis and the next one.
@@ -158,6 +163,8 @@ func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, segments :
 		var a := profile[p]
 		var b := profile[p + 1]
 		var n2 := Vector2(b.y - a.y, a.x - b.x).normalized() * (-1.0 if inward else 1.0)
+		var drawn := mat.begins_with("facade") and b.y > a.y
+		var around := deg_to_rad(to_deg - from_deg) * maxf(a.x, b.x)
 		for s in segments:
 			var t0 := deg_to_rad(lerpf(from_deg, to_deg, float(s) / segments))
 			var t1 := deg_to_rad(lerpf(from_deg, to_deg, float(s + 1) / segments))
@@ -169,6 +176,18 @@ func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, segments :
 			var a1 := xf * (d1 * a.x + Vector3.UP * a.y)
 			var b0 := xf * (d0 * b.x + Vector3.UP * b.y)
 			var b1 := xf * (d1 * b.x + Vector3.UP * b.y)
+			if drawn:  # Unrolled, so that the front is drawn on it once around.
+				var h := absf(b.y - a.y) * 0.5
+				var u0 := (float(s) / segments - 0.5) * around
+				var u1 := (float(s + 1) / segments - 0.5) * around
+				_half = Vector2(around * 0.5, h)
+				_spots = [Vector2(u0, -h), Vector2(u1, -h), Vector2(u1, h)]
+				triangle(mat, a0, a1, b1, n0, n1, n1)
+				_spots = [Vector2(u0, -h), Vector2(u1, h), Vector2(u0, h)]
+				triangle(mat, a0, b1, b0, n0, n1, n0)
+				_spots = NOWHERE
+				_half = Vector2.ZERO
+				continue
 			triangle(mat, a0, a1, b1, n0, n1, n1)
 			triangle(mat, a0, b1, b0, n0, n1, n0)
 

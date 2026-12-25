@@ -36,7 +36,9 @@ void fragment() {
 	vec2 room = vec2(w + 0.9, h + 0.7);
 	float deep = 2.6 + hash(id + 3.0) * 1.6;
 	vec3 from = vec3(UV.x, UV.y - h * 0.5, 0.0);
-	vec3 reach = vec3((sign(ray.x) * room.x - from.x) / (abs(ray.x) < 0.001 ? 0.001 : ray.x), (sign(ray.y) * room.y * 0.5 - from.y - (ray.y > 0.0 ? 0.0 : 0.5)) / (abs(ray.y) < 0.001 ? 0.001 : ray.y), deep / ray.z);
+	vec3 far = vec3(ray.x < 0.0 ? -room.x : room.x, ray.y < 0.0 ? -room.y * 0.5 - 0.5 : room.y * 0.5, deep);
+	vec3 step_size = max(abs(ray), vec3(0.002));
+	vec3 reach = max(abs(far - from) / step_size, vec3(0.0));
 	float hit = min(reach.x, min(reach.y, reach.z));
 	vec3 spot = from + ray * hit;
 	vec3 wall = WALLS[int(hash(id + 1.0) * 4.99)];
@@ -93,8 +95,8 @@ void fragment() {
 	vec3 ripple = vec3(sin(place.y * 3.1 + id), sin(place.x * 2.3 + place.z * 2.9 + id * 2.0), 0.0) * 0.012 + vec3(hash(id + 37.0) - 0.5, hash(id + 41.0) - 0.5, 0.0) * 0.03;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + side * ripple.x + up * ripple.y), 0.0)).xyz);
 	ALBEDO = weave * drape * 0.62;
-	EMISSION = room_light * (1.0 - drape) * 0.55 + weave * drape * burning * vec3(1.0, 0.62, 0.3) * 0.55;
-	ROUGHNESS = 0.05;
+	EMISSION = clamp(room_light * (1.0 - drape) * 0.55 + weave * drape * burning * vec3(1.0, 0.62, 0.3) * 0.55, vec3(0.0), vec3(8.0));
+	ROUGHNESS = 0.1;
 	SPECULAR = 0.85;
 	METALLIC = 0.0;
 }

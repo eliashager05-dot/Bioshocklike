@@ -1,17 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/wood_albedo.png" id="1_ixayr"]
-[ext_resource type="Texture2D" path="res://assets/textures/wood_normal.png" id="2_kms8d"]
-[ext_resource type="Texture2D" path="res://assets/textures/wood_orm.png" id="3_co8xt"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_co8xt"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_albedo.png" id="2_5bufs"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_entr4"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_normal.png" id="4_ii4pf"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_orm.png" id="5_4q6q5"]
 
 [resource]
-albedo_color = Color(1.5, 0.75, 0.48, 1)
-albedo_texture = ExtResource("1_ixayr")
-orm_texture = ExtResource("3_co8xt")
-normal_enabled = true
-normal_texture = ExtResource("2_kms8d")
-uv1_scale = Vector3(0.6666667, 0.6666667, 0.6666667)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-uv1_world_triplanar = true
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_co8xt")
+shader_parameter/albedo_map = ExtResource("2_5bufs")
+shader_parameter/normal_map = ExtResource("4_ii4pf")
+shader_parameter/orm_map = ExtResource("5_4q6q5")
+shader_parameter/noise = ExtResource("3_entr4")
+shader_parameter/tint = Color(1.5, 0.75, 0.48, 1)
+shader_parameter/metres = 1.5
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.008
+shader_parameter/worn = Color(0.42, 0.25, 0.13, 1)
+shader_parameter/wear = 0.5
+shader_parameter/dirt = null
+shader_parameter/grime = 0.35
+shader_parameter/drift = null
+shader_parameter/local_space = false
+metadata/base = "wood"

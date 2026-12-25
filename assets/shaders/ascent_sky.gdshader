@@ -66,7 +66,7 @@ float density(vec3 p, bool fine) {
 	}
 	vec2 wind = p.xz + vec2(TIME * 9.0, TIME * 4.0);
 	float field = textureLod(cloud_noise, wind / 46000.0 + 0.21, 0.0).r * 0.72 + textureLod(cloud_noise, wind / 13000.0 + 0.6, 0.0).r * 0.28;
-	float cover = smoothstep(0.45, 0.8, field);
+	float cover = smoothstep(0.47, 0.82, field);
 	float d = cover * 1.35 - 0.06 - h * 0.95 - smoothstep(0.05, 0.0, h) * 0.6;
 	if (cover < 0.01 || d < 0.0) {
 		return 0.0;

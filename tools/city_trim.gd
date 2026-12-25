@@ -98,3 +98,16 @@ func _dress_wall(xf: Transform3D, w: float, h: float, mat: String, panels: int) 
 		kit.surround("trim", middle, [Vector2(-iw * 0.5, 0), Vector2(-iw * 0.5, ih), Vector2(iw * 0.5, ih), Vector2(iw * 0.5, 0), Vector2(-iw * 0.5, 0)],
 				[Vector2(-0.16, 0.0), Vector2(-0.13, 0.05), Vector2(-0.05, 0.05), Vector2(-0.02, 0.1), Vector2(0.05, 0.1), Vector2(0.08, 0.0)])
 		kit.box(mat, middle * MeshKit.at(Vector3(0, ih * 0.5, 0.005)), Vector3(iw - 0.3, ih - 0.3, 0.02))
+
+
+## Soft light without shadow or shine: daylight that has found its way into a room.
+func _fill(p: Vector3, energy: float, reach: float, color: Color) -> void:
+	var light := OmniLight3D.new()
+	light.light_color = color
+	light.light_energy = energy
+	light.light_specular = 0.0
+	light.omni_range = reach
+	light.omni_attenuation = 0.8
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 35.0
+	_add(light, "Fill", MeshKit.at(p))

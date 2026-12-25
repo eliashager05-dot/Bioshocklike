@@ -48,13 +48,14 @@ func _lawns() -> void:
 		for i in steps:
 			var deg := sector.x + (i + 0.5) * (sector.y - sector.x) / steps
 			kit.solid("grass", Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), G + _polar(deg, 25.0, 0.01)), Vector3(deg_to_rad((sector.y - sector.x) / steps) * 29.0, 0.1, 16.0))
-		for i in int((sector.y - sector.x) * 34.0):  # Tufts and daisies.
+		for i in int((sector.y - sector.x) * 80.0):  # Tufts and daisies.
 			var p := G + _polar(rng.randf_range(sector.x + 0.5, sector.y - 0.5), sqrt(rng.randf_range(17.4 * 17.4, 32.6 * 32.6)), 0.05)
-			var side := _polar(rng.randf() * 360.0, rng.randf_range(0.3, 0.5), 0.0)
-			kit.card(p, side, Vector3.UP * rng.randf_range(0.12, 0.24), 4, Vector3.UP, Color(0.6, 0.66, 0.5), 0.5)
-			if i % 9 == 0:
+			var side := _polar(rng.randf() * 360.0, rng.randf_range(0.4, 0.75), 0.0)
+			var shade := rng.randf_range(0.75, 1.1)
+			kit.card(p - Vector3.UP * 0.02, side, Vector3.UP * rng.randf_range(0.08, 0.2), 4, Vector3.UP, Color(0.72, 0.68, 0.45) * shade, 0.5)
+			if i % 21 == 0:
 				var way := _polar(rng.randf() * 360.0, 0.09, 0.03)
-				kit.card(p + Vector3.UP * 0.17 - way * 0.5, way.cross(Vector3.UP).normalized() * 0.09, way, 9, Vector3.UP, CityFacades.PETALS["petals_white" if i % 18 else "petals_yellow"], 0.4)
+				kit.card(p + Vector3.UP * 0.17 - way * 0.5, way.cross(Vector3.UP).normalized() * 0.09, way, 9, Vector3.UP, CityFacades.PETALS["petals_white" if i % 42 else "petals_yellow"], 0.4)
 
 
 ## Arched bridge the player can walk on.

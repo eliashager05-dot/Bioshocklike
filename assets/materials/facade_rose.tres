@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/facade.gdshader" id="1_5ppuj"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/stucco_albedo.jpg" id="2_ifop2"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_bdjd2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_5ppuj")
+shader_parameter/albedo_map = ExtResource("2_ifop2")
+shader_parameter/noise = ExtResource("3_bdjd2")
+shader_parameter/tint = Color(0.74, 0.38, 0.29, 1)
+shader_parameter/trim = null
+shader_parameter/metres = 3.0
+shader_parameter/pitch = null
+shader_parameter/storey = null
+shader_parameter/lit_share = null

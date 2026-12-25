@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/facade.gdshader" id="1_f24y2"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/ashlar_albedo.jpg" id="2_rtpei"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_oixwi"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_f24y2")
+shader_parameter/albedo_map = ExtResource("2_rtpei")
+shader_parameter/noise = ExtResource("3_oixwi")
+shader_parameter/tint = Color(0.78, 0.7, 0.58, 1)
+shader_parameter/trim = null
+shader_parameter/metres = 2.6
+shader_parameter/pitch = null
+shader_parameter/storey = null
+shader_parameter/lit_share = null

@@ -612,6 +612,8 @@ func _house_nine() -> void:
 	kit.panelling(X, 15.48, -1.0, HX - 6.3, HX + 6.3, [Vector2(HX + 1.9, HX + 3.1)])
 	kit.panelling(Z, HX - 6.3, 1.0, 9.5, 15.5)
 	kit.panelling(Z, HX + 6.3, -1.0, 9.5, 15.5)
+	_fill(Vector3(HX, 2.6, 12.4), 4.0, 10.0, Color(1.0, 0.8, 0.58))
+	_fill(Vector3(HX, 2.6, 17.2), 1.8, 6.0, Color(0.8, 0.8, 1.0))
 	# The standing clock in front of it.
 	var clock := _add(SecretShelf.new(), "StandingClock", MeshKit.at(Vector3(HX + 2.5, 0.05, 15.27), Vector3(0, 180, 0))) as SecretShelf
 	var body := _add(AnimatableBody3D.new(), "Body", Transform3D.IDENTITY, clock) as AnimatableBody3D

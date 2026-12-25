@@ -33,8 +33,8 @@ func _ready() -> void:
 	e.sdfgi_cascades = 5
 	e.sdfgi_min_cell_size = 0.35
 	e.sdfgi_use_occlusion = false
-	e.sdfgi_energy = 2.4
-	e.tonemap_exposure = 1.5
+	e.sdfgi_energy = 3.2
+	e.tonemap_exposure = 1.35
 	e.sdfgi_bounce_feedback = 0.4
 	_skyline()
 	_cloud_sea()

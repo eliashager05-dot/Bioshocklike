@@ -82,16 +82,16 @@ func _couple(parent: Node3D, node_name: String, bench: Transform3D, tints: Array
 
 
 func _city_materials() -> void:
-	_tinted("marble", "stucco", Color(1.0, 0.94, 0.85))
+	_tinted("marble", "stucco", Color(0.86, 0.79, 0.69))
 	_tinted("rose", "stucco", Color(0.86, 0.5, 0.4))
-	_tinted("cream", "stucco", Color(1.0, 0.84, 0.62))
-	_tinted("paving", "mosaic", Color(1.0, 0.97, 0.92))
+	_tinted("cream", "stucco", Color(0.92, 0.75, 0.52))
+	_tinted("paving", "mosaic", Color(0.8, 0.75, 0.68))
 	_tinted("mahogany", "wood", Color(1.55, 0.74, 0.46), 1.0)
-	_tinted("trim", "stucco", Color(1.14, 1.06, 0.92))
+	_tinted("trim", "stucco", Color(0.9, 0.82, 0.69))
 	_tinted("ochre", "stucco", Color(1.05, 0.72, 0.4))
 	_tinted("sage", "stucco", Color(0.52, 0.66, 0.55))
 	_tinted("bluegrey", "stucco", Color(0.5, 0.58, 0.68))
-	_tinted("statue", "stucco", Color(0.92, 0.88, 0.8))
+	_tinted("statue", "stucco", Color(0.78, 0.73, 0.64))
 	_tinted("copper", "patina", Color.WHITE)
 	_tinted("gold", "brass", Color(1.0, 0.86, 0.6), 1.5)
 	_tinted("walnut", "wood", Color(1.25, 0.95, 0.75), 1.0)
@@ -126,6 +126,15 @@ func _city_materials() -> void:
 	_tinted("board_green", "wood", Color(0.1, 0.27, 0.21), 0.9, {paint = 0.92, shine = -0.12})
 	_tinted("board_blue", "wood", Color(0.1, 0.19, 0.32), 0.9, {paint = 0.92, shine = -0.12})
 	_tinted("cream_flat", "wood", Color(0.86, 0.79, 0.66), 0.9, {paint = 0.95, shine = -0.05, worn = Color(0.5, 0.4, 0.28)})
+	for front: Array in [["stone", "ashlar", Color(0.78, 0.7, 0.58), 2.6], ["cream", "stucco", Color(0.8, 0.64, 0.42), 3.0], ["rose", "stucco", Color(0.74, 0.38, 0.29), 3.0],
+			["ochre", "stucco", Color(0.82, 0.5, 0.22), 3.0], ["sage", "stucco", Color(0.4, 0.53, 0.42), 3.0], ["blue", "stucco", Color(0.36, 0.46, 0.6), 3.0], ["brick", "brick", Color(0.95, 0.82, 0.78), 1.9]]:
+		var drawn := ShaderMaterial.new()
+		drawn.shader = load("res://assets/shaders/facade.gdshader")
+		drawn.set_shader_parameter("albedo_map", load("res://assets/textures/photo/%s_albedo.jpg" % front[1]))
+		drawn.set_shader_parameter("noise", load("res://assets/materials/cloud_noise.tres"))
+		drawn.set_shader_parameter("tint", front[2])
+		drawn.set_shader_parameter("metres", front[3])
+		_store("facade_" + (front[0] as String), drawn)
 	var panes := ShaderMaterial.new()
 	panes.shader = load("res://assets/shaders/glazing.gdshader")
 	_store("glazing", panes)
@@ -134,7 +143,9 @@ func _city_materials() -> void:
 	_store("glazing_lit", evening)
 	_plain("velvet", Color(0.12, 0.07, 0.32), 0.95)
 	_glowing("bulbs", Color(1.0, 0.72, 0.38), 3.2)
-	_glowing("shop_glow", Color(1.0, 0.6, 0.27), 0.42)
+	var shelves := ShaderMaterial.new()
+	shelves.shader = load("res://assets/shaders/shop_back.gdshader")
+	_store("shop_glow", shelves)
 	_plain("bronze", Color(0.24, 0.16, 0.09), 0.42, 0.9)
 	_plain("window_dark", Color(0.12, 0.16, 0.2), 0.05, 0.75)
 	_glowing("window_lit", Color(1.0, 0.5, 0.17), 0.95)
@@ -168,9 +179,9 @@ func _environment() -> void:
 	e.ssr_enabled = true
 	e.ssr_max_steps = 32
 	e.glow_enabled = true
-	e.glow_intensity = 0.6
+	e.glow_intensity = 0.5
 	e.glow_bloom = 0.05
-	e.glow_hdr_threshold = 1.15
+	e.glow_hdr_threshold = 1.5
 	e.fog_enabled = true
 	e.fog_sun_scatter = 0.12
 	e.volumetric_fog_enabled = true

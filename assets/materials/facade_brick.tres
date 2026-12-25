@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/facade.gdshader" id="1_qfn3i"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/brick_albedo.jpg" id="2_g37it"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_y725l"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_qfn3i")
+shader_parameter/albedo_map = ExtResource("2_g37it")
+shader_parameter/noise = ExtResource("3_y725l")
+shader_parameter/tint = Color(0.95, 0.82, 0.78, 1)
+shader_parameter/trim = null
+shader_parameter/metres = 1.9
+shader_parameter/pitch = null
+shader_parameter/storey = null
+shader_parameter/lit_share = null
