@@ -1,4 +1,4 @@
-# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|crown|edit|test|balance|profile|soak|capture|level|models|faces|pack|export
+# Project tasks: powershell -ExecutionPolicy Bypass -File tools\dev.ps1 play|city|crown|edit|test|balance|profile|soak|capture|level|menu|models|faces|pack|export
 param([string]$Task = "play")
 $root = Split-Path $PSScriptRoot -Parent
 $godot = & "$PSScriptRoot\find_godot.ps1"
@@ -15,6 +15,7 @@ switch ($Task) {
     "soak"    { & $godot --headless --path . --fixed-fps 60 res://tests/soak.tscn }
     "capture" { & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_combat.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_ascent.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_city.tscn; & $godot --path . --resolution 1920x1080 --disable-vsync res://tests/capture_night.tscn }
     "level"   { foreach ($s in "skyline", "station", "ascent", "city", "crown") { & $godot --headless --path . "res://tools/build_$s.tscn" } }
+    "menu"    { & $godot --headless --path . res://tools/generate_font.tscn; & $godot --path . res://tools/build_menu_room.tscn; & $godot --headless --path . --import }
     "models"  {
         $blender = if ($env:BLENDER) { $env:BLENDER } else { "blender" }
         foreach ($s in "viewmodels", "collector", "citizen", "cabin", "statue") { & $blender -b --factory-startup -P "tools/blender/$s.py" -- assets/models }

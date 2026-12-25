@@ -267,12 +267,13 @@ func _test_menu() -> void:
 	await _tap("pause")
 	_check(not get_tree().paused, "escape resumes the game")
 	var hud := main.get_children().filter(func(n: Node) -> bool: return n is Hud)[0] as Hud
-	var column := (hud.get("_menu") as Control).get_child(0).get_child(0) as Control
 	await _place(level.spawn.global_position)
 	await _quest("Geh zu dem verlassenen Haus")
 	await _place(Vector3(0.2, 0.05, 10))
 	await _quest("Stell im Maschinenraum den Strom an")
-	_check(column.get_combined_minimum_size().y < 1060.0, "the menu fits on the screen (%.0f of 1080)" % column.get_combined_minimum_size().y)
+	for board: MenuBoard in [hud.get("_menu"), hud.get("_options")]:
+		var tall := board.column.get_combined_minimum_size().y
+		_check(tall <= 726.0, "the lines fit on the sheet (%.0f of 726)" % tall)
 	level.circuit.energize()
 	await _quest("Die Schleuse braucht Druck")
 	level.pressure.energize()

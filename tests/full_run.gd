@@ -595,6 +595,9 @@ func _chapter_menu() -> void:
 	_check(get_tree().paused and hud.get("_start").visible and not hud.get("_menu").visible, "Esc and Tab do not get past the start menu")
 	for index: int in [2, 0, 1]:
 		_check(await _choose("Schwierigkeit", index) and Settings.difficulty == index, "chooses difficulty %d" % index)
+	_check(await _click_button("Einstellungen") and hud.get("_options").visible, "the settings open over the start menu")
+	await _tap("pause")
+	_check(not hud.get("_options").visible and hud.get("_start").visible, "Esc leads back to the start menu")
 	_check(await _click_button("Neues Spiel"), "starts a new game")
 	await _ticks(20)
 	_check(not get_tree().paused and _free() and not hud.get("_start").visible, "the game begins and takes the mouse")
@@ -603,8 +606,9 @@ func _chapter_menu() -> void:
 	# Options.
 	await _tap("pause")
 	_check(get_tree().paused and hud.get("_menu").visible, "Esc opens the menu")
+	_check(await _click_button("Einstellungen") and hud.get("_options").visible, "and from there the settings")
 	var screen := hud.get_viewport().get_visible_rect()
-	for control: Control in (hud.get("_menu") as Control).find_children("*", "Control", true, false):
+	for control: Control in (hud.get("_menu") as MenuBoard).column.find_children("*", "Control", true, false) + (hud.get("_options") as MenuBoard).column.find_children("*", "Control", true, false):
 		if control.is_visible_in_tree() and not screen.encloses(control.get_global_rect()):
 			_check(false, "%s fits on the screen (%s)" % [control, control.get_global_rect()])
 	for entry: Array in [["Mausempfindlichkeit", "mouse_sensitivity"], ["Sichtfeld", "fov"], ["Kopfbewegung", "head_bob"], ["Kameraerschütterung", "camera_shake"],
@@ -632,6 +636,7 @@ func _chapter_menu() -> void:
 		_check(await _click(_setting("Vollbild")) and not Settings.fullscreen, "full screen off")
 		await _ticks(40)
 		_check(get_window().mode == Window.MODE_WINDOWED, "back in the window")
+	_check(await _click_button("Zurück") and not hud.get("_options").visible and hud.get("_menu").visible, "back to the menu")
 	var no_save := _find_button("Noch kein Speicherstand")
 	_check(no_save and no_save.disabled, "says that there is nothing to load yet")
 	_check(await _click_button("Weiter"), "closes the menu with the mouse")
@@ -644,7 +649,10 @@ func _chapter_menu() -> void:
 	await _ticks(3)
 	_check(player.view.pitch > pitch + 0.01, "down is up now")
 	await _tap("pause")
+	await _click_button("Einstellungen")
 	await _click(_setting("Y-Achse umkehren"))
+	await _tap("pause")
+	_check(get_tree().paused and hud.get("_menu").visible, "Esc goes back one page")
 	await _tap("pause")
 	_check(not Settings.invert_y and not get_tree().paused, "and back, closed with Esc")
 	pitch = player.view.pitch

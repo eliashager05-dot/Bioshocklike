@@ -243,28 +243,12 @@ func _setting(text: String) -> Control:
 	return null
 
 
-## Opens a drop-down list and picks an entry with the mouse.
+## Clicks the arrows beside a word until the wanted one shows: one round forwards, or back with the left arrow.
 func _choose(text: String, index: int) -> bool:
-	var options := _setting(text) as OptionButton
-	if not await _click(options):
-		return false
-	var list := options.get_popup()
-	for i in 6:
-		await get_tree().process_frame
-	if not list.visible:
-		print("      the list of '%s' did not open" % text)
-		return false
-	var target := Vector2(list.position) + Vector2(list.size) * Vector2(0.5, (index + 0.5) / list.item_count)
-	target = get_window().get_final_transform() * target if get_window().gui_embed_subwindows else target
-	for i in 6:
-		_move_mouse((target - _cursor) / float(6 - i))
-		await get_tree().process_frame
-	for pressed: bool in [true, false]:
-		var event := InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = pressed
-		_modify(event)
-		Input.parse_input_event(event)
-		for i in 4:
-			await get_tree().process_frame
-	return options.selected == index and not list.visible
+	var stepper := _setting(text) as MenuStepper
+	for i in stepper.options.size():
+		if stepper.selected == index:
+			return true
+		if not await _click(stepper, Vector2(0.1 if index < stepper.selected else 0.9, 0.5)):
+			return false
+	return stepper.selected == index

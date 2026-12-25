@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel des Projekts:** Vesperine. Die Stadt im Spiel heißt seit 0.13.0 **Aurelia**. **Aktuell:** Version 0.13.1, die Geschichte der Vaelmonts (25.12.2026).
+**Arbeitstitel des Projekts:** Vesperine. Die Stadt im Spiel heißt seit 0.13.0 **Aurelia**. **Aktuell:** Version 0.14.0, Menüs im eigenen Stil (25.12.2026).
 
 ## Befehle
 
@@ -18,6 +18,7 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 | `... dev.ps1 capture` | Kontrollbilder nach `%APPDATA%\Godot\app_userdata\Vesperine\capture` |
 | `... dev.ps1 models` | Blender-Modelle neu erzeugen (`$env:BLENDER` = Pfad zu blender.exe) |
 | `... dev.ps1 faces` | Gesichter neu erzeugen (braucht MPFB und MakeHuman System Assets in Blender) |
+| `... dev.ps1 menu` | Bilder und Schrift der Menüs neu erzeugen (`assets/textures/ui`, `assets/fonts`) |
 | `... dev.ps1 level` | Level neu erzeugen (überschreibt `skyline.scn`, `weather_station.scn`, `ascent.scn`, `city.scn` und `crown.scn`) |
 | `... dev.ps1 pack` | Spieldaten als `build/vesperine.pck` |
 | `... dev.ps1 export` | Eigenständige EXE (braucht die Godot-Export-Templates) |
@@ -304,6 +305,18 @@ Vorgabe von Elias: mehr Tiefe in der Geschichte, gebaut um das bestehende Spiel 
 - Das Pausenmenü zeigt oben die aktuelle Aufgabe (`hud.gd`, `_menu_goal`), dieselbe wie kurz links oben im Bild und in der Tasche.
 - Haus und Raketenflug hatten bisher keine Aufgaben. `WeatherStation._errand()` und `Ascent._errand()` lesen sie aus dem Zustand des Levels, deshalb stimmen sie auch nach dem Laden.
 - Schnelle Prüfung: `run_tests.tscn -- menu`.
+
+## Menüs im eigenen Stil (0.14.0)
+
+Wunsch von Elias mit einem Bild als Richtung für Stimmung und Qualität. Übernommen ist nur die Idee "gerahmtes altes Papier in einem warm beleuchteten Zimmer", alles Sichtbare ist eigen.
+
+- **Entwurf:** Wiegezimmer in Aurelia am Abend. Das Titelschild ist die Mitte eines Waagebalkens mit zwei Schalen, auf dem Tisch wiegt eine Feder schwerer als ein Gewicht, die Tapete zeigt Federn und Waagen.
+- **Bilder:** `tools/build_menu_room.tscn` baut das Zimmer mit denselben Bausteinen wie die Level und speichert `room.webp` (Start, Pause, Einstellungen) und `board.webp` (nur die Tafel, vor dem laufenden Spiel: Tasche, Schmelzwaage, Entscheidungen). Im Spiel kostet das nur je ein Bild.
+- **Papier:** `tools/paint_paper.gd`, auch für alle Briefe (`sheet.webp`).
+- **Schrift:** `assets/fonts/aurelia.ttf`, Strich für Strich in `tools/generate_font.gd` gezeichnet. Nur Großbuchstaben, ß wird SS. Fehlende Zeichen dort ergänzen. Fließtext bleibt in der Serifenschrift des Systems.
+- **Code:** `ui/menu_board.gd` (Tafel), `menu_entry.gd` (Zeile zum Anklicken), `menu_slider.gd`, `menu_stepper.gd` (Wort zwischen zwei Pfeilen).
+- **Neu in der Bedienung:** Einstellungen sind eine eigene Seite, erreichbar aus Start- und Pausenmenü. Jede Zeile erklärt sich oben auf dem Papier. Alle Menüs gehen auch mit Pfeiltasten und Eingabe; Entscheidungen der Geschichte sind nie vorausgewählt.
+- **Prüfen:** `tests/capture_ui.tscn -- menus` nimmt alle Menüs auf (Bilder 22 bis 28).
 
 ## Bekannte Punkte
 

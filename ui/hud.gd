@@ -3,7 +3,6 @@ extends CanvasLayer
 ## In-game overlay: crosshair, prompts, subtitles, document reader and pause menu.
 
 const INK := Color("2a2118")
-const PAPER := Color("d9c9a3")
 const BRASS := Color("d8b26a")
 
 var _dot: Panel
@@ -16,7 +15,8 @@ var _reader_title: Label
 var _reader_date: Label
 var _reader_body: Label
 var _reader_signature: Label
-var _menu: Control
+var _menu: MenuBoard
+var _options: MenuBoard  ## Settings, reached from the start menu and from the pause menu.
 var _load_button: Button
 var _title_box: Control
 var _objective: Label
@@ -41,17 +41,14 @@ var _marker: Control
 var _marker_tween: Tween
 var _hurt: ColorRect
 var _death: Label
-var _start: Control
+var _start: MenuBoard
 var _saved: Label
 var _weapon_name: Label
-var _satchel: Control
+var _satchel: MenuBoard
 var _satchel_list: VBoxContainer
-var _satchel_notes: Label
-var _workshop: Control
+var _workshop: MenuBoard
 var _workshop_list: VBoxContainer
-var _workshop_purse: Label
-var _choice: Control
-var _choice_title: Label
+var _choice: MenuBoard
 var _choice_text: Label
 var _choice_list: VBoxContainer
 var _purse: Label
@@ -69,6 +66,7 @@ func _ready() -> void:
 	_build_combat()
 	_build_reader()
 	_build_menu()
+	_build_options()
 	_build_satchel()
 	_build_workshop()
 	_build_choice()
@@ -86,6 +84,10 @@ func _notification(what: int) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
+		if _options.visible:
+			_leave_options()
+			get_viewport().set_input_as_handled()
+			return
 		if (_start and _start.visible) or _choice.visible:
 			return
 		if _menu.visible:  # On top of everything else: it also opens by itself when the window loses the focus.
@@ -118,6 +120,8 @@ func _is_paused_by_window() -> bool:
 ## Opens or closes a window that stops the game.
 func _show_window(window: Control, open: bool) -> void:
 	window.visible = open
+	_objective.visible = not open
+	_vitals.visible = not open
 	get_tree().paused = open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
@@ -243,6 +247,9 @@ func _set_menu(open: bool) -> void:
 		_load_button.disabled = not SaveGame.exists()
 		_load_button.text = "Noch kein Speicherstand" if _load_button.disabled else "Letzten Speicherstand laden"
 	_menu.visible = open
+	_options.visible = false
+	if open:
+		_menu.take_focus()
 	get_tree().paused = open
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
@@ -458,18 +465,18 @@ func _on_player_hurt(damage: Damage) -> void:
 func _build_reader() -> void:
 	_reader = _dimmed(0.6)
 	var sheet := PanelContainer.new()
-	var style := StyleBoxFlat.new()
-	style.bg_color = PAPER
-	style.set_content_margin_all(56)
-	style.shadow_size = 30
-	style.shadow_color = Color(0, 0, 0, 0.6)
+	var style := StyleBoxTexture.new()
+	style.texture = load("res://assets/textures/ui/sheet.webp")
+	style.set_texture_margin_all(90)
+	style.set_content_margin_all(64)
 	sheet.add_theme_stylebox_override("panel", style)
 	sheet.custom_minimum_size = Vector2(760, 0)
 	(_reader.get_child(0) as CenterContainer).add_child(sheet)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 18)
 	sheet.add_child(box)
-	_reader_title = _label(34, INK, false)
+	_reader_title = MenuBoard.lettering(38, MenuBoard.INK)
+	_reader_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reader_date = _label(20, Color(INK, 0.7), false)
 	_reader_body = _label(24, INK, false)
 	_reader_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -484,64 +491,86 @@ func _build_reader() -> void:
 
 
 func _build_menu() -> void:
-	_menu = _dimmed(0.72)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	box.custom_minimum_size.x = 560
-	(_menu.get_child(0) as CenterContainer).add_child(box)
-	var heading := _label(58, BRASS, true)
-	heading.text = "AURELIA"
-	box.add_child(heading)
+	_menu = MenuBoard.new("AURELIA", "", "[Esc] Weiterspielen", true)
+	add_child(_menu)
+	var box := _menu.column
+	box.add_theme_constant_override("separation", 4)
 	_menu_goal = VBoxContainer.new()
-	_menu_goal.add_theme_constant_override("separation", 2)
+	_menu_goal.add_theme_constant_override("separation", 4)
 	_menu_goal.visible = false
-	var caption := _label(18, BRASS, true)
+	var caption := MenuBoard.lettering(22, MenuBoard.RED, true)
 	caption.text = "AKTUELLE AUFGABE"
 	_menu_goal.add_child(caption)
-	var goal := _label(24, Color("f0e6d2"), true)
+	var goal := MenuBoard.writing(26, MenuBoard.INK, true)
 	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_menu_goal.add_child(goal)
+	_menu_goal.add_child(MenuBoard.ornament())
 	box.add_child(_menu_goal)
-	_slider(box, "Mausempfindlichkeit", "mouse_sensitivity", 0.02, 0.4, 0.01)
-	_slider(box, "Sichtfeld", "fov", 60.0, 100.0, 1.0)
-	_slider(box, "Kopfbewegung", "head_bob", 0.0, 1.0, 0.05)
-	_slider(box, "Kameraerschütterung", "camera_shake", 0.0, 1.0, 0.05)
-	_slider(box, "Gesamtlautstärke", "master_volume", 0.0, 1.0, 0.05)
-	_slider(box, "Musik", "music_volume", 0.0, 1.0, 0.05)
-	_slider(box, "Umgebung", "ambience_volume", 0.0, 1.0, 0.05)
-	_slider(box, "Effekte", "effects_volume", 0.0, 1.0, 0.05)
-	_slider(box, "Stimmen", "voice_volume", 0.0, 1.0, 0.05)
-	_difficulty(box)
-	_choices(box, "Grafik", "quality", Array(Quality.TITLES))
-	_toggle(box, "Y-Achse umkehren", "invert_y")
-	_toggle(box, "Vollbild", "fullscreen")
-	_button(box, "Weiter", func() -> void: _set_menu(false))
-	_load_button = _button(box, "Letzten Speicherstand laden", _load_save)
-	_button(box, "Spiel beenden", func() -> void:
+	_menu.add_button("Weiter", func() -> void: _set_menu(false))
+	_menu.add_button("Einstellungen", _open_options)
+	_load_button = _menu.add_button("Letzten Speicherstand laden", _load_save)
+	_menu.add_button("Spiel beenden", func() -> void:
 		Settings.save()
 		get_tree().quit())
-	var help := _label(18, Color(1, 1, 1, 0.65), true)
-	help.text = "WASD Bewegen   Umschalt Sprinten   Strg/C Ducken   Leertaste Springen\n" \
-			+ "E Benutzen   F Lampe   F3 Leistungsanzeige\n" \
-			+ "Linksklick Schießen   R Nachladen   1 bis 3 oder Mausrad Waffe\n" \
-			+ "Rechtsklick Fähigkeit   Q nächste Fähigkeit   Tab Tasche und Splitter"
-	box.add_child(help)
+	box.add_child(MenuBoard.ornament())
+	var keys := GridContainer.new()
+	keys.columns = 4
+	keys.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	keys.add_theme_constant_override("h_separation", 18)
+	keys.add_theme_constant_override("v_separation", 3)
+	for entry: Array in [["WASD", "Bewegen"], ["Linksklick", "Schießen"], ["Umschalt", "Sprinten"], ["R", "Nachladen"], ["Strg / C", "Ducken"], ["1 – 3 / Mausrad", "Waffe wechseln"],
+			["Leertaste", "Springen"], ["Rechtsklick", "Fähigkeit einsetzen"], ["E", "Benutzen"], ["Q", "Nächste Fähigkeit"], ["F", "Lampe"], ["Tab", "Tasche und Splitter"]]:
+		var key := MenuBoard.lettering(22, MenuBoard.RED)
+		key.text = entry[0]
+		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		key.custom_minimum_size.x = 150
+		var use := MenuBoard.lettering(22, MenuBoard.FADED)
+		use.text = entry[1]
+		use.custom_minimum_size.x = 210
+		keys.add_child(key)
+		keys.add_child(use)
+	box.add_child(keys)
+
+
+func _build_options() -> void:
+	_options = MenuBoard.new("EINSTELLUNGEN", "Zeig auf eine Zeile, um mehr darüber zu lesen.", "[Esc] Zurück      « » Ändern", true)
+	add_child(_options)
+	_options.column.add_theme_constant_override("separation", 1)
+	var percent := func(v: float) -> String: return "%d %%" % roundi(v * 100.0)
+	_slider("Mausempfindlichkeit", "mouse_sensitivity", 0.02, 0.4, 0.01, func(v: float) -> String: return ("%.2f" % v).replace(".", ","), "Wie weit sich der Blick mit der Maus dreht.")
+	_slider("Sichtfeld", "fov", 60.0, 100.0, 1.0, func(v: float) -> String: return "%d Grad" % roundi(v), "Wie viel du auf einmal siehst. Mehr kostet etwas Leistung.")
+	_slider("Kopfbewegung", "head_bob", 0.0, 1.0, 0.05, percent, "Das Wippen beim Gehen. Bei Schwindel auf null.")
+	_slider("Kameraerschütterung", "camera_shake", 0.0, 1.0, 0.05, percent, "Rütteln bei Schüssen, Treffern und Explosionen.")
+	_slider("Gesamtlautstärke", "master_volume", 0.0, 1.0, 0.05, percent, "Alles, was du hörst.")
+	_slider("Musik", "music_volume", 0.0, 1.0, 0.05, percent, "Die Musik der Stadt.")
+	_slider("Umgebung", "ambience_volume", 0.0, 1.0, 0.05, percent, "Wind, Wasser und Maschinen.")
+	_slider("Effekte", "effects_volume", 0.0, 1.0, 0.05, percent, "Waffen, Schritte und alles, was du anfasst.")
+	_slider("Stimmen", "voice_volume", 0.0, 1.0, 0.05, percent, "Die Menschen von Aurelia.")
+	_difficulty(_options)
+	_stepper(_options, "Grafik", "quality", Array(Quality.TITLES), "Niedriger läuft flüssiger, höher zeigt mehr Licht und Schatten.")
+	_toggle("Y-Achse umkehren", "invert_y", "Maus nach vorn heißt: Blick nach unten.")
+	_toggle("Vollbild", "fullscreen", "Füllt den ganzen Bildschirm.")
+	_options.add_button("Zurück", _leave_options, "Deine Einstellungen werden gespeichert.")
+
+
+func _open_options() -> void:
+	move_child(_options, -1)  # The start menu is made later and would lie on top.
+	_options.visible = true
+	_options.take_focus()
+
+
+func _leave_options() -> void:
+	Settings.save()
+	_options.visible = false
+	(_start if _start and _start.visible else _menu).take_focus()
 
 
 func _build_satchel() -> void:
-	_satchel = _dimmed(0.72)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	box.custom_minimum_size.x = 760
-	(_satchel.get_child(0) as CenterContainer).add_child(box)
-	var heading := _label(46, BRASS, true)
-	heading.text = "TASCHE"
-	box.add_child(heading)
+	_satchel = MenuBoard.new("TASCHE", "", "[Tab] Schließen      [Klick] In die Hand nehmen")
+	add_child(_satchel)
 	_satchel_list = VBoxContainer.new()
-	_satchel_list.add_theme_constant_override("separation", 10)
-	box.add_child(_satchel_list)
-	_satchel_notes = _label(20, Color("f0e6d2", 0.85), true)
-	box.add_child(_satchel_notes)
+	_satchel_list.add_theme_constant_override("separation", 0)
+	_satchel.column.add_child(_satchel_list)
 
 
 ## Everything the player owns. Clicking a line puts it in the hand.
@@ -557,46 +586,59 @@ func _toggle_satchel() -> void:
 		child.free()
 	var rig := player.weapons
 	for weapon in rig.owned:
+		var held: bool = weapon == rig.current
 		var bonus: float = rig.power.get(weapon, 1.0)
-		_button(_satchel_list, "%s%s      %d geladen, %d %s%s" % ["> " if weapon == rig.current else "", weapon.title, rig.magazines[weapon],
-				rig.reserve.get(weapon.ammo_type, 0), WeaponRig.AMMO_NAMES[weapon.ammo_type],
-				"      +%d %% Schaden" % roundi((bonus - 1.0) * 100.0) if bonus > 1.0 else ""], func() -> void:
+		var line := _satchel.add_button("%s%s" % ["> " if held else "", weapon.title], func() -> void:
 			_toggle_satchel()
-			rig.equip(weapon))
+			rig.equip(weapon), "", _satchel_list)
+		line.add_columns("%d geladen, %d %s" % [rig.magazines[weapon], rig.reserve.get(weapon.ammo_type, 0), WeaponRig.AMMO_NAMES[weapon.ammo_type]],
+				"+%d %% Schaden" % roundi((bonus - 1.0) * 100.0) if bonus > 1.0 else "")
+		if held:
+			line.set_ink(MenuBoard.RED)
+	if not rig.owned.is_empty() and not player.abilities.owned.is_empty():
+		_satchel_list.add_child(MenuBoard.ornament())
 	for ability in player.abilities.owned:
-		_button(_satchel_list, "%s%s      %d Residuum\n%s" % ["> " if ability == player.abilities.current else "", ability.title, ability.cost, ability.description],
-				func() -> void:
+		var held: bool = ability == player.abilities.current
+		var line := _satchel.add_button("%s%s" % ["> " if held else "", ability.title], func() -> void:
 			_toggle_satchel()
-			player.abilities.select(ability))
+			player.abilities.select(ability), "", _satchel_list)
+		line.add_below(ability.description, "%d Residuum" % ability.cost)
+		if held:
+			line.set_ink(MenuBoard.RED)
+	if rig.owned.is_empty() and player.abilities.owned.is_empty():
+		var empty := MenuBoard.writing(26, MenuBoard.INK, true)
+		empty.text = "Noch trägst du nur dein eigenes Gewicht, Elian."
+		_satchel_list.add_child(empty)
 	if not _goal.is_empty():
-		var goal := _label(24, BRASS, true)
+		_satchel_list.add_child(MenuBoard.ornament())
+		var goal := MenuBoard.writing(20, MenuBoard.RED, true)
+		goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		goal.text = _goal
 		_satchel_list.add_child(goal)
-	_satchel_notes.text = "Leben %d von %d      Residuum %d von %d      Splitter %d" % [player.health.current, player.health.maximum,
-			player.abilities.energy, player.abilities.maximum, player.progress.fragments]
-	if rig.owned.is_empty() and player.abilities.owned.is_empty():
-		_satchel_notes.text += "\nNoch trägst du nur dein eigenes Gewicht, Elian."
+	_satchel.set_hint("Leben %d von %d      Residuum %d von %d      Splitter %d" % [player.health.current, player.health.maximum,
+			player.abilities.energy, player.abilities.maximum, player.progress.fragments])
 
 
 func show_start_menu() -> void:
-	_start = _dimmed(0.35)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	box.custom_minimum_size.x = 420
-	(_start.get_child(0) as CenterContainer).add_child(box)
-	var heading := _label(92, BRASS, true)
-	heading.text = "AURELIA"
-	box.add_child(heading)
+	_start = MenuBoard.new("AURELIA", "Eine Stadt, die alles trägt, was du vergessen willst.", "", true)
+	add_child(_start)
+	_start.column.add_theme_constant_override("separation", 12)
 	if SaveGame.exists():
-		_button(box, "Fortsetzen", _load_save)
-	_button(box, "Neues Spiel", func() -> void:
+		_start.add_button("Fortsetzen", _load_save, "Weiter, wo du zuletzt gespeichert hast.")
+	_start.add_button("Neues Spiel", func() -> void:
 		_start.visible = false
 		_set_menu(false)
 		_fade.color.a = 1.0
-		create_tween().tween_property(_fade, "color:a", 0.0, 3.0))
-	_difficulty(box)
-	_button(box, "Beenden", func() -> void: get_tree().quit())
+		create_tween().tween_property(_fade, "color:a", 0.0, 3.0), "Von vorn, im Schnee vor der Wetterstation.")
+	_start.add_button("Einstellungen", _open_options, "Maus, Bild und Ton.")
+	_start.add_button("Beenden", func() -> void: get_tree().quit(), "Zurück ins eigene Leben.")
+	for entry: MenuEntry in _start.column.get_children():
+		entry.add_theme_font_size_override("font_size", 44)
+		entry.custom_minimum_size.y = 66
+	_start.column.add_child(MenuBoard.ornament())
+	_difficulty(_start)
 	_start.visible = true
+	_start.take_focus()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -648,90 +690,54 @@ func _place(control: Control, anchor: Vector2, rect: Rect2) -> void:
 	control.offset_bottom = rect.end.y
 
 
-func _row(box: VBoxContainer, text: String) -> HBoxContainer:
-	var row := HBoxContainer.new()
-	var label := _label(22, Color("f0e6d2"), false)
-	label.text = text
-	label.custom_minimum_size.x = 270
-	row.add_child(label)
-	box.add_child(row)
-	return row
-
-
-func _slider(box: VBoxContainer, text: String, key: String, low: float, high: float,
-		step: float) -> void:
-	var row := _row(box, text)
-	var slider := HSlider.new()
-	slider.min_value = low
-	slider.max_value = high
-	slider.step = step
-	slider.value = Settings.get(key)
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+func _slider(text: String, key: String, low: float, high: float, step: float, as_text: Callable, hint: String) -> void:
+	var slider := MenuSlider.new(low, high, step, Settings.get(key), as_text)
+	var row := _options.add_row(text, slider, hint)
+	var figure := MenuBoard.lettering(24, MenuBoard.INK)
+	figure.text = slider.text()
+	figure.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	figure.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	figure.custom_minimum_size.x = 118
+	var inset := StyleBoxEmpty.new()
+	inset.content_margin_right = 22
+	figure.add_theme_stylebox_override("normal", inset)
+	row.add_child(figure)
 	slider.value_changed.connect(func(value: float) -> void:
+		figure.text = slider.text()
 		Settings.set(key, value)
 		Settings.apply())
-	row.add_child(slider)
 
 
-func _toggle(box: VBoxContainer, text: String, key: String) -> void:
-	var row := _row(box, text)
-	var check := CheckButton.new()
-	check.button_pressed = Settings.get(key)
-	check.toggled.connect(func(on: bool) -> void:
-		Settings.set(key, on)
-		Settings.apply())
-	row.add_child(check)
-
-
-func _button(box: VBoxContainer, text: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.add_theme_font_override("font", _serif)
-	button.add_theme_font_size_override("font_size", 26)
-	button.pressed.connect(action)
-	box.add_child(button)
-	return button
+func _toggle(text: String, key: String, hint: String) -> void:
+	_stepper(_options, text, key, ["Aus", "An"], hint)
 
 
 # --- difficulty, melting scale, decisions, boss ---------------------------------------------------
 
-func _difficulty(box: VBoxContainer) -> void:
-	_choices(box, "Schwierigkeit", "difficulty", Settings.LEVELS.map(func(l: DifficultyData) -> String: return l.title))
+func _difficulty(board: MenuBoard) -> void:
+	_stepper(board, "Schwierigkeit", "difficulty", Settings.LEVELS.map(func(l: DifficultyData) -> String: return l.title), "Wie hart die Stadt zurückschlägt. Du kannst es jederzeit ändern.")
 
 
-func _choices(box: VBoxContainer, text: String, key: String, titles: Array) -> void:
-	var row := _row(box, text)
-	var options := OptionButton.new()
-	options.add_theme_font_override("font", _serif)
-	options.add_theme_font_size_override("font_size", 22)
-	options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for title: String in titles:
-		options.add_item(title)
-	options.selected = Settings.get(key)
-	options.item_selected.connect(func(index: int) -> void:
-		Settings.set(key, index)
+func _stepper(board: MenuBoard, text: String, key: String, words: Array, hint: String) -> void:
+	var stepper := MenuStepper.new(PackedStringArray(words), int(Settings.get(key)))
+	var row := board.add_row(text, stepper, hint)
+	stepper.custom_minimum_size.x = 452  # As wide as a slider with its figure.
+	row.add_theme_constant_override("separation", 0)
+	var flag := typeof(Settings.get(key)) == TYPE_BOOL
+	stepper.picked.connect(func(index: int) -> void:
+		Settings.set(key, index == 1 if flag else index)
 		Settings.apply()
 		Settings.save())
-	options.draw.connect(func() -> void: options.selected = Settings.get(key))  # Both menus show the same value.
-	row.add_child(options)
+	board.visibility_changed.connect(func() -> void: stepper.selected = int(Settings.get(key)))  # Two menus show the difficulty.
 
 
 func _build_workshop() -> void:
-	_workshop = _dimmed(0.78)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
-	box.custom_minimum_size.x = 940
-	(_workshop.get_child(0) as CenterContainer).add_child(box)
-	var heading := _label(46, BRASS, true)
-	heading.text = "SCHMELZWAAGE"
-	box.add_child(heading)
-	_workshop_purse = _label(22, Color("f0e6d2"), true)
-	box.add_child(_workshop_purse)
+	_workshop = MenuBoard.new("SCHMELZWAAGE", "", "[Esc] Fertig      [Klick] Einschmelzen")
+	add_child(_workshop)
 	_workshop_list = VBoxContainer.new()
-	_workshop_list.add_theme_constant_override("separation", 5)
-	box.add_child(_workshop_list)
-	_button(box, "Fertig", _leave_workshop)
+	_workshop_list.add_theme_constant_override("separation", 1)
+	_workshop.column.add_child(_workshop_list)
+	_workshop.add_button("Fertig", _leave_workshop)
 
 
 func _leave_workshop() -> void:
@@ -750,52 +756,44 @@ func _fill_workshop() -> void:
 		child.queue_free()
 	var player := get_tree().get_first_node_in_group("player") as Player
 	var progress := player.progress
-	_workshop_purse.text = "Splitter: %d. Was du einschmilzt, wird ein Teil von dir." % progress.fragments
+	_workshop.set_hint("Splitter: %d. Was du einschmilzt, wird ein Teil von dir." % progress.fragments)
 	for upgrade in progress.catalog:
 		if not progress.is_known(upgrade):
 			continue
 		var tier := progress.tier(upgrade)
 		var full := tier >= upgrade.costs.size()
-		var button := Button.new()
-		button.text = "%s   %s%s      %s      %s" % [upgrade.title, "●".repeat(tier), "○".repeat(upgrade.costs.size() - tier), upgrade.description,
-				"fertig" if full else "%d Splitter" % upgrade.costs[tier]]
-		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		button.disabled = not progress.can_buy(upgrade)
-		button.add_theme_font_override("font", _serif)
-		button.add_theme_font_size_override("font_size", 21)
-		button.pressed.connect(func() -> void:
+		var button := _workshop.add_button("%s  %s%s" % [upgrade.title, "●".repeat(tier), "○".repeat(upgrade.costs.size() - tier)], func() -> void:
 			if progress.buy(upgrade):
 				Sfx.play_ui("vessel_open", -4.0)
-				_fill_workshop())
-		_workshop_list.add_child(button)
+				_fill_workshop(), "", _workshop_list)
+		button.disabled = not progress.can_buy(upgrade)
+		button.add_columns(upgrade.description, "fertig" if full else "%d Splitter" % upgrade.costs[tier])
 
 
 func _build_choice() -> void:
-	_choice = _dimmed(0.78)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 20)
-	box.custom_minimum_size.x = 820
-	(_choice.get_child(0) as CenterContainer).add_child(box)
-	_choice_title = _label(42, BRASS, true)
-	_choice_text = _label(25, Color("f0e6d2"), true)
+	_choice = MenuBoard.new("")
+	add_child(_choice)
+	_choice.column.add_theme_constant_override("separation", 26)
+	_choice_text = MenuBoard.writing(27, MenuBoard.INK, true)
 	_choice_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_choice_text.custom_minimum_size.x = 820
+	_choice_text.custom_minimum_size.x = 760
+	_choice_text.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_choice_list = VBoxContainer.new()
-	_choice_list.add_theme_constant_override("separation", 12)
-	for node: Control in [_choice_title, _choice_text, _choice_list]:
-		box.add_child(node)
+	_choice_list.add_theme_constant_override("separation", 14)
+	for node: Control in [_choice_text, MenuBoard.ornament(), _choice_list]:
+		_choice.column.add_child(node)
 
 
 func _ask(title: String, text: String, options: PackedStringArray, answer: Callable) -> void:
-	_choice_title.text = title
+	_choice.set_title(title)
 	_choice_text.text = text
 	for child in _choice_list.get_children():
 		_choice_list.remove_child(child)
 		child.queue_free()
 	for i in options.size():
-		_button(_choice_list, options[i], func() -> void:
+		_choice.add_button(options[i], func() -> void:
 			_show_window(_choice, false)
-			answer.call(i))
+			answer.call(i), "", _choice_list)
 	_show_window(_choice, true)
 
 
