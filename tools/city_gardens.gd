@@ -319,7 +319,8 @@ func _pond() -> void:
 	kit.chunk = "pond"
 	var p := G + Vector3(23, 0, 11)
 	kit.lathe("marble", MeshKit.at(p), [Vector2(6.6, 0), Vector2(6.6, 0.45), Vector2(6.1, 0.5), Vector2(6.0, 0.2)], 48)
-	kit.lathe("pond", MeshKit.at(p + Vector3.UP * 0.34), [Vector2(6.1, 0), Vector2(0, 0)], 48)
+	var f := _fountain_node("Pond", p, level, 6.2, 6.0)
+	f.surfaces.append(_water(f, "water_pond", Vector3.UP * 0.34, 6.06, {swell = 0.0025, chop = 0.07, column = 1.0, absorb = Vector3(3.4, 1.5, 2.4), body = Color(0.03, 0.1, 0.07), murk = 2.6, caustic = 0.5}))
 	kit.lathe("patina_dark", MeshKit.at(p + Vector3.UP * 0.03), [Vector2(6.1, 0), Vector2(0, 0)], 48)
 	for i in 14:
 		kit.solid("stone", Transform3D(Basis(Vector3.UP, TAU * i / 14.0), p + _polar(i * 360.0 / 14.0, 6.2, 1.1)), Vector3(2.9, 2.2, 0.7))

@@ -141,13 +141,14 @@ func _cabin() -> void:
 			var y := lerpf(0.0, 5.5, i / 12.0)
 			rib.append(_polar(deg, _hull(y) - 0.22, y))
 		kit.tube("iron", rib, 0.055, 8)
-		kit.sphere("gold", _polar(deg, _hull(0.85) - 0.24, 0.85), 0.055, 10)
+		if deg != HATCH_TO and deg != HATCH_FROM + 360.0:  # The door posts carry no rail.
+			kit.sphere("gold", _polar(deg, _hull(0.85) - 0.24, 0.85), 0.055, 10)
 	for deg: float in [300.0, 324.0, 348.0, 372.0, 396.0, 422.0]:
 		for row in 2:
 			var y := 1.25 + row * 0.72
 			var lean := Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), _polar(deg, _hull(y) - 0.23, y)) * MeshKit.at(Vector3.ZERO, Vector3(-7.0 - row * 3.0, 0, 0))
 			_model("wall_pad", (lean * MeshKit.at(Vector3.ZERO, Vector3(0, 0, 0))).scaled_local(Vector3(1.0 - row * 0.09, 1, 1)))
-	kit.torus("gold", MeshKit.at(Vector3(0, TOP_RAIL, 0)), _hull(TOP_RAIL) - 0.24, 0.035, 64, 8)
+	_wall_rail(HATCH_TO, HATCH_FROM + 360.0)
 	for y: float in [4.35, 4.9]:
 		kit.torus("iron", MeshKit.at(Vector3(0, y, 0)), _hull(y) - 0.24, 0.05, 48, 8)
 	# Pipes and pressure bottles behind the seat.
@@ -217,6 +218,29 @@ func _cabin() -> void:
 
 
 const TOP_RAIL := 0.85
+
+
+## Handrail along the wall from one side of the hatch round to the other. Each end turns into the wall and sits in a
+## rosette on the door post, so the opening stays free.
+func _wall_rail(from_deg: float, to_deg: float) -> void:
+	var r := _hull(TOP_RAIL) - 0.24
+	const CLEAR := 4.6  ## Degrees between the door post and the bend.
+	var points := PackedVector3Array()
+	var steps := int((to_deg - from_deg) / 5.0)
+	for i in steps + 1:
+		points.append(_polar(lerpf(from_deg + CLEAR, to_deg - CLEAR, float(i) / steps), r, TOP_RAIL))
+	kit.tube("gold", points, 0.035, 12)
+	for end: Vector2 in [Vector2(from_deg, 1.0), Vector2(to_deg, -1.0)]:
+		var bend := PackedVector3Array()
+		for i in 6:
+			var a := PI * 0.5 * i / 5.0
+			bend.append(_polar(end.x + end.y * (CLEAR - 1.4 * sin(a)), r + 0.075 * (1.0 - cos(a)), TOP_RAIL))
+		bend.append(_polar(end.x + end.y * (CLEAR - 1.4), r + 0.19, TOP_RAIL))
+		kit.tube("gold", bend, 0.035, 12)
+		var foot := _polar(end.x + end.y * (CLEAR - 1.4), r + 0.03, TOP_RAIL)
+		var out := Vector3(foot.x, 0, foot.z).normalized()
+		var turn := Transform3D(Basis(Quaternion(Vector3.UP, -out)), foot + out * 0.02)
+		kit.lathe("gold", turn, [Vector2(0.075, -0.03), Vector2(0.075, 0.0), Vector2(0.062, 0.014), Vector2(0.045, 0.02)], 20)
 
 
 # --- controls -----------------------------------------------------------------------------------
@@ -335,12 +359,12 @@ func _controls() -> void:
 		var y := lerpf(0.02, 2.03, i / 7.0)
 		outside.append(Vector2(_hull(y) - 0.01, y))
 		inside.append(Vector2(_hull(y) - 0.17, y))
-	d.lathe("hull", MeshKit.at(-hinge), outside, 8, false, HATCH_FROM + 0.4, HATCH_TO - 0.4)
-	d.lathe("iron", MeshKit.at(-hinge), inside, 8, true, HATCH_FROM + 0.4, HATCH_TO - 0.4)
+	d.lathe("hull", MeshKit.at(-hinge), outside, 8, false, HATCH_FROM + 1.2, HATCH_TO - 0.4)
+	d.lathe("iron", MeshKit.at(-hinge), inside, 8, true, HATCH_FROM + 1.2, HATCH_TO - 0.4)
 	for y: float in [0.02, 2.03]:
 		for i in 8:
-			var a := lerpf(HATCH_FROM + 0.4, HATCH_TO - 0.4, i / 8.0)
-			var b2 := lerpf(HATCH_FROM + 0.4, HATCH_TO - 0.4, (i + 1) / 8.0)
+			var a := lerpf(HATCH_FROM + 1.2, HATCH_TO - 0.4, i / 8.0)
+			var b2 := lerpf(HATCH_FROM + 1.2, HATCH_TO - 0.4, (i + 1) / 8.0)
 			d.quad("iron", _polar(a, _hull(y) - 0.01, y) - hinge, _polar(b2, _hull(y) - 0.01, y) - hinge, _polar(b2, _hull(y) - 0.17, y) - hinge, _polar(a, _hull(y) - 0.17, y) - hinge, Vector3.UP * signf(y - 1.0))
 	var face := Transform3D(Basis(Vector3.BACK, deg_to_rad(90.0 + 9.0)), _polar(90.0, _hull(1.15) - 0.2, 1.15) - hinge)
 	d.torus("gold", face, 0.2, 0.022, 32, 8)
@@ -720,11 +744,6 @@ func _dress_plaza() -> void:
 	for i in 16:
 		kit.solid("stone", Transform3D(Basis(Vector3.UP, TAU * i / 16.0), PLAZA + _polar(i * 22.5, 5.1, 0.4)), Vector3(2.3, 0.8, 1.2))
 	for i in 8:
-		var arc := PackedVector3Array()
-		for j in 8:
-			var u := j / 7.0
-			arc.append(PLAZA + _polar(i * 45.0 + 22.5, 1.5 + 2.1 * u, 1.1 + 2.2 * u - 2.9 * u * u))
-		kit.tube("ice", arc, 0.035, 5)
 		c.urn(PLAZA + _polar(i * 45.0, 4.45, 0.55), 0.6)
 	kit.chunk = "fine_basin"
 	for i in 32:
@@ -840,9 +859,16 @@ func _furniture(c: CityKit) -> void:
 	var k := c.k
 	k.chunk = "furniture"
 	# Founders' monument: the figure has no face any more.
-	k.lathe("marble", MeshKit.at(PLAZA), [Vector2(4.6, 0), Vector2(4.6, 0.55), Vector2(4.35, 0.6), Vector2(4.2, 0.3), Vector2(0, 0.3)], 48)
-	k.lathe("water", MeshKit.at(PLAZA + Vector3.UP * 0.42), [Vector2(4.25, 0), Vector2(0, 0)], 48)
-	k.lathe("marble", MeshKit.at(PLAZA), [Vector2(1.7, 0.3), Vector2(1.7, 0.9), Vector2(1.4, 1.1), Vector2(1.2, 2.5), Vector2(1.5, 2.7), Vector2(1.5, 2.9), Vector2(0, 2.9)], 32)
+	k.lathe("marble", MeshKit.at(PLAZA), [Vector2(4.6, 0), Vector2(4.6, 0.55), Vector2(4.35, 0.6), Vector2(4.28, 0.02)], 64)
+	k.lathe("basin", MeshKit.at(PLAZA + Vector3.UP * 0.04), [Vector2(4.3, 0), Vector2(0, 0)], 64)
+	const SURFACE := 0.5
+	var f := _fountain_node("Fountain", PLAZA, k.root, 4.4, 6.9)
+	var reach := _jets(f, "plaza", 8, 22.5, Vector2(1.46, 1.1), Vector2(2.78, 2.86), SURFACE, 1.0)
+	f.surfaces.append(_water(f, "water_plaza", Vector3.UP * SURFACE, 4.3, {jets = 8.0, jet_reach = reach, column = 1.7}))
+	for i in 8:  # Bronze nozzles.
+		var out := Basis(Vector3.UP, deg_to_rad(i * 45.0 + 22.5))
+		k.tube("gold", [PLAZA + out * Vector3(0, 0.99, 1.36), PLAZA + out * Vector3(0, 1.1, 1.46)], 0.035, 10)
+	k.lathe("marble", MeshKit.at(PLAZA), [Vector2(1.7, 0.02), Vector2(1.7, 0.9), Vector2(1.4, 1.1), Vector2(1.2, 2.5), Vector2(1.5, 2.7), Vector2(1.5, 2.9), Vector2(0, 2.9)], 32)
 	for i in 12:
 		k.solid("stone", Transform3D(Basis(Vector3.UP, TAU * i / 12.0), PLAZA + _polar(i * 30.0, 4.3, 0.6)), Vector3(2.5, 1.2, 0.6))
 	var statue := _add(Statue.new(), "Founder", MeshKit.at(PLAZA + Vector3.UP * 2.9, Vector3(0, 90, 0)), k.root) as Statue

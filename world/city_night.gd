@@ -90,6 +90,7 @@ func _darken() -> void:
 	var sky := _city.environment.environment.sky.sky_material as ShaderMaterial
 	sky.set_shader_parameter("dawn", 0.0)
 	City.light_windows(1.0)
+	get_tree().call_group("fountains", "refresh")
 	for light in _city.archive_lights:
 		light.light_color = Color(1.0, 0.25, 0.12)
 

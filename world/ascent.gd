@@ -7,7 +7,7 @@ enum Phase { GROUND, COUNTDOWN, CLIMB, HEAVY, BREAKTHROUGH, GLIDE, DOCKED, CITY 
 
 const CLOUD_BASE := 330.0  ## Altitude where the rocket enters the storm.
 const GLIDE_SECONDS := 46.0
-const HATCH_OPEN := -112.0
+const HATCH_OPEN := -106.0  ## Further round, the lower corner of the curved door would come through the wall.
 const CITY := "res://world/city.scn"
 
 @export var spawn: Marker3D

@@ -1,0 +1,17 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/canvas.gdshader" id="1_os84k"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/textures/wares_albedo.png" id="2_cq0e0"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_b2371"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/textures/wares_normal.png" id="4_tro21"]
+[ext_resource type="CompressedTexture2DArray" path="res://assets/textures/wares_orm.png" id="5_quu8t"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_os84k")
+shader_parameter/albedo_maps = ExtResource("2_cq0e0")
+shader_parameter/normal_maps = ExtResource("4_tro21")
+shader_parameter/orm_maps = ExtResource("5_quu8t")
+shader_parameter/noise = ExtResource("3_b2371")
+shader_parameter/tint = Color(0.38, 0.25, 0.58, 1)
+shader_parameter/through = null

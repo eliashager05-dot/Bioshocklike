@@ -25,6 +25,10 @@ func _ready() -> void:
 	if "night" in wish and level is City:
 		(level as City).stage = City.Stage.REVEALED
 		(level as City).night.fall()
+	if level is Ascent and "silo" not in wish:  # Docked, hatch open, sun up.
+		level.call("_settle")
+		(level as Ascent).city.visible = true
+		(level as Ascent).clouds.visible = true
 	for hunter: Node in get_tree().get_nodes_in_group("enemies"):
 		hunter.process_mode = Node.PROCESS_MODE_DISABLED
 	(main.find_children("*", "Hud", true, false)[0] as CanvasLayer).visible = false

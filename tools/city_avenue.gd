@@ -205,10 +205,8 @@ func _bunting(a: Vector3, b: Vector3) -> void:
 		var p := points[i]
 		var q := points[i + 1]
 		var tip := (p + q) * 0.5 + Vector3(0.08 * sin(i * 1.7), -0.62, 0)
-		var mat: String = ["cloth_wine", "sailcloth", "sail_red", "cream"][i % 4]
-		for s: float in [-1.0, 1.0]:
-			var n := Vector3(s, 0, 0)
-			kit.triangle(mat, p, q, tip, n, n, n)
+		var mat: String = ["canvas_cloth_wine", "canvas_cream", "canvas_red", "canvas_ochre"][i % 4]
+		kit.quad(mat, p, q, tip, tip, Vector3.RIGHT, [Vector2(0, 0), Vector2(p.distance_to(q), 0), Vector2(0.2, 0.62), Vector2(0.2, 0.62)], Vector2.ZERO)
 
 
 func _bench(xf: Transform3D) -> void:
@@ -460,6 +458,7 @@ func _mask_shop() -> void:
 		var there := Rect2(o.position + Vector2(MX, 0), o.size)
 		if o.position.y > 0.0:
 			kit.window(X, -9.25, there, 3, 2)
+			kit.quad("shop_glass", Vector3(there.position.x, there.position.y, -9.2), Vector3(there.end.x, there.position.y, -9.2), Vector3(there.end.x, there.end.y, -9.2), Vector3(there.position.x, there.end.y, -9.2), Vector3.BACK)
 		else:
 			kit.casing("walnut", X, -9.25, there, 0.66, 0.18)
 	kit.box("walnut", MeshKit.at(Vector3(MX, 3.75, -8.85)), Vector3(11.8, 0.8, 0.3), 0.03)
@@ -536,10 +535,11 @@ func _cafe_table(p: Vector3, umbrella: bool) -> void:
 		for i in 8:
 			var a := _polar(i * 45.0, 1.5, 2.25)
 			var b := _polar(i * 45.0 + 45.0, 1.5, 2.25)
-			var mat := "sail_red" if i % 2 else "sailcloth"
+			var mat := "canvas_red" if i % 2 else "canvas_cream"
 			var n := _polar(i * 45.0 + 22.5, 0.4, 1.0)
-			kit.triangle(mat, p + a, p + b, p + Vector3.UP * 2.75, n, n, n)
-			kit.triangle(mat, p + a, p + b, p + Vector3.UP * 2.75, -n, -n, -n)
+			var top := p + Vector3.UP * 2.75
+			kit.quad(mat, p + a, p + b, top, top, n, [Vector2(0, 1.5), Vector2(1.15, 1.5), Vector2(0.57, 0), Vector2(0.57, 0)], Vector2.ZERO)
+			kit.quad(mat, p + a, p + b, p + b + Vector3.DOWN * 0.17, p + a + Vector3.DOWN * 0.17, n * Vector3(1, 0, 1), [Vector2(0, 1.5), Vector2(1.15, 1.5), Vector2(1.15, 1.67), Vector2(0, 1.67)], Vector2.ZERO)
 
 
 func _cafe() -> void:
@@ -719,7 +719,7 @@ func _bridge_square() -> void:
 	for i in 20:
 		k.cylinder("gold", MeshKit.at(Vector3(0.15 + i * 0.29, 0.8, 0)), 0.016, 1.0, 6)
 		k.sphere("gold", Vector3(0.15 + i * 0.29, 1.35, 0), 0.035, 8)
-	k.box("sail_red", MeshKit.at(Vector3(2.9, 0.78, 0.03)), Vector3(1.9, 0.5, 0.02))
+	k.box("paint_red", MeshKit.at(Vector3(2.9, 0.78, 0.03)), Vector3(1.9, 0.5, 0.02))
 	_sign("NUR MIT GESICHT", MeshKit.at(Vector3(2.9, 0.78, 0.05)), 0.16, Color(1.0, 0.85, 0.55), barrier)
 	k.flush()
 	city.barrier = barrier
@@ -748,7 +748,7 @@ func _belvedere() -> void:
 			w.sphere("gold", Vector3(0, top + 0.08, z - s * 3.75), 0.07, 8)
 		for y: float in [0.3, 2.4]:
 			w.box("gold", MeshKit.at(Vector3(0, y, -s * 1.87)), Vector3(0.09, 0.11, 3.7), 0.02)
-		w.box("sail_red", MeshKit.at(Vector3(-0.15, 1.6, -s * 3.1)), Vector3(0.03, 0.9, 1.28))
+		w.box("paint_red", MeshKit.at(Vector3(-0.15, 1.6, -s * 3.1)), Vector3(0.03, 0.9, 1.28))
 		_sign(["ZUR\nZutritt nur", "KRONE\nfür Leichte"][0 if s < 0.0 else 1], MeshKit.at(Vector3(-0.18, 1.6, -s * 3.1), Vector3(0, -90, 0)), 0.2, Color(1.0, 0.85, 0.55), wing)
 		w.flush()
 		crown_wings.append(wing)

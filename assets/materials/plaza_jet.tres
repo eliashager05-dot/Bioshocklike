@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/water_jet.gdshader" id="1_annqw"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="2_jk3uf"]
+
+[resource]
+render_priority = 1
+shader = ExtResource("1_annqw")
+shader_parameter/noise = ExtResource("2_jk3uf")
+shader_parameter/thickness = 1.0

@@ -949,6 +949,7 @@ func _flight(weapons: int) -> void:
 	_check(ascent.phase == Ascent.Phase.CITY, "opens the hatch")
 	await _ticks(230)
 	_check(await _walk_to(Vector3(12.0, 0, 0), 15.0), "walks down the gangway into the city")
+	await _doorway(ascent)
 	var words := [""]
 	Events.subtitle_requested.connect(func(who: String, text: String, _s: float) -> void: words[0] = who + text)
 	await _use(Vector3(13.4, 1.3, -1.9))
@@ -960,6 +961,27 @@ func _flight(weapons: int) -> void:
 	var before := player.global_position
 	await _restart(true)
 	await _square(weapons, before)
+
+
+## The hatch must let people through, not only along its middle, and nothing may be drawn across it.
+func _doorway(ascent: Ascent) -> void:
+	for z: float in [-0.15, 0.0, 0.15, -0.2, 0.2]:
+		await _place(Vector3(1.3, 0.05, z))
+		var out := await _walk_to(Vector3(4.4, 0, z), 6.0)
+		_check(out and await _walk_to(Vector3(1.3, 0, z), 6.0), "passes the hatch both ways at z %.2f" % z)
+	var free := AABB(Vector3(2.0, 0.1, -0.44), Vector3(0.9, 1.75, 0.88))  # Between the posts and below the lintel.
+	var crossing := PackedStringArray()
+	for part: MeshInstance3D in ascent.find_children("*", "MeshInstance3D", true, false):
+		if part.get_parent() != ascent or not (part.global_transform * part.get_aabb()).intersects(free):
+			continue
+		var faces := part.mesh.get_faces()
+		for i in range(0, faces.size(), 3):
+			var middle := part.global_transform * ((faces[i] + faces[i + 1] + faces[i + 2]) / 3.0)
+			if free.has_point(middle):
+				crossing.append(part.name)
+				break
+	_check(crossing.is_empty(), "nothing crosses the open hatch: %s" % ", ".join(crossing))
+	await _place(Vector3(12.0, 0.05, 0))
 
 
 func _square(weapons: int, before: Vector3) -> void:

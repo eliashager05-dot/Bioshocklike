@@ -247,6 +247,30 @@ Behoben:
 
 - Einsteigen in die Seilbahn geht jetzt auch direkt an der Kabine, nicht nur an der Kupfersäule daneben (`CableCar._doorway`). Elias hatte die Säule nicht als Einstieg erkannt.
 
+## Läden, Wasser, Türöffnung (0.12.0)
+
+Drei Aufgaben von Elias nach dem Spieltest, dazu die schwebende Bahnstrecke.
+
+- **Geländer in der Kabine:** Es war als voller Ring gebaut und lief deshalb quer durch die Luke. Es endet jetzt links und rechts der Tür in einer Wandhalterung
+  (`build_ascent.gd`, `_wall_rail`). Das Türblatt ragt offen nicht mehr durch die Wand. `run_tests` geht fünfmal hin und zurück und sucht nach Teilen in der Öffnung.
+- **Schwelle:** `Stairs.step_up` überging Kanten bis 2 cm. Genau so hoch ist die Schwelle der Luke, dort konnte man hängen bleiben. Behoben für Spieler und Gegner überall.
+- **Bahnstrecke:** Sie endete in der Luft. Jetzt hat sie zwei Stationen auf Inseln, schwebende Pfeiler und Tragseile (`city_heights.gd`).
+- **Läden:** 33 modellierte Waren stehen auf echten Brettern, mit Etiketten, Schatten unter jedem Stück und zufälliger Größe, Farbe und Drehung (`city_shops.gd`, `build_wares.gd`).
+  Warme Lampe je Fenster, Scheiben mit gespiegelter Straße und Himmel, Markisen aus gewebtem Stoff. Ab 42 m zeigt die gemalte Rückwand (`shop_back.gdshader`) die Waren.
+- **Wasser:** bewegte Oberfläche, Ringe und Schaum an den Strahlen, Brechung, Tiefenfarbe, weiche Ränder, Lichtnetze am Boden, fallende Strahlen mit Tropfen (`water*.gdshader`, `world/fountain.gd`).
+  Spiegelungen kommen aus dem Bild, sonst aus einer Reflexionssonde. Echtes Raytracing für Materialien bietet Godot 4.7.2 nicht, nur Bausteine auf unterster Ebene.
+- **Leistung** (1920x1080, RTX 2080, Gang durch die Allee, Median): Hoch 12,0 ms, vorher 11,2 ms. Niedrig 9,1 ms, vorher 8,8 ms.
+  Beim allerersten Durchgang nach der Installation übersetzt die Grafikkarte die neuen Shader, das kann kurz ruckeln.
+
+Herkunft der neuen Texturen, alle selbst erzeugt, nichts heruntergeladen:
+
+| Datei in `assets/textures` | Inhalt | Erzeugt von |
+|---|---|---|
+| `wares_albedo/normal/orm.png` | Holz, Lack, Messing, Porzellan, Blech, Papier, Stoff, Stroh | `tools/generate_ware_textures.gd` |
+| `linen_albedo/normal/orm.png` | Leinen für Segel und Kissen | `tools/generate_ware_textures.gd` |
+| `water_normal.png` | kleine Wellen | `tools/generate_ware_textures.gd` |
+| `ware_labels.png` | Etiketten, Zifferblätter, Porträts | `tools/generate_labels.gd` (braucht ein Fenster) |
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.

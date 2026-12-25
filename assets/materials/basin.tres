@@ -1,0 +1,30 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_p4mpm"]
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_albedo.png" id="2_0bp2h"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_cej0m"]
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_normal.png" id="4_4f781"]
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_orm.png" id="5_g5uow"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_p4mpm")
+shader_parameter/albedo_map = ExtResource("2_0bp2h")
+shader_parameter/normal_map = ExtResource("4_4f781")
+shader_parameter/orm_map = ExtResource("5_g5uow")
+shader_parameter/noise = ExtResource("3_cej0m")
+shader_parameter/tint = Color(0.62, 0.86, 0.84, 1)
+shader_parameter/metres = 2.64
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/fine = null
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.008
+shader_parameter/worn = Color(0.8, 0.76, 0.68, 1)
+shader_parameter/wear = 0.0
+shader_parameter/dirt = null
+shader_parameter/grime = 0.15
+shader_parameter/drift = null
+shader_parameter/local_space = false
+metadata/base = "tiles"

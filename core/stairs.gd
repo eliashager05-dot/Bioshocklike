@@ -20,5 +20,5 @@ static func step_up(body: CharacterBody3D, motion: Vector3, height: float) -> vo
 	if hit.get_angle() > body.floor_max_angle or hit.get_collider() is RigidBody3D:
 		return
 	var rise := height - hit.get_travel().length()
-	if rise > 0.02:
+	if rise > 0.004:  # Even a lip of two centimetres stops a round body.
 		body.global_position.y += rise + 0.002

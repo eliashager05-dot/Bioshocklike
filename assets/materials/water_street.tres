@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="1_0gudn"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="2_2qqt6"]
+[ext_resource type="Texture2D" path="res://assets/textures/water_normal.png" id="3_sdvcv"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0gudn")
+shader_parameter/ripple_map = ExtResource("3_sdvcv")
+shader_parameter/noise = ExtResource("2_2qqt6")
+shader_parameter/absorb = null
+shader_parameter/body = null
+shader_parameter/murk = null
+shader_parameter/chop = 0.14
+shader_parameter/swell = null
+shader_parameter/bend = null
+shader_parameter/caustic = null
+shader_parameter/rim = 2.32
+shader_parameter/column = 0.65
+shader_parameter/jets = 8.0
+shader_parameter/jet_reach = 1.8379874592117682
+shader_parameter/jet_turn = null
+shader_parameter/steps = null

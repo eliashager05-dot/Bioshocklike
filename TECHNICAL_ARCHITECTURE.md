@@ -73,7 +73,7 @@ tests/        Prüfungen mit echten Tasten- und Mausereignissen (virtual_player.
 `LevelBuilder` enthält gemeinsame Helfer. `build_station.gd` baut `world/weather_station.scn`, `build_ascent.gd` (mit `CityKit`) baut
 `world/ascent.scn`. Beide Szenen lassen sich normal im Editor öffnen. **Achtung:** Ein erneuter Lauf überschreibt Handarbeit darin. Pro Raum und Material entsteht ein Mesh.
 
-Die Stadt entsteht aus einer Kette: `SkylineBuilder` (Himmel, Wolken, Fernsicht), `CityDressing` (Läden, Straßenmöbel), `CityHeights`
+Die Stadt entsteht aus einer Kette: `SkylineBuilder` (Himmel, Wolken, Fernsicht), `CityShops` (Läden und Waren), `CityDressing` (Straßenmöbel, Brunnen), `CityHeights`
 (Schwebebahn, Fahnen, nahe Inseln), `CityParlours` (Innenausbau), `CityAvenue`, `CityGardens`, `CityArchive`, zuletzt
 `build_city.gd`, das `world/city.scn` speichert. `build_skyline.gd` backt die Fernsicht einmal nach `world/skyline.scn`, die Flug und Stadt
 gemeinsam nutzen. Beide Level haben dieselben Koordinaten, deshalb passt der Blick vor und hinter dem Tor zusammen.
@@ -139,6 +139,9 @@ keine geworfenen Gegenstände)
   zur Mitte und die halbe Größe jeder Fläche in Metern, daraus entstehen Fasen und Kanten ohne zusätzliche Geometrie. Zusammengesetzte Flächen setzen `kit.seamless`.
 - **Fotos statt Rechenbild:** Liegt `assets/textures/photo/<name>_albedo.jpg` vor, nimmt `_surface()` dieses. Import mit `tools/import_photos.gd`.
 - **Fenster:** `glazing.gdshader` zeichnet Zimmer und Vorhänge aus einer Nummer je Fenster, `City.light_windows()` schaltet das Licht. `shop_back.gdshader` zeichnet Regale.
+- **Waren:** `tools/build_wares.gd` modelliert mit `WareKit` je Ware ein Mesh nach `assets/models/wares`. Alle teilen `ware.gdshader`: UV2.x wählt die Textur, Vertexfarbe Alpha den Anteil der Stückfarbe,
+  `INSTANCE_CUSTOM` (in `Scatter.customs`) Farbe und Etikett. `CityShops.STOCK` legt fest, was ein Geschäft führt. Reihenfolge: Texturen, `--import`, Waren, dann Level backen.
+- **Wasser:** `Fountain` schaltet Tropfen und Schritte der Spiegelung nach Entfernung und Grafikstufe und nimmt die Reflexionssonde einmal auf, nachts neu.
 - **Fernsicht:** `facade.gdshader` malt ganze Hausfronten auf glatte Wände. `MeshKit.distant` spart Kanten an dünnen Teilen.
 - **Bilder an den Wänden:** `tools/paint_pictures.tscn -- <Ordner mit Ansichten>` rendert Figuren und filtert sie mit `tools/art.gdshader` zu Ölbild oder Foto nach `assets/textures/art`. Danach `--import`, dann die Level backen. `_picture()` und `_frame()` hängen sie per Namen auf.
 - **Glasgefäße:** `_glass_glow()` legt Materialien mit `vessel.gdshader` an.

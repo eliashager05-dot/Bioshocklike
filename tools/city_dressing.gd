@@ -1,9 +1,7 @@
 class_name CityDressing
-extends SkylineBuilder
+extends CityShops
 ## Shops and street furniture of the avenue: windows full of goods, signs, posters, flower beds, kiosks, monument.
 ## Large pieces (suspended railway, close islets) live in city_heights.gd.
-
-var c: CityFacades
 
 
 ## Colours shared by the districts of the city and the Crown.
@@ -12,13 +10,8 @@ func load_district_materials() -> void:
 	mats["lash"] = mats["model/hair"]
 	mats["lips"] = mats["model/paint"]
 	mats["linen_flat"] = _plain("linen_flat", Color(0.62, 0.55, 0.44), 0.9)
-	var pond := _plain("pond", Color(0.015, 0.045, 0.035, 0.93), 0.1)
-	pond.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pond.metallic_specular = 0.22
-	pond.normal_enabled = true
-	pond.normal_scale = 0.12
-	pond.normal_texture = load("res://assets/textures/snow_normal.png")
-	_store("pond", pond)
+	_tinted("basin", "tiles", Color(0.62, 0.86, 0.84), 1.1, {grime = 0.15, wear = 0.0})  # Floor of the fountains.
+	_shop_materials()
 	_plain("plum", Color(0.13, 0.03, 0.12), 0.35)
 	_surface("soil", "stucco", 0.6, Color(0.18, 0.115, 0.072))
 	_plain("violet", Color(0.34, 0.2, 0.55), 0.8)
@@ -43,10 +36,6 @@ func _cell(prefix: String, x: float) -> void:
 	kit.chunk = "%s%d" % [prefix, int(x / 24.0)]
 
 
-func _small_sign(text: String, xf: Transform3D, height: float, color: Color, width := 0.0, reach := 45.0) -> Label3D:
-	var label := _sign(text, xf, height, color, null, width)
-	label.visibility_range_end = reach
-	return label
 
 
 func _glow(pos: Vector3, color: Color, energy: float, reach: float, shadows := false) -> OmniLight3D:
@@ -87,8 +76,8 @@ func _poster(xf: Transform3D, size: Vector2, head: String, body: String, ground 
 				kit.cylinder(line, art * MeshKit.at(Vector3(s * r * 1.05, r * (0.05 + s * 0.17), 0), Vector3(90, 0, 0)), r * 0.42, 0.008, 18)
 		"sun":
 			for i in 16:
-				kit.box("petals_yellow" if i % 2 else "sail_red", art * MeshKit.at(Vector3.ZERO, Vector3(0, 0, i * 22.5)) * MeshKit.at(Vector3(0, r * 0.85, 0)), Vector3(0.03, r * 0.7, 0.006))
-			kit.cylinder("sail_red", art * MeshKit.at(Vector3.ZERO, Vector3(90, 0, 0)), r * 0.5, 0.01, 24)
+				kit.box("petals_yellow" if i % 2 else "paint_red", art * MeshKit.at(Vector3.ZERO, Vector3(0, 0, i * 22.5)) * MeshKit.at(Vector3(0, r * 0.85, 0)), Vector3(0.03, r * 0.7, 0.006))
+			kit.cylinder("paint_red", art * MeshKit.at(Vector3.ZERO, Vector3(90, 0, 0)), r * 0.5, 0.01, 24)
 		"vessel":
 			kit.lathe("vessel", (art * MeshKit.at(Vector3(0, -r * 0.8, 0))).scaled_local(Vector3(1, 1, 0.08)), [Vector2(r * 0.3, 0), Vector2(r * 0.75, r * 0.6), Vector2(r * 0.6, r * 1.2), Vector2(r * 0.2, r * 1.5)], 18)
 			kit.box(line, art * MeshKit.at(Vector3(0, r * 0.85, 0)), Vector3(r * 0.7, r * 0.2, 0.012))
@@ -188,167 +177,6 @@ func _hanging_basket(p: Vector3, drop := 0.8) -> void:
 	c.blooms(p + Vector3.DOWN * (drop + 0.4), Vector2(0.75, 0.75), 30, Basis.IDENTITY, 0.35)
 
 
-# --- shops --------------------------------------------------------------------------------------
-
-## Shop front with two projecting windows full of goods. `xf`: middle of the wall at street level, facing +Z.
-func _shop(xf: Transform3D, w: float, title: String, kind: String, board: String, cloth: String, bulbs := false) -> void:
-	const OUT := 0.75
-	var bay := w * 0.5 - 1.0
-	kit.box(board, xf * MeshKit.at(Vector3(0, 2.0, 0.04)), Vector3(w, 4.0, 0.1))
-	for s: float in [-1.0, 1.0]:
-		var mid := s * (w * 0.5 - 0.22 - bay * 0.5)
-		var b := xf * MeshKit.at(Vector3(mid, 0, 0))
-		kit.box(board, b * MeshKit.at(Vector3(0, 0.33, OUT * 0.5)), Vector3(bay, 0.66, OUT))
-		for i in 3:
-			kit.box("gold", b * MeshKit.at(Vector3((i - 1) * bay * 0.31, 0.34, OUT + 0.004)), Vector3(bay * 0.27, 0.36, 0.012))
-			kit.box(board, b * MeshKit.at(Vector3((i - 1) * bay * 0.31, 0.34, OUT + 0.01)), Vector3(bay * 0.24, 0.31, 0.014))
-		kit.box("cream_flat", b * MeshKit.at(Vector3(0, 0.675, OUT * 0.5)), Vector3(bay - 0.06, 0.03, OUT - 0.04))
-		kit.box("shop_glow", b * MeshKit.at(Vector3(0, 1.75, 0.1)), Vector3(bay - 0.06, 2.1, 0.02))
-		kit.box("bulbs", b * MeshKit.at(Vector3(0, 2.72, 0.3)), Vector3(bay * 0.7, 0.04, 0.06))
-		kit.box(board, b * MeshKit.at(Vector3(0, 2.86, OUT * 0.5)), Vector3(bay, 0.2, OUT))
-		kit.box("cabin_glass", b * MeshKit.at(Vector3(0, 1.75, OUT - 0.03)), Vector3(bay - 0.08, 2.0, 0.01))
-		for x: float in [-0.5, 0.5]:
-			kit.box(board, b * MeshKit.at(Vector3(x * (bay - 0.07), 1.75, OUT - 0.04)), Vector3(0.08, 2.1, 0.08))
-		kit.box("gold", b * MeshKit.at(Vector3(0, 2.38, OUT - 0.02)), Vector3(bay - 0.1, 0.035, 0.035))
-		for i in 4:
-			kit.box("green_glass", b * MeshKit.at(Vector3((i - 1.5) * bay * 0.24, 2.57, OUT - 0.02)), Vector3(bay * 0.21, 0.3, 0.012))
-		kit.solid("wood", b * MeshKit.at(Vector3(0, 1.5, OUT * 0.5)), Vector3(bay, 3.0, OUT))
-		_goods(b * MeshKit.at(Vector3(0, 0.69, 0.42)), kind, bay - 0.35, s)
-		for x: float in [-0.5, 0.5]:  # Slim columns framing the bay.
-			kit.box("gold", xf * MeshKit.at(Vector3(mid + x * (bay + 0.1), 1.5, OUT * 0.55)), Vector3(0.09, 3.0, 0.12))
-	# Door between the windows, set back, with a worn step.
-	kit.box("trim", xf * MeshKit.at(Vector3(0, 0.05, 0.5)), Vector3(1.5, 0.1, 0.8), 0.02)
-	kit.box(board, xf * MeshKit.at(Vector3(0, 1.3, 0.12)), Vector3(1.1, 2.5, 0.09))
-	kit.box("shop_glow", xf * MeshKit.at(Vector3(0, 1.6, 0.17)), Vector3(0.74, 1.4, 0.02))
-	for y: float in [0.89, 1.6, 2.31]:
-		kit.box("gold", xf * MeshKit.at(Vector3(0, y, 0.185)), Vector3(0.8, 0.04, 0.03))
-	for x: float in [-0.39, 0.0, 0.39]:
-		kit.box("gold", xf * MeshKit.at(Vector3(x, 1.6, 0.185)), Vector3(0.03, 1.44, 0.03))
-	kit.sphere("gold", xf * Vector3(0.45, 1.12, 0.23), 0.05, 10)
-	# Fascia with the name, lamps above it.
-	kit.box(board, xf * MeshKit.at(Vector3(0, 3.42, 0.5)), Vector3(w, 0.94, 0.86))
-	kit.box("gold", xf * MeshKit.at(Vector3(0, 3.0, 0.94)), Vector3(w, 0.05, 0.04))
-	kit.box("trim", xf * MeshKit.at(Vector3(0, 3.95, 0.52)), Vector3(w + 0.2, 0.15, 1.1), 0.02)
-	_sign(title, xf * MeshKit.at(Vector3(0, 3.44, 0.95)), 0.46 if title.length() < 16 else 0.36, Color(1.0, 0.84, 0.52))
-	if bulbs:
-		for i in 18:
-			for y: float in [3.09, 3.79]:
-				kit.sphere("bulbs", xf * Vector3((i - 8.5) * w * 0.055, y, 0.96), 0.035, 6)
-	else:
-		for x: float in [-0.32, 0.0, 0.32]:
-			kit.tube("gold", [xf * Vector3(x * w, 4.05, 0.6), xf * Vector3(x * w, 4.3, 0.95), xf * Vector3(x * w, 4.1, 1.3)], 0.018, 5)
-			kit.lathe("board_green", xf * MeshKit.at(Vector3(x * w, 3.98, 1.3)), [Vector2(0.17, 0), Vector2(0.05, 0.13)], 10)
-			kit.sphere("bulbs", xf * Vector3(x * w, 3.98, 1.3), 0.06, 8)
-	_awning(xf * MeshKit.at(Vector3(0, -0.5, 0.5)), w * 0.94, cloth, 1.15)
-	for x: float in [-0.5, 0.5]:
-		kit.box("trim", xf * MeshKit.at(Vector3(x * w, 1.95, 0.45)), Vector3(0.34, 3.9, 0.8), 0.03)
-		kit.box("trim", xf * MeshKit.at(Vector3(x * w, 0.3, 0.48)), Vector3(0.44, 0.6, 0.9), 0.03)
-		kit.torus("gold", xf * MeshKit.at(Vector3(x * w, 2.75, 0.87), Vector3(90, 0, 0)), 0.1, 0.02, 16, 5)
-
-
-func _awning(xf: Transform3D, w: float, cloth: String, reach := 1.5) -> void:
-	var stripes := int(w / 0.42) | 1
-	for i in stripes:
-		var x := (i + 0.5) / stripes * w - w * 0.5
-		var mat := cloth if i % 2 == 0 else "sailcloth"
-		var half := w / stripes * 0.5
-		var a := Vector3(x - half, 3.45, 0.3)
-		var b := Vector3(x + half, 3.45, 0.3)
-		var down := Vector3(0, -0.75, reach)
-		for s: float in [1.0, -1.0]:
-			kit.quad(mat, xf * a, xf * b, xf * (b + down), xf * (a + down), xf.basis * Vector3(0, reach, 0.75) * s)
-			var rim := a + down
-			for j in 3:  # Scalloped hem.
-				var u := Vector3(half * 2.0 * j / 3.0, 0, 0)
-				var v := Vector3(half * 2.0 * (j + 1) / 3.0, 0, 0)
-				kit.quad(mat, xf * (rim + u), xf * (rim + v), xf * (rim + v + Vector3.DOWN * (0.14 + 0.13 * sin(PI * (j + 1) / 3.0))), xf * (rim + u + Vector3.DOWN * (0.14 + 0.13 * sin(PI * j / 3.0))), xf.basis.z * s)
-	for s: float in [-0.5, 0.5]:
-		kit.tube("gold", [xf * Vector3(s * w, 2.7, 0.25), xf * Vector3(s * w, 2.7, 0.3 + reach)], 0.02, 6)
-		var top := Vector3(s * w, 3.45, 0.3)
-		for t: float in [-1.0, 1.0]:
-			var n := xf.basis.x * t
-			kit.triangle(cloth, xf * top, xf * (top + Vector3(0, -0.75, reach)), xf * (top + Vector3(0, -0.75, 0)), n, n, n)
-
-
-## What is on offer. Local origin: middle of the shop window floor; about 0.6 m deep.
-func _goods(xf: Transform3D, kind: String, w: float, side: float) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(kind) + int(side)
-	for step in 2:  # A stepped riser under cloth.
-		kit.box("velvet" if side > 0.0 else "cloth_wine", xf * MeshKit.at(Vector3(0, 0.11 + step * 0.24, -0.1 - step * 0.12)), Vector3(w * (1.0 - step * 0.1), 0.22 + step * 0.02, 0.36 - step * 0.1))
-	var spots: Array[Vector3] = []
-	for i in 5:
-		spots.append(Vector3((i - 2) * 0.21, 0.0, 0.17))
-	for i in 4:
-		spots.append(Vector3((i - 1.5) * 0.23, 0.23, -0.02))
-	for i in 5:
-		spots.append(Vector3((i - 2) * 0.18, 0.48, -0.21))
-	for i in spots.size():
-		var here := xf * MeshKit.at(Vector3(spots[i].x * w, spots[i].y, spots[i].z), Vector3(0, rng.randf_range(-25, 25), 0))
-		_ware(here, kind, i, rng.randf(), rng.randf())
-
-
-func _ware(here: Transform3D, kind: String, i: int, q: float, q2: float) -> void:
-	match kind:
-		"flowers":
-			kit.lathe(["ochre", "porcelain", "copper"][i % 3], here, [Vector2(0.06, 0), Vector2(0.085, 0.16), Vector2(0.07, 0.17)], 10)
-			c.blooms(here * Vector3(0, 0.2, 0), Vector2(0.24, 0.2), 26, Basis.IDENTITY, 0.24)
-		"hats":
-			var stand := 0.12 + q * 0.12
-			var tall := 0.17 if i % 3 == 0 else 0.1
-			var tilted := here * MeshKit.at(Vector3(0, stand, 0), Vector3(12, 0, 0))
-			kit.lathe("gold", here, [Vector2(0.06, 0), Vector2(0.012, 0.02), Vector2(0.012, stand)], 8)
-			kit.lathe(["board", "cream_flat", "bluegrey", "cloth_wine"][i % 4], tilted, [Vector2(0.17, 0.02), Vector2(0.1, 0.0), Vector2(0.095, tall), Vector2(0.0, tall + 0.015)], 14)
-			kit.lathe("gold", tilted, [Vector2(0.103, 0.012), Vector2(0.101, 0.035)], 14)
-		"clocks":
-			var h := 0.18 + q * 0.12
-			var face := here * MeshKit.at(Vector3(0, h * 0.62, 0.048), Vector3(90, 0, 0))
-			kit.box("walnut", here * MeshKit.at(Vector3(0, h * 0.5, 0)), Vector3(0.17, h, 0.09), 0.015)
-			kit.cylinder("dial", face, 0.065, 0.01, 16)
-			kit.torus("gold", face, 0.067, 0.008, 16, 5)
-			kit.box("black", here * MeshKit.at(Vector3(0, h * 0.62 + 0.02, 0.056)), Vector3(0.007, 0.045, 0.003))
-		"sleep":
-			kit.box(["cream_flat", "linen_flat", "petals_white"][i % 3], here * MeshKit.at(Vector3(0, 0.05, 0), Vector3(0, 0, q * 8.0)), Vector3(0.3, 0.1, 0.2), 0.045)
-			if i % 2:
-				kit.box("bluegrey", here * MeshKit.at(Vector3(0, 0.14, 0)), Vector3(0.28, 0.08, 0.19), 0.035)
-		"photos":  # Everyone in them is blank.
-			var tilt := here * MeshKit.at(Vector3(0, 0.13, 0), Vector3(-14, 0, 0))
-			kit.box("gold", tilt, Vector3(0.19, 0.25, 0.02), 0.006)
-			kit.box("paper", tilt * MeshKit.at(Vector3(0, 0, 0.011)), Vector3(0.15, 0.21, 0.004))
-			kit.box("board", tilt * MeshKit.at(Vector3(0, -0.055, 0.014)), Vector3(0.09, 0.08, 0.003), 0.0)
-			kit.cylinder("porcelain", tilt * MeshKit.at(Vector3(0, 0.025, 0.014), Vector3(90, 0, 0)), 0.03, 0.004, 12)
-		"vessels":
-			var r := 0.06 + q * 0.035
-			kit.lathe("vessel" if i % 3 else "bluegrey", here, [Vector2(r * 0.6, 0.02), Vector2(r, r * 1.2), Vector2(r * 0.8, r * 2.3), Vector2(r * 0.35, r * 2.9)], 12)
-			kit.lathe("gold", here, [Vector2(r * 0.7, 0), Vector2(r * 0.6, 0.025)], 12)
-			kit.lathe("gold", here, [Vector2(r * 0.4, r * 2.85), Vector2(r * 0.4, r * 3.2), Vector2(0, r * 3.6)], 12)
-		"parcels":
-			var s := Vector3(0.16 + q * 0.1, 0.12 + q2 * 0.12, 0.15)
-			var middle := here * MeshKit.at(Vector3(0, s.y * 0.5, 0))
-			kit.box("ochre", middle, s, 0.008)
-			kit.box("cream_flat", middle, Vector3(0.012, s.y + 0.006, s.z + 0.006))
-			kit.box("cream_flat", middle, Vector3(s.x + 0.006, 0.012, s.z + 0.006))
-			kit.sphere("sail_red", here * Vector3(0, s.y + 0.005, 0), 0.02, 6)
-		"tea":
-			if i % 4 == 0:
-				kit.lathe("porcelain", here, [Vector2(0.05, 0), Vector2(0.1, 0.06), Vector2(0.085, 0.13), Vector2(0.03, 0.16), Vector2(0.015, 0.19)], 14)
-				kit.tube("porcelain", [here * Vector3(0.09, 0.05, 0), here * Vector3(0.14, 0.1, 0), here * Vector3(0.155, 0.14, 0)], 0.013, 6)
-			else:
-				var h := 0.16 + q * 0.1
-				kit.box(["board_green", "sail_red", "gold", "board_blue"][i % 4], here * MeshKit.at(Vector3(0, h * 0.5, 0)), Vector3(0.12, h, 0.12), 0.008)
-				kit.box("cream_flat", here * MeshKit.at(Vector3(0, h * 0.5, 0.061)), Vector3(0.08, h * 0.4, 0.003))
-		"laundry":
-			for j in 3 + i % 3:
-				kit.box(["petals_white", "cream_flat", "bluegrey"][(i + j) % 3], here * MeshKit.at(Vector3(0, 0.02 + j * 0.036, 0)), Vector3(0.2, 0.034, 0.17), 0.012)
-		"bank":
-			kit.lathe("linen_flat", here, [Vector2(0.075, 0), Vector2(0.1, 0.06), Vector2(0.07, 0.15), Vector2(0.025, 0.18), Vector2(0.05, 0.22)], 10)
-			for j in 5:
-				kit.cylinder("gold", here * MeshKit.at(Vector3(0.13, 0.008 + j * 0.012, 0.02)), 0.028, 0.01, 10)
-		"teeth":
-			kit.lathe("porcelain", here, [Vector2(0.03, 0.02), Vector2(0.055, 0.1), Vector2(0.06, 0.17), Vector2(0.03, 0.2), Vector2(0, 0.18)], 10)
-			kit.lathe("gold", here, [Vector2(0.05, 0), Vector2(0.03, 0.03)], 10)
-
-
 ## Sign on a wrought bracket that sticks out over the pavement, with the trade modelled on top.
 func _trade_sign(xf: Transform3D, kind: String, text: String, board := "board") -> void:
 	kit.tube("iron", [xf * Vector3(0, 0.9, 0), xf * Vector3(0, 0.98, 0.7), xf * Vector3(0, 0.9, 1.5)], 0.025, 6)
@@ -364,7 +192,7 @@ func _trade_sign(xf: Transform3D, kind: String, text: String, board := "board") 
 	match kind:
 		"hats":
 			kit.lathe("board", top, [Vector2(0.42, 0.04), Vector2(0.25, 0.0), Vector2(0.24, 0.42), Vector2(0.27, 0.46), Vector2(0, 0.47)], 18)
-			kit.lathe("sail_red", top, [Vector2(0.258, 0.02), Vector2(0.25, 0.11)], 18)
+			kit.lathe("paint_red", top, [Vector2(0.258, 0.02), Vector2(0.25, 0.11)], 18)
 		"clocks":
 			kit.cylinder("dial", top * MeshKit.at(Vector3(0, 0.4, 0), Vector3(0, 0, 90)), 0.38, 0.12, 24)
 			kit.torus("gold", top * MeshKit.at(Vector3(0, 0.4, 0), Vector3(0, 0, 90)), 0.39, 0.05, 24, 6)
@@ -406,7 +234,7 @@ func _advert_column(p: Vector3, sheets: Array) -> void:
 
 ## Sweets stall on wheels with a striped roof and a crown of light bulbs.
 func _sweet_stall(xf: Transform3D) -> void:
-	kit.box("sail_red", xf * MeshKit.at(Vector3(0, 0.78, 0)), Vector3(2.9, 0.86, 1.3), 0.04)
+	kit.box("paint_red", xf * MeshKit.at(Vector3(0, 0.78, 0)), Vector3(2.9, 0.86, 1.3), 0.04)
 	kit.solid("wood", xf * MeshKit.at(Vector3(0, 0.9, 0)), Vector3(2.9, 1.8, 1.3))
 	for i in 5:
 		kit.box("cream_flat", xf * MeshKit.at(Vector3((i - 2) * 0.55, 0.78, 0.655)), Vector3(0.44, 0.6, 0.02))
@@ -428,8 +256,7 @@ func _sweet_stall(xf: Transform3D) -> void:
 			var p := Vector3(x, 2.72 + sin(a) * 0.5, cos(a) * 0.95 + 0.05)
 			var q := Vector3(x, 2.72 + sin(b) * 0.5, cos(b) * 0.95 + 0.05)
 			var half := Vector3(0.12, 0, 0)
-			for s: float in [-1.0, 1.0]:
-				kit.quad("sail_red" if i % 2 else "sailcloth", xf * (p - half), xf * (p + half), xf * (q + half), xf * (q - half), xf.basis * Vector3(0, sin((a + b) * 0.5), cos((a + b) * 0.5)) * s)
+			kit.quad("canvas_red" if i % 2 else "canvas_cream", xf * (p - half), xf * (p + half), xf * (q + half), xf * (q - half), xf.basis * Vector3(0, sin((a + b) * 0.5), cos((a + b) * 0.5)))
 	kit.box("gold", xf * MeshKit.at(Vector3(0, 2.98, 1.0)), Vector3(3.22, 0.74, 0.08), 0.02)
 	kit.box("board", xf * MeshKit.at(Vector3(0, 2.98, 1.02)), Vector3(3.1, 0.62, 0.1), 0.02)
 	_sign("KANDIERTES GESTERN", xf * MeshKit.at(Vector3(0, 2.98, 1.08)), 0.25, Color(1.0, 0.84, 0.5))
@@ -446,7 +273,7 @@ func _sweet_stall(xf: Transform3D) -> void:
 		kit.lathe("gold", jar, [Vector2(0.1, 0.35), Vector2(0.1, 0.4), Vector2(0, 0.44)], 12)
 		for j in 2:
 			var stick := xf * MeshKit.at(Vector3((i - 3) * 0.38 + j * 0.16 - 0.08, 1.28, 0.34 + 0.12 * j))
-			kit.sphere("sail_red" if (i + j) % 3 else "petals_yellow", stick * Vector3(0, 0.08, 0), 0.055, 8)
+			kit.sphere("petals" if (i + j) % 3 else "petals_yellow", stick * Vector3(0, 0.08, 0), 0.055, 8)
 			kit.tube("cream_flat", [stick * Vector3(0, 0.1, 0), stick * Vector3(0.02, 0.24, 0.02)], 0.007, 4)
 	_poster(xf * MeshKit.at(Vector3(1.0, 1.72, 0.75), Vector3(-6, 0, 0)), Vector2(0.72, 0.8), "HEUTE", "Sommerferien 3\nErster Kuss 5\nMutters Stimme 9")
 
@@ -472,7 +299,7 @@ func _newsstand(xf: Transform3D) -> void:
 		for j in 5:
 			kit.box("bluegrey", sheet * MeshKit.at(Vector3(0, 0.06 - j * 0.05, 0.007)), Vector3(0.24, 0.012, 0.003))
 	for x: float in [-0.56, 0.56]:
-		_poster(xf * MeshKit.at(Vector3(x, 1.5, -0.56), Vector3(0, 180, 0)), Vector2(0.92, 1.5), "SCHLAF GUT" if x < 0.0 else "ABENDFEST", "Träume bitte vorher abgeben." if x < 0.0 else "Musik. Tanz. Danach nichts mehr.", "board_blue" if x < 0.0 else "sail_red", Color(1.0, 0.86, 0.55), "face" if x < 0.0 else "sun")
+		_poster(xf * MeshKit.at(Vector3(x, 1.5, -0.56), Vector3(0, 180, 0)), Vector2(0.92, 1.5), "SCHLAF GUT" if x < 0.0 else "ABENDFEST", "Träume bitte vorher abgeben." if x < 0.0 else "Musik. Tanz. Danach nichts mehr.", "board_blue" if x < 0.0 else "paint_red", Color(1.0, 0.86, 0.55), "face" if x < 0.0 else "sun")
 	_poster(xf * MeshKit.at(Vector3(0, 0.55, 0.56)), Vector2(1.5, 0.8), "ALLES IST GUT", "Steht heute auf jeder Seite.")
 
 
@@ -492,21 +319,153 @@ func _street_clock(p: Vector3) -> void:
 	kit.solid("metal", MeshKit.at(p + Vector3.UP * 1.5), Vector3(0.6, 3.0, 0.6))
 
 
+# --- water --------------------------------------------------------------------------------------
+
+const MIRROR_LAYER := 1 << 19  ## Only water looks into the probes of the fountains.
+
+
+## Basin of water around `p` (height of the surface). `look` sets parameters of water.gdshader.
+func _water(parent: Node3D, key: String, at: Vector3, radius: float, look: Dictionary) -> MeshInstance3D:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/water.gdshader")
+	m.set_shader_parameter("ripple_map", load("res://assets/textures/water_normal.png"))
+	m.set_shader_parameter("noise", load("res://assets/materials/cloud_noise.tres"))
+	m.set_shader_parameter("rim", radius)
+	for name: String in look:
+		m.set_shader_parameter(name, look[name])
+	_store(key, m)
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rings := clampi(int(radius / 0.14), 6, 34)
+	const SIDES := 96
+	tool.set_normal(Vector3.UP)
+	tool.add_vertex(Vector3.ZERO)
+	for r in rings:
+		for s in SIDES:
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(_polar(s * 360.0 / SIDES, radius * (r + 1) / rings, 0.0))
+	for r in rings:
+		for s in SIDES:
+			var a := 1 + r * SIDES + s
+			var b := 1 + r * SIDES + (s + 1) % SIDES
+			if r == 0:
+				for i: int in [0, b, a]:
+					tool.add_index(i)
+			else:
+				for i: int in [a - SIDES, b, a, a - SIDES, b - SIDES, b]:
+					tool.add_index(i)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.set_surface_override_material(0, mats[key])
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	node.layers = 1 | MIRROR_LAYER
+	node.extra_cull_margin = 0.1
+	return _add(node, "Water" + key.to_pascal_case(), MeshKit.at(at), parent) as MeshInstance3D
+
+
+## The node that keeps water, mirror and spray of one place together. `p`: middle on the ground, `level_y`: main surface.
+func _fountain_node(node_name: String, p: Vector3, parent: Node, radius: float, eye: float) -> Fountain:
+	var f := _add(Fountain.new(), node_name, MeshKit.at(p), parent) as Fountain
+	var probe := ReflectionProbe.new()
+	probe.size = Vector3(radius * 2.0 + 2.0, eye * 2.0 + 4.0, radius * 2.0 + 2.0)
+	probe.blend_distance = 0.0
+	probe.max_distance = 900.0
+	probe.reflection_mask = MIRROR_LAYER
+	probe.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	f.probe = _add(probe, "Mirror", MeshKit.at(Vector3.UP * eye), f) as ReflectionProbe
+	return f
+
+
+## `count` jets thrown from `nozzle` (radius, height) with `speed` (outwards, up) in metres per second until they reach
+## the height `floor_y`. Adds the water in the air and the spray. Returns how far from the middle they land.
+func _jets(f: Fountain, key: String, count: int, turn: float, nozzle: Vector2, speed: Vector2, floor_y: float, wide: float) -> float:
+	var drop := nozzle.y - floor_y
+	var flight := (speed.y + sqrt(speed.y * speed.y + 19.62 * drop)) / 9.81
+	const PARTS := 26
+	const SIDES := 10
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in count:
+		var out := _polar(turn + j * 360.0 / count, 1.0, 0.0)
+		var across := Vector3.UP.cross(out).normalized()
+		var first := j * (PARTS + 1) * (SIDES + 1)
+		for i in PARTS + 1:
+			var u := float(i) / PARTS
+			var t := flight * u
+			var middle := out * (nozzle.x + speed.x * t) + Vector3.UP * (nozzle.y + speed.y * t - 4.905 * t * t - 0.01 * u)
+			var way := (out * speed.x + Vector3.UP * (speed.y - 9.81 * t)).normalized()
+			var up := way.cross(across).normalized()
+			var r := lerpf(0.021, 0.036, u) * wide
+			for s in SIDES + 1:
+				var a := TAU * s / SIDES
+				var n := across * cos(a) + up * sin(a)
+				tool.set_normal(n)
+				tool.set_uv(Vector2(float(s) / SIDES, t))
+				tool.set_uv2(Vector2(u, j))
+				tool.add_vertex(middle + n * r)
+		for i in PARTS:
+			for s in SIDES:
+				var a := first + i * (SIDES + 1) + s
+				for k: int in [a, a + SIDES + 1, a + 1, a + 1, a + SIDES + 1, a + SIDES + 2]:
+					tool.add_index(k)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/water_jet.gdshader")
+	m.set_shader_parameter("noise", load("res://assets/materials/cloud_noise.tres"))
+	m.set_shader_parameter("thickness", wide)
+	m.render_priority = 1  # In front of the surface they fall into.
+	_store(key + "_jet", m)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.set_surface_override_material(0, mats[key + "_jet"])
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	node.extra_cull_margin = 0.2
+	_add(node, "Jets", Transform3D.IDENTITY, f)
+	var spray := GPUParticles3D.new()
+	spray.amount = count * 80
+	spray.lifetime = 0.85
+	spray.preprocess = 1.0
+	spray.randomness = 0.3
+	spray.local_coords = true
+	spray.fixed_fps = 60
+	var reach := nozzle.x + speed.x * flight
+	spray.visibility_aabb = AABB(Vector3(-reach - 1.0, -0.5, -reach - 1.0), Vector3(reach * 2.0 + 2.0, nozzle.y - floor_y + 2.0, reach * 2.0 + 2.0))
+	var process := ShaderMaterial.new()
+	process.shader = load("res://assets/shaders/water_drops.gdshader")
+	for it: Array in [["jets", float(count)], ["jet_turn", deg_to_rad(turn)], ["nozzle", Vector2(nozzle.x, drop)], ["throw_speed", speed], ["flight", flight]]:
+		process.set_shader_parameter(it[0], it[1])
+	spray.process_material = process
+	var card := QuadMesh.new()
+	card.size = Vector2.ONE
+	var drop_look := ShaderMaterial.new()
+	drop_look.shader = load("res://assets/shaders/water_drop.gdshader")
+	drop_look.render_priority = 2
+	card.material = drop_look
+	spray.draw_pass_1 = card
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	spray.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	f.spray = _add(spray, "Spray", MeshKit.at(Vector3.UP * floor_y), f) as GPUParticles3D
+	return reach
+
+
 func _fountain(p: Vector3) -> void:
-	kit.lathe("trim", MeshKit.at(p), [Vector2(2.7, 0), Vector2(2.7, 0.5), Vector2(2.8, 0.62), Vector2(2.35, 0.62), Vector2(2.3, 0.2)], 40)
-	kit.lathe("pond", MeshKit.at(p + Vector3.UP * 0.48), [Vector2(2.34, 0), Vector2(0, 0)], 40)
-	kit.lathe("trim", MeshKit.at(p), [Vector2(0.7, 0.2), Vector2(0.6, 0.6), Vector2(0.28, 0.85), Vector2(0.24, 1.6), Vector2(0.5, 1.85), Vector2(1.35, 2.1), Vector2(1.45, 2.22), Vector2(1.3, 2.2), Vector2(0.4, 2.05), Vector2(0.18, 2.2), Vector2(0.16, 2.8), Vector2(0.62, 3.05), Vector2(0.68, 3.14), Vector2(0.2, 3.06)], 32)
-	kit.lathe("pond", MeshKit.at(p + Vector3.UP * 2.17), [Vector2(1.32, 0), Vector2(0, 0)], 32)
+	const TOP := 0.5
+	kit.lathe("trim", MeshKit.at(p), [Vector2(2.7, 0), Vector2(2.7, 0.5), Vector2(2.8, 0.62), Vector2(2.35, 0.62), Vector2(2.3, 0.02)], 40)
+	kit.lathe("basin", MeshKit.at(p + Vector3.UP * 0.03), [Vector2(2.34, 0), Vector2(0, 0)], 40)
+	kit.lathe("trim", MeshKit.at(p), [Vector2(0.72, 0.02), Vector2(0.7, 0.3), Vector2(0.6, 0.6), Vector2(0.28, 0.85), Vector2(0.24, 1.6), Vector2(0.5, 1.85), Vector2(1.35, 2.1), Vector2(1.45, 2.22), Vector2(1.3, 2.2), Vector2(0.4, 2.05), Vector2(0.18, 2.2), Vector2(0.16, 2.8), Vector2(0.62, 3.05), Vector2(0.68, 3.14), Vector2(0.2, 3.06)], 32)
+	var f := _fountain_node("Fountain", p, level, 2.4, 5.0)
+	var reach := _jets(f, "street", 8, 22.5, Vector2(1.42, 2.2), Vector2(0.71, 0.0), TOP, 1.25)
+	f.surfaces.append(_water(f, "water_street", Vector3.UP * TOP, 2.32, {jets = 8.0, jet_reach = reach, column = 0.65, chop = 0.14}))
+	f.surfaces.append(_water(f, "water_bowl", Vector3.UP * 2.185, 1.34, {column = 0.2, swell = 0.003, chop = 0.12}))
 	kit.sphere("vessel", p + Vector3.UP * 3.5, 0.3, 16)
 	kit.lathe("gold", MeshKit.at(p + Vector3.UP * 3.1), [Vector2(0.26, 0), Vector2(0.16, 0.16)], 16)
 	for i in 8:
 		var turn := MeshKit.at(p, Vector3(0, i * 45.0, 0))
 		_face(kit, turn * MeshKit.at(Vector3(0, 1.75, 0.52), Vector3(-4, 0, 0)), 1.7, 0.0, 10)
-		var arc := PackedVector3Array()
-		for j in 7:
-			var u := j / 6.0
-			arc.append(p + _polar(i * 45.0 + 22.5, 1.42 + 0.42 * u, 2.2 - 1.7 * u * u))
-		kit.tube("ice", arc, 0.03, 5)
+		var lip := turn * MeshKit.at(Vector3.ZERO, Vector3(0, 22.5, 0))  # Spout the water leaves from.
+		kit.tube("gold", [lip * Vector3(0, 2.165, 1.24), lip * Vector3(0, 2.18, 1.42)], 0.045, 10)
 		kit.solid("stone", turn * MeshKit.at(Vector3(0, 0.45, 2.2)), Vector3(2.2, 0.9, 0.9))
 	kit.solid("stone", MeshKit.at(p + Vector3.UP * 1.5), Vector3(1.4, 3.0, 1.4))
 
