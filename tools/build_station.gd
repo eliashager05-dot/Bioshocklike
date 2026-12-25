@@ -867,11 +867,11 @@ func _machine_room() -> void:
 	kit.box("iron", MeshKit.at(Vector3(12, 3.2, -2.95)), Vector3(0.3, 0.3, 0.12), 0.02)
 	_lamp(Vector3(12, 3.2, -2.82), battery, 2.6, 12.0, Color(1.0, 0.13, 0.06), 0.0, true, "bulb_red", 0.09)
 	_pendant(Vector3(12.4, 3.3, 1.5), 4.2, mains, 3.6, 11.0, 0.15, Color(1.0, 0.82, 0.6), 1.3)
-	_recorder(Vector3(10.5, 0.75, -2.55), 0, "reuss_steps")
+	_recorder(Vector3(10.5, 0.75, -2.55), 0, "bruno_steps")
 	kit.block("wood", MeshKit.at(Vector3(10.5, 0.72, -2.6)), Vector3(1.3, 0.06, 0.6), "wood", 0.012)
 	for x: float in [9.95, 11.05]:
 		kit.box("wood", MeshKit.at(Vector3(x, 0.35, -2.6)), Vector3(0.07, 0.7, 0.5), 0.01)
-	kit.box("cloth_red", MeshKit.at(Vector3(14.4, 0.1, -2.2), Vector3(0, 6, 0)), Vector3(1.9, 0.18, 0.75), 0.06)  # Reuß slept here.
+	kit.box("cloth_red", MeshKit.at(Vector3(14.4, 0.1, -2.2), Vector3(0, 6, 0)), Vector3(1.9, 0.18, 0.75), 0.06)  # Bruno slept here.
 	_canister(Vector3(11.5, 0, -2.7))
 	_canister(Vector3(11.85, 0, -2.45))
 	_crate(Vector3(15.4, 0, 2.7), 0.6, 15)
@@ -1290,12 +1290,12 @@ func _pump_house() -> void:
 
 
 func _supplies() -> void:
-	# Reuß left his service revolver on the table beside the recorder.
+	# Bruno left his service revolver on the table beside the recorder.
 	var gun := _pickup("RevolverPickup", MeshKit.at(Vector3(11.0, 0.78, -2.45), Vector3(0, 65, 0)), Vector3(0.12, 0.08, 0.34), "Revolver nehmen")
 	gun.weapon = load("res://data/weapons/revolver.tres")
 	gun.rounds = 12
 	gun.checkpoint = true
-	gun.notice = "Reuß' Dienstrevolver"
+	gun.notice = "Brunos Dienstrevolver"
 	gun.hint = "[Linksklick] Schießen   [R] Nachladen"
 	_display_gun("revolver", gun)
 
@@ -1307,8 +1307,8 @@ func _supplies() -> void:
 	# The vessel with somebody else's thunderstorm.
 	kit.chunk = "pump"
 	kit.block("iron", MeshKit.at(Vector3(9.1, 1.35, 8.0)), Vector3(0.6, 0.9, 0.5), "metal", 0.03)
-	_vessel("StormVessel", Vector3(9.1, 1.81, 8.0), "shock", "glow_blue", Color(0.45, 0.68, 1.0), "Residuum: Gewitter über Triest, 1911",
-			"[Rechtsklick] Entladung. Wasser und Maschinen leiten.")
+	_vessel("StormVessel", Vector3(9.1, 1.81, 8.0), "shock", "glow_blue", Color(0.45, 0.68, 1.0), "Residuum: Gewitter, Sommer 1911",
+			"[Rechtsklick] Entladung. [Q] wechselt die Kraft. Wasser und Maschinen leiten.")
 	_paper(Vector3(9.95, 0.905, 7.85), 12, "vessel_slip")
 	_tonic(Vector3(-12.6, 0.77, -1.15), "health", 25.0, "cloth_red", "Herzstärkung: mehr Leben")
 	_tonic(Vector3(16.35, 0.7, 8.6), "res://data/weapons/revolver.tres", 0.25, "book_c", "Gezogener Lauf: Der Revolver trifft härter")
@@ -1610,8 +1610,8 @@ func _control_room() -> void:
 	for x: float in [-17.6, -15.2]:
 		for z: float in [-16.8, -16.2]:
 			kit.box("wood", MeshKit.at(Vector3(x, 0.38, z)), Vector3(0.08, 0.76, 0.08), 0.01)
-	_vessel("HandVessel", Vector3(-16.0, 0.81, -16.45), "telekinesis", "glow_violet", Color(0.68, 0.5, 1.0), "Residuum: Die Hand, die losließ, 1919",
-			"[Rechtsklick] Heranziehen. Noch einmal: Schleudern.")
+	_vessel("HandVessel", Vector3(-16.0, 0.81, -16.45), "telekinesis", "glow_violet", Color(0.68, 0.5, 1.0), "Nummer 7, Probe von 1914. Es ist deine eigene Kraft.",
+			"Stoß und Zug: [Rechtsklick] Heranziehen. Noch einmal: Schleudern.")
 	_paper(Vector3(-16.7, 0.815, -16.6), -10, "fuse_note")
 	_tonic(Vector3(-17.3, 0.81, -16.5), "residuum", 25.0, "glow_violet", "Tiefer Atem: mehr Residuum")
 	kit.block("iron", MeshKit.at(Vector3(-14.1, 0.5, -23.4)), Vector3(0.9, 1.0, 0.9), "metal", 0.03)

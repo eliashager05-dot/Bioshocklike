@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://ai/enemy_data.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/bearer.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/faces/bearer_a.glb" id="10"]
+[ext_resource type="Resource" path="res://data/projectiles/scrap.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+projectile = ExtResource("3")
+model = ExtResource("2")
+faces = Array[PackedScene]([ExtResource("10")])
+face_light = 0.5
+title = "CORVIN VAELMONT, DAS EISEN"
+style = 3
+health = 600.0
+body_scale = 1.5
+girth = 1.55
+front_armour = 1.0
+stun_resistance = 0.9
+fragments = 8
+walk_speed = 1.1
+search_speed = 1.7
+run_speed = 2.7
+turn_rate = 2.6
+damage = 26.0
+reach = 3.2
+hit_time = 0.9
+attack_pause = 2.0
+charge_speed = 8.5
+slam_radius = 5.0
+warn_seconds = 0.8
+vessel_at = Vector3(0, 1.32, 0.4)
+vessel_size = Vector3(0.5, 0.72, 0.24)
+voice = "bearer"
+speaker = "CORVIN"
+lines_notice = PackedStringArray("Eisen lügt nicht. Eisen fühlt nicht. Komm her.", "Ich habe dich im Aufzug gehört. Die Nägel in deinen Schuhen.")
+lines_hear = PackedStringArray("Da ist Eisen in deinem Blut. Ich höre es.")
+lines_lost = PackedStringArray("Versteck dich nur. Alles aus Metall verrät dich.")

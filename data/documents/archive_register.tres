@@ -4,12 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-title = "Annahmebuch, Band I"
+title = "Annahmebuch der Nummern"
 date = "Seite 1"
-body = "Lfd. Nr. 1. Inhalt: ein Gewitter, Triest, Sommer 1911. Hafenmauer, zwei Personen, eine kam zurück.
-Abgegeben von: (die Zeile ist ausgekratzt, das Papier ist an dieser Stelle dünn vom vielen Radieren).
+body = "Nr. 1 bis 6: hinaufgefahren, eingesetzt, verbraucht. Keiner trug länger als ein Jahr. Danach musste sie es wieder allein tun.
+Nr. 7. Inhalt: der letzte Abend einer Mutter mit ihrem Sohn, November 1912. Ihr abgenommen, damit sie ruhiger trägt.
 Standort: Reihe 7, Schrank 3, Fach 1.
-
-Randnotiz, andere Tinte: Teilstück 0417 ausgeliehen an die Annahmestelle Kaltenhorn. Damit der Abgeber den Weg zurückfindet.
-Zweite Randnotiz: Findet ihn jedes Mal."
-signature = "Alle weiteren Gefäße der Stadt sind Kopien dieses Verfahrens."
+Randnotiz, andere Tinte: Sie trägt seitdem nicht ruhiger. Sie trägt nur trauriger."
+signature = "Freigabe: Ysolde Vaelmont"

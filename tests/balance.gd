@@ -5,7 +5,7 @@ extends "res://tests/run_tests.gd"
 const FIGHTS := [
 	["res://world/city.scn", "archive", Vector3(107, 12.1, -304), 180.0, ["NightWeigherA", "NightWeigherB", "NightLightA"]],
 	["res://world/city.scn", "avenue", Vector3(107, 0.1, -4), -90.0, ["NightCollectorB", "NightCollectorC", "NightLightD"]],
-	["res://world/city.scn", "gate", Vector3(136, 0.1, 0), -90.0, ["Gatekeeper"]],
+	["res://world/city.scn", "gate", Vector3(136, 0.1, 0), -90.0, ["NightGateLight0", "NightGateLight2"]],
 	["res://world/crown.scn", "ambush", Vector3(8.0, 0.1, -13), 0.0, ["AmbushLightA", "AmbushLightB", "AmbushWeigher", "AmbushCollector"]],
 	["res://world/crown.scn", "trial", Vector3(0, 0.1, -46), 0.0, ["FirstBearer"]],
 ]
@@ -20,12 +20,12 @@ func _ready() -> void:
 	for grade in 3:
 		Settings.difficulty = grade
 		for fight: Array in FIGHTS:
-			await _duel(fight)
+			await _measure(fight)
 	Settings.difficulty = 1
 	get_tree().quit()
 
 
-func _duel(fight: Array) -> void:
+func _measure(fight: Array) -> void:
 	get_tree().set_meta("start_level", fight[0])
 	await _restart()
 	var place := main.get("level") as Node3D

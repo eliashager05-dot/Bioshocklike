@@ -40,11 +40,12 @@ berechnet und in `Skeleton3D` schreibt. Prüfpunkt: Meilenstein 5.
 core/         Autoloads: Events, Settings, Sfx, Fx (Effekte), SaveGame. Dazu Stairs, MaterialLibrary, LightningArc
 combat/       Damage, Health, Hitbox, Reactive, ConductiveWater, Projectile, Explosion, Burning, Volatile
 weapons/      WeaponData (Werte) und WeaponRig (Schuss, Nachladen, Bewegung in der Hand)
-abilities/    Ability (Basis), ShockAbility, FireAbility, TelekinesisAbility, WillAbility, WardAbility, AbilityUser (linke Hand, Residuum)
+abilities/    Ability (Basis), ShockAbility, FireAbility, TelekinesisAbility, WillAbility, WardAbility, FeatherAbility, AnchorAbility, WeightAbility, AbilityUser (linke Hand, Residuum)
 ai/           Enemy, Senses, EnemyData, CoverFinder, states/
 player/       Player (Körper), PlayerView (Kamera), Interactor (Benutzen/Tragen), Footsteps, Progress (Splitter, Aufrüstungen, Entscheidungen)
 interaction/  Interactable-Komponente und konkrete Objekte (Tür, Hebel, Schleuse, Dokument, Aufnahme ...)
 world/        PowerCircuit und Verbraucher, RoomZone, Levelskript, Einstiegsszene
+boss/         Die Kämpfe der Familie: Corvin, Twins, Ysolde, dazu Vaelmont (Basis), Tearable (abreißbare Teile), VoiceWave, Scrap
 npc/          Bewohner der Stadt (Gehen, Zuwenden, Sprechen)
 ui/           HUD, Dokumentenleser, Pausenmenü
 data/         Inhalte und Balancing als .tres (Spielerwerte, Dokumente, Aufnahmen)
@@ -126,6 +127,15 @@ keine geworfenen Gegenstände)
   `CoverFinder` prüft Punkte auf dem Navigationsnetz darauf, ob der Spieler sie sieht.
 - **Explosionen** fragen lebende Ziele und Welt getrennt ab, weil die vielen Wandformen sonst das Trefferlimit füllen.
 
+### Die Kämpfe der Familie
+
+- `Corvin` ist ein `Enemy` mit eigenem Zustand (`SwarmState`). `Twins` und `Ysolde` sind keine Gegner im Sinn der KI, sondern eigene Abläufe mit `Vaelmont`, einem Bewohner mit `Health`.
+- **`Tearable`** ist alles, was Stoß und Zug abreißen kann. `loose` entscheidet, ob es gerade geht. `come_off()` liefert ein tragbares Stück.
+- Der Balken oben am Bild hört auf `Events.boss_appeared(titel, health)` und braucht nur eine `Health`.
+- Solange ein Knoten in der Gruppe `duel` ist, wird nicht gespeichert und die Kampfmusik läuft.
+- `Enemy.lift()`, `hold_at()`, `let_go()` und `pin()` sind die gemeinsame Schnittstelle für Anheben und Festnageln.
+- **Steigende Stadt:** `AbilityUser` meldet Kraftaufwand an `Progress.strain()`. Je 100 im Kampf steigt die Stadt eine Handbreit (`Events.city_rose`), `RisingCity` zeigt es.
+
 ## Darstellung
 
 - **Dichte ohne Kosten:** Kleinteile gehören in Chunks mit "fine" im Namen. `MeshKit` blendet sie ab 75 m aus und lässt sie keinen Schatten werfen. Lange Reihen
@@ -168,7 +178,8 @@ keine geworfenen Gegenstände)
 - Der Speicherstand merkt sich das Level. Beim Fortsetzen wird genau dieses geladen.
 - Der Spieler wird vor `adopt(player)` geladen, damit das Level seine Ausrüstung und Entscheidungen kennt.
 - Gespeichert wird nur, wenn niemand jagt. Nach Schlüsselszenen also erst speichern, dann Gegner wecken.
-- Werden Knoten im Level umbenannt, passt ein alter Speicherstand nicht mehr. Dann `SaveGame.VERSION` erhöhen.
+- Neue Knoten bekommen `set_meta("since", 4)`. Dann bleiben sie beim Laden älterer Spielstände stehen, statt als "besiegt" zu gelten. `SaveGame.OLDEST` ist die älteste lesbare Version.
+- `CityNight.meet()` und `Crown.adopt()` holen für alte Spielstände nach, was dort noch nicht gelernt werden konnte. Prüfung: `tests/old_saves_check.tscn`.
 
 ## Risiken
 

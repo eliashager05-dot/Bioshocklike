@@ -1,5 +1,5 @@
 extends Node
-## Models the goods of the shops of Vesperine and saves each as one mesh in assets/models/wares.
+## Models the goods of the shops of Aurelia and saves each as one mesh in assets/models/wares.
 ## The shops place them with MultiMeshes; see CityShops.
 ## Run: godot --headless --path . res://tools/build_wares.tscn
 

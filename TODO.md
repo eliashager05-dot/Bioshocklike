@@ -5,7 +5,7 @@
 - [ ] Start, Flug und Anflug mit menschlichem Eindruck abstimmen (Dauer, Wackeln, Lautstärke)
 - [ ] Neue Gegner, Endkampf und Rätsel der Krone von einem Menschen spielen lassen
 - [ ] Klänge und Lautstärke der Stadt abhören (Glocke, Leierkasten, Gärten)
-- [ ] Geschichte, Namen und beide Enden von Elias bestätigen lassen
+- [ ] Rückmeldung von Elias zur neuen Geschichte und zu den drei Kämpfen (0.13.0) einarbeiten
 - [ ] Bildsprache: Rückmeldung von Elias zu Umgebung (0.12.0) und Figuren einarbeiten
 
 ## Mittel

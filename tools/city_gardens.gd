@@ -783,7 +783,7 @@ func _hall_roof(s: Vector3) -> void:
 
 func _garden_people() -> void:
 	_resident("Quint", "worker", G + Vector3(-3.0, 0, 5.4), 200.0, Color(0.42, 0.52, 0.32), "OBERGÄRTNER QUINT",
-			["Nicht zu nah an den Baum, bitte. ... Doch. Gehen Sie ruhig. Er hat sich so gefreut, das letzte Mal.",
+			["Nicht zu nah an den Baum, bitte. ... Doch. Gehen Sie ruhig. Er hängt an ihrer Leitung, und er zittert, seit Sie hier sind.",
 			"Was unter den Blumen ist? Hinter dem Geräteschuppen, im Osten, ist eine Treppe. Ich habe Ihnen das nicht gesagt.",
 			"Meine Mutter hieß Anna. Da. Hören Sie die Bretter?"], ["Ein Schluck Heimweh für dich. Und einer für dich."])
 	_resident("GroveWoman", "lady", G + Vector3(-26.2, 0, -10.6), 100.0, Color(0.4, 0.42, 0.55), "FRAU UNTER DEM BAUM",
@@ -794,9 +794,9 @@ func _garden_people() -> void:
 	_couple(level, "PondBench", MeshKit.at(G + Vector3(20, 0, 21.5), Vector3(0, 10, 0)), [Color(0.9, 0.66, 0.7), Color(0.55, 0.6, 0.72)],
 			["Hier haben wir uns verlobt. Steht auf dem Kärtchen in meiner Tasche."], ["Ich soll sie jeden Sonntag hierher begleiten. Es ist immer sehr nett, sie kennenzulernen."])
 	_resident("PondWoman", "woman", G + Vector3(14.8, 0, 9.0), -100.0, Color(0.95, 0.8, 0.62), "DAME AM TEICH",
-			["Ein hübsches Denkmal. Wer das Kind wohl war? Nun, niemandem fehlt eines, also ist alles in Ordnung."])
+			["Ein hübsches Denkmal. Das Herz hatte einmal ein Kind, sagt man. Man hat es ihr abgenommen, damit sie ruhiger trägt."])
 	_resident("StationMaster", "worker", STATION + Vector3(2.7, 0, 1.6), 150.0, Color(0.72, 0.2, 0.2), "SEILBAHNWART",
-			["Ihr Übergewicht muss auf die Schale, dann hebt die Kabine ab. Fünfundzwanzig, steht auf Ihrem Schein.",
+			["Ihr Übergewicht muss auf die Schale, dann hebt die Kabine ab. Fünfundzwanzig, steht auf Ihrem Schein. Die Familie fährt ohne, aber Sie sind ja nur die Sieben.",
 			"Nehmen Sie, was Sie wollen. Die meisten nehmen den Streit und das Kind. Dann ist man schnell fertig.", "Oder drei kleine Dinge. Das dauert länger und tut weniger weh."])
 	var keeper := _resident("BallastKeeper", "worker", Vector3(G.x + 42.6, 2.0 - 34 * 0.21 - 0.1, G.z + 1.2 + 34 * 0.36 + 6.6), 60.0, Color(0.3, 0.3, 0.33), "BALLASTWÄRTER",
 			["Sie sollten nicht hier sein. Andererseits: Wer soll das schon.", "Die Schuhe? Man ist leichter ohne. Drei Handbreit am Tag sinkt sie. Irgendetwas muss hinaus.",

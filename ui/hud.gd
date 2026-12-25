@@ -58,7 +58,7 @@ var _purse_tween: Tween
 var _boss_box: Control
 var _boss_bar: ProgressBar
 var _boss_name: Label
-var _boss: Enemy
+var _boss: Health
 
 
 func _ready() -> void:
@@ -127,7 +127,7 @@ func _process(_delta: float) -> void:
 		var here := is_instance_valid(_boss) and not _boss.is_dead()
 		_boss_box.visible = here
 		if here:
-			_boss_bar.value = _boss.health.current / _boss.health.maximum
+			_boss_bar.value = _boss.current / _boss.maximum
 	if _debug.visible:
 		var player := get_tree().get_first_node_in_group("player") as Player
 		_debug.text = "%d FPS   %.1f m/s   %v" % [Engine.get_frames_per_second(),
@@ -283,7 +283,8 @@ func _build_overlay() -> void:
 	_place(_subtitle, Vector2(0.5, 1.0), Rect2(-560, -190, 1120, 110))
 	_objective = _label(24, Color("f0e6d2"), false)
 	_objective.modulate.a = 0.0
-	_place(_objective, Vector2.ZERO, Rect2(48, 44, 900, 70))
+	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_place(_objective, Vector2.ZERO, Rect2(48, 44, 540, 130))
 	_title_box = Control.new()
 	_title_box.modulate.a = 0.0
 	_title_box.z_index = 1
@@ -486,7 +487,7 @@ func _build_menu() -> void:
 	box.custom_minimum_size.x = 560
 	(_menu.get_child(0) as CenterContainer).add_child(box)
 	var heading := _label(58, BRASS, true)
-	heading.text = "VESPERINE"
+	heading.text = "AURELIA"
 	box.add_child(heading)
 	_slider(box, "Mausempfindlichkeit", "mouse_sensitivity", 0.02, 0.4, 0.01)
 	_slider(box, "Sichtfeld", "fov", 60.0, 100.0, 1.0)
@@ -561,7 +562,7 @@ func _toggle_satchel() -> void:
 	_satchel_notes.text = "Leben %d von %d      Residuum %d von %d      Splitter %d" % [player.health.current, player.health.maximum,
 			player.abilities.energy, player.abilities.maximum, player.progress.fragments]
 	if rig.owned.is_empty() and player.abilities.owned.is_empty():
-		_satchel_notes.text += "\nNoch trägst du nur dein eigenes Gewicht."
+		_satchel_notes.text += "\nNoch trägst du nur dein eigenes Gewicht, Elian."
 
 
 func show_start_menu() -> void:
@@ -571,7 +572,7 @@ func show_start_menu() -> void:
 	box.custom_minimum_size.x = 420
 	(_start.get_child(0) as CenterContainer).add_child(box)
 	var heading := _label(92, BRASS, true)
-	heading.text = "VESPERINE"
+	heading.text = "AURELIA"
 	box.add_child(heading)
 	if SaveGame.exists():
 		_button(box, "Fortsetzen", _load_save)
@@ -799,7 +800,7 @@ func _on_fragments(count: int) -> void:
 	_purse_tween.tween_property(_purse, "modulate:a", 0.0, 1.0)
 
 
-func _on_boss(enemy: Enemy) -> void:
-	_boss = enemy
-	_boss_name.text = enemy.data.title
+func _on_boss(title: String, health: Health) -> void:
+	_boss = health
+	_boss_name.text = title
 	_boss_box.visible = true

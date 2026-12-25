@@ -86,6 +86,7 @@ func cast() -> void:
 		_set_energy(energy - price)
 		player.view.kick(0.8, 0.4)
 		Events.noise_made.emit(player.global_position, current.loudness, player)
+		player.progress.strain(price)
 
 
 func _hand_position() -> Vector3:

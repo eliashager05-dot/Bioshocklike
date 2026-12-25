@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AudioLogData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/audio_log_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Cassian, letztes Band"
+speaker = "CASSIAN"
+transcript = "Du kommst nicht an sie heran. Niemand kommt an Ysolde heran. Kugeln fallen vor ihr zu Boden, und du fällst mit. Bleib hinter den Säulen, wenn sie dich ansieht.
+Aber über ihrem Thron hängt die Krone. Achtzig Zentner Eisen an drei Ankern. Reiß sie ab, oder lass die Trägerin dagegenrennen, die kann nicht wenden.
+Den Rest macht sie selbst. Sie kann nicht aufhören zu ziehen. Keiner von uns konnte je aufhören."

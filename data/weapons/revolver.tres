@@ -5,6 +5,6 @@
 
 [resource]
 script = ExtResource("1")
-title = "Reuß' Dienstrevolver"
+title = "Brunos Dienstrevolver"
 model = ExtResource("2")
 damage = 34.0

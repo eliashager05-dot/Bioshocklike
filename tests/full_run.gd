@@ -145,8 +145,106 @@ func _cast(id: String) -> void:
 	await _tap("cast")
 
 
-func _beat_boss(crown: Crown) -> void:
+# The base script stages the fights of the family; here they are fought.
+func _corvin(city: City) -> void:
+	var night := city.night
+	await _go(Vector3(107, 12, -266.5), 60.0, 0.6)
+	_check(night.iron.energized and not city.car.enabled, "Corvin steps out and stops the cable car")
+	_check(await _hunt(["Corvin"], 900.0), "beats Corvin with what is in the bag (%s, deaths %d)" % [_purse(), deaths])
+	await _hunt(["NightCollectorIron"], 240.0)
+	_check(await _until(func() -> bool: return _knows("ward") and night.corvin_left.visible, 15.0) and city.car.enabled, "a small man is left, the iron changes hands, the cable car runs again")
+
+
+## Between the twins: aside when a voice comes, fire when one of them lies open.
+func _duel(twins: Twins) -> void:
+	var opened := false
+	var last_shot := 0
+	var last_switch := -60
+	var left := false
+	for i in 60 * 420:
+		if twins.phase == Twins.Phase.DONE:
+			break
+		if player.is_dead():
+			await _wake_up()
+			await _go(Vector3(147.0, 0, 0), 60.0, 0.6)
+			continue
+		_release_walk()
+		_release("fire")
+		var threat := _threat(16.0)
+		var open: Vaelmont = null
+		for twin: Vaelmont in [twins.lyra, twins.lucan]:
+			if twin.vulnerable:
+				open = twin
+				opened = true
+		if open or threat:
+			var goal := open.chest() if open else threat.global_position + Vector3.UP * 1.3
+			var wish := _best_weapon(goal.distance_to(player.global_position))
+			if wish >= 0 and player.weapons.owned[wish] != player.weapons.current and i - last_switch > 60 and not player.weapons.reloading:
+				last_switch = i
+				await _hold("weapon_%d" % (wish + 1), 2)
+			if _steer(goal) < 3.0 and i - last_shot > 10:
+				last_shot = i
+				_press("fire")
+		else:
+			_steer((twins.lyra if twins.call("_singer") == twins.lyra else twins.lucan).chest())
+		if twins.phase == Twins.Phase.SONG or twins.phase == Twins.Phase.WARN and twins.get("_time") > 0.95 * Settings.rules().enemy_pause:
+			_press("move_left" if left else "move_right")
+		elif not open:
+			left = i % 200 < 100
+			var way := Vector3(147.0, 0, 0) - player.global_position
+			way.y = 0.0
+			if way.length() > 1.2:
+				var local := player.view.camera.global_basis.inverse() * way.normalized()
+				_press("move_forward" if local.z < 0.0 else "move_back")
+				if absf(local.x) > 0.5:
+					_press("move_right" if local.x > 0.0 else "move_left")
+		await get_tree().physics_frame
+	_release_all()
+	_check(opened, "the voice of one opens the other (deaths %d, %s)" % [deaths, _purse()])
+
+
+func _facets(_night: CityNight) -> void:
+	await _hunt(["NightGateLight0", "NightGateLight2"], 200.0)
+	await _leap()
+
+
+func _ysolde(crown: Crown) -> void:
+	var lady := crown.ysolde
 	_check(await _hunt(["FirstBearer"], 900.0), "beats the first Bearer (%s, deaths %d)" % [_purse(), deaths])
+	for round in 12:
+		var anchor: Tearable = null
+		for piece in lady.anchors:
+			if is_instance_valid(piece) and not piece.is_gone():
+				anchor = piece
+				break
+		if anchor == null:
+			break
+		if player.is_dead():
+			await _wake_up()
+		if _threat(30.0):
+			await _battle(60.0)
+		var inward := (Vector3(0, 0, -61) - anchor.global_position) * Vector3(1, 0, 1)
+		await _go(anchor.global_position + inward.normalized() * 5.0, 30.0, 0.7)
+		for i in player.abilities.owned.size():
+			if player.abilities.current is TelekinesisAbility:
+				break
+			await _tap("ability_next")
+		await _until(func() -> bool: return anchor.is_gone() or anchor.loose or player.is_dead(), 14.0)
+		if not anchor.is_gone() and not player.is_dead():
+			await _aim(anchor.global_position)
+			await _tap("cast")
+			await _ticks(30)
+			await _tap("cast")
+	_check(await _until(func() -> bool: return crown.stage == Crown.Stage.GUARD and not lady.visible, 6.0), "Ysolde's crown comes down (health %.0f, deaths %d)" % [player.health.current, deaths])
+	_check(await _until(func() -> bool: return _knows("weight"), 6.0), "takes over the weight")
+
+
+func _storm(crown: Crown) -> void:
+	_check(await _until(func() -> bool: return crown.guard.energized, 10.0), "the last guard storms the hall")
+	await _go(Vector3(0, 0, -52.0), 30.0, 1.0)
+	await _ticks(100)
+	await _cast("weight")
+	_check(await _hunt(["Guard0", "Guard1", "Guard2", "Guard3", "Guard4", "Guard5"], 500.0), "and is crushed (%s, deaths %d)" % [_purse(), deaths])
 
 
 # --- walking ------------------------------------------------------------------------------------
@@ -214,7 +312,7 @@ func _go(target: Vector3, seconds := 90.0, radius := 0.4, direct := false) -> bo
 		await get_tree().physics_frame
 	_release_walk()
 	await _ticks(12)
-	print("      stuck at %v on the way to %v" % [player.global_position, target])
+	print("      stuck at %v on the way to %v (paused %s, window in front %s)" % [player.global_position, target, get_tree().paused, get_window().has_focus()])
 	print("      touching: ", range(player.get_slide_collision_count()).map(func(i: int) -> String: return str(player.get_slide_collision(i).get_collider())))
 	return false
 
@@ -295,6 +393,9 @@ func _battle(seconds: float) -> void:
 			await get_tree().physics_frame
 			continue
 		calm = 0
+		if target is Corvin and not (target as Corvin).plates.is_empty() and (target as Corvin).plates[0].loose and _sees(target):
+			await _rip(target as Corvin)
+			continue
 		var distance := target.global_position.distance_to(player.global_position)
 		var aim_at := target.global_position + Vector3.UP * (1.33 if target.data.front_armour < 1.0 else 1.45) * target.data.body_scale
 		var off := _steer(aim_at)
@@ -335,6 +436,36 @@ func _battle(seconds: float) -> void:
 		await get_tree().physics_frame
 	_release_walk()
 	_release("cast")
+
+
+## Tears one plate off with the own power and throws it back.
+func _rip(corvin: Corvin) -> void:
+	_release_walk()
+	_release("fire")
+	_release("cast")
+	for i in player.abilities.owned.size():
+		if player.abilities.current is TelekinesisAbility:
+			break
+		await _tap("ability_next")
+	var count := corvin.plates.size()
+	for i in 60:
+		if player.is_dead() or corvin.is_dead() or corvin.plates.is_empty() or not corvin.plates[0].loose:
+			return
+		var plate := corvin.plates[0]
+		for other in corvin.plates:  # The one that faces the player.
+			if other.global_position.distance_to(player.global_position) < plate.global_position.distance_to(player.global_position):
+				plate = other
+		if _steer(plate.global_position) < 1.5 and i > 4:
+			break
+		await get_tree().physics_frame
+	if player.abilities.energy < player.abilities.current.current_cost():
+		return
+	await _tap("cast")
+	await _ticks(12)
+	if corvin.plates.size() < count:
+		if not corvin.is_dead():
+			await _aim(corvin.global_position + Vector3.UP * 1.4)
+		await _tap("cast")
 
 
 ## Finds and beats the named enemies. Loots what they leave and picks up what is needed on the way.
@@ -658,13 +789,14 @@ func _crown_trial() -> void:
 	var crown := main.get("level") as Crown
 	_check(crown != null and crown.supply.energized and (crown.get_node("Gate") as CircuitGate).is_open and (crown.get_node("Bells") as BellPuzzle).solved, "saving keeps the open locks")
 	_check(await _go(Vector3(0, 0, -47.0), 60.0, 0.6), "walks into the round hall")
-	_check(crown.stage == Crown.Stage.TRIAL and not crown.boss.dormant, "the first Bearer wakes")
-	await _beat_boss(crown)
-	_check(await _until(func() -> bool: return crown.stage == Crown.Stage.VERDICT and crown.marenholt.visible, 8.0), "Marenholt steps out")
+	_check(crown.stage == Crown.Stage.TRIAL and not crown.boss.dormant and crown.ysolde.awake, "Ysolde and the first Bearer are awake")
+	await _ysolde(crown)
+	await _storm(crown)
+	_check(await _until(func() -> bool: return crown.stage == Crown.Stage.VERDICT and crown.cassian.visible, 8.0), "Cassian steps out")
 	await _ticks(60)
 	await _supply(12.0)
 	await _go(Vector3(2.0, 0.05, -53.9), 60.0)
-	_check(await _use_it(crown.marenholt.interactable), "speaks with Marenholt")
+	_check(await _use_it(crown.cassian.interactable), "speaks with Cassian")
 	await _keep("verdict")
 	await _verdict()
 
@@ -675,7 +807,7 @@ func _chapter_verdict() -> void:
 
 ## Hesitates once, sees one ending, continues from the start menu, and sees the other.
 func _verdict() -> void:
-	for ending: String in ["Öffnen", "Jonas abgeben"]:
+	for ending: String in ["Öffnen", "Ihren Platz"]:
 		var crown := main.get("level") as Crown
 		_check(crown != null and crown.stage == Crown.Stage.VERDICT and crown.valve.enabled, "stands before the decision")
 		for answer: String in ["Noch nicht", ending]:

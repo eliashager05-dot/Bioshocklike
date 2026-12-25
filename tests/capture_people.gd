@@ -32,8 +32,8 @@ func _ready() -> void:
 			main.level.set("_clock", Ascent.GLIDE_SECONDS - 1.0)
 			await get_tree().create_timer(6.0).timeout
 		"crown":
-			main.level.marenholt.visible = true
-			main.level.marenholt.process_mode = Node.PROCESS_MODE_INHERIT
+			main.level.cassian.visible = true
+			main.level.cassian.process_mode = Node.PROCESS_MODE_INHERIT
 	for who: Citizen in main.level.find_children("*", "Citizen", true, false):
 		if who.lines.is_empty() and who.face == null:
 			continue

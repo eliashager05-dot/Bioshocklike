@@ -1,16 +1,16 @@
 class_name City
 extends Node3D
-## Level script of Vesperine: the errand through avenue, gardens and archive, the bell, and the mood of each district.
+## Level script of Aurelia: the errand through avenue, gardens and archive, the bell, and the mood of each district.
 ## Once the player remembers, night falls and the way back is a fight (world/city_night.gd).
 
 enum Stage { ARRIVED, MASKED, GARDENS, RIDE, ARCHIVE, REVEALED, RETURN, ALLEY, OPEN }
 
 const GOALS: Array[String] = [
-	"Lass dir ein Abendgesicht anpassen. »Gesichter nach Maß«, linke Seite der Allee.",
+	"Finde deine Mutter. Ohne Abendgesicht lässt man dich nicht weiter: »Gesichter nach Maß«, linke Seite der Allee.",
 	"Geh über die Brücke in die Hängenden Gärten.",
 	"Erreiche die Seilbahn hinter dem Palmenhaus. Laut Waage bist du 25 zu schwer.",
 	"Fahr mit der Seilbahn zum Archiv.",
-	"Finde das Gefäß, das du selbst abgegeben hast.",
+	"Finde heraus, was im Archiv unter Nummer sieben liegt.",
 	"Sie kommen dich wiegen. Schlag dich zur Seilbahn durch.",
 	"Zurück durch die Gärten, über die Brücke, zur Allee.",
 	"Das Tor zur Krone liegt am östlichen Ende der Allee.",
@@ -48,6 +48,7 @@ const NIGHT := {
 @export var archive_lights: Array[Light3D] = []
 @export var hall: AABB  ## Inside of the archive.
 @export var night: CityNight
+@export var rising: RisingCity
 @export var tracks: Array[AudioStreamPlayer] = []  ## Ambience of avenue, gardens, archive.
 
 var stage := Stage.ARRIVED
@@ -101,10 +102,12 @@ func adopt(player: Player) -> void:
 	_face = 1.0 if Citizen.player_masked else 0.0
 	Events.mask_changed.emit(_face, 0.0)
 	Events.objective_changed.emit(GOALS[stage])
+	night.meet(player)
+	rising.settle(player.progress.risen)
 	if stage == Stage.ARRIVED:
 		SaveGame.request()
 		await get_tree().create_timer(3.0, false).timeout
-		Events.title_requested.emit("ABENDALLEE", "Bitte lächeln Sie. Oder lassen Sie es sich anpassen.")
+		Events.title_requested.emit("ABENDALLEE", "Irgendwo in dieser Stadt ist deine Mutter.")
 
 
 func _exit_tree() -> void:
@@ -180,7 +183,7 @@ func _on_face(_actor: Node3D, chosen: Interactable) -> void:
 	Events.fade_requested.emit(0.0, 1.6)
 	_player.controls_locked = false
 	await get_tree().create_timer(1.8, false).timeout
-	Events.subtitle_requested.emit(mask_maker.speaker, "Es passt. Es hat Ihnen auch die letzten zehn Male gepasst.", 5.0)
+	Events.subtitle_requested.emit(mask_maker.speaker, "Es passt. Ich musste nichts ändern. Seltsam, nicht wahr?", 5.0)
 	_busy = false
 	_advance(Stage.MASKED)
 	_next_bell = minf(_next_bell, 14.0)
@@ -199,7 +202,7 @@ func _on_bridge() -> void:
 		Events.subtitle_requested.emit(guard.speaker, "Ohne Gesicht? Hier? Es sind Kinder auf der Straße. Bitte, gehen Sie zur Maskenmacherin.", 5.0)
 		Sfx.play_at("citizen_voice", guard.global_position + Vector3.UP * 1.6, -4.0)
 	elif stage == Stage.MASKED and is_zero_approx(barrier.rotation.z):
-		Events.subtitle_requested.emit(guard.speaker, "Guten Abend. Ein schönes Gesicht. Ich habe Sie sofort nicht erkannt.", 4.5)
+		Events.subtitle_requested.emit(guard.speaker, "Guten Abend. Ein schönes Gesicht. Ganz die Familie.", 4.5)
 		Sfx.play_at("lever", barrier.global_position, -4.0)
 		create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(barrier, "rotation:z", _raised(), 1.8) \
 				.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -222,7 +225,7 @@ func _on_arrived(far_end: bool) -> void:
 		Events.title_requested.emit("DAS ARCHIV", "Nichts geht verloren. Es wird nur schwerer.")
 
 
-## The end of the errand: the player's own handwriting, the player's own city.
+## The end of the errand: number seven is the player, and the heart of the city is his mother.
 func _on_vessel() -> void:
 	if stage != Stage.ARCHIVE or _busy:
 		return
@@ -239,10 +242,10 @@ func _on_vessel() -> void:
 	Sfx.play_ui("memory", 0.0)
 	await get_tree().create_timer(2.4, false).timeout
 	for line: Array in [
-			["DEINE STIMME", "Triest, Hafenmauer. Jonas hat gelacht, bis die Welle kam.", 5.0],
-			["DEINE STIMME", "Ich habe ein Gefäß gebaut, das es für mich trägt. Und als ich es verschloss, hob der Tisch vom Boden ab.", 7.0],
-			["DEINE STIMME", "Ein Tisch. Ein Haus. Eine Stadt. Man muss nur genug Menschen finden, die vergessen wollen.", 6.5],
-			["DEINE STIMME", "Wenn du das hörst, bist du wieder zurückgekommen. Gib es nicht noch einmal ab.", 6.0]]:
+			["DEINE MUTTER", "Schlaf, Elian. Die Tassen schweben schon wieder. Das bist du, nicht ich.", 5.5],
+			["DEINE MUTTER", "Morgen setzen sie mich in das Glas, und die Stadt hängt an mir. Und dich legen sie in ein Haus am Berg, bis du reif bist.", 7.5],
+			["DEINE MUTTER", "Ysolde nennt dich Nummer sieben. Sie sagt, du könntest sie hundert Jahre tragen. Sie hat dabei gelächelt.", 7.0],
+			["DEINE MUTTER", "Falls du das je hörst: Du bist kein Ersatz. Du bist mein Sohn. Und jetzt lauf.", 6.0]]:
 		Events.subtitle_requested.emit(line[0], line[1], line[2])
 		await get_tree().create_timer(line[2] + 0.4, false).timeout
 	stage = Stage.REVEALED
@@ -256,9 +259,9 @@ func _on_vessel() -> void:
 	_player.view.add_trauma(0.9)
 	_player.controls_locked = false
 	toll()
-	Events.subtitle_requested.emit("ARCHIV", "Elfte Rückgabe. Bitte bleiben Sie, wo Sie sind. Man kommt Sie wiegen.", 6.0)
+	Events.subtitle_requested.emit("ARCHIV", "Nummer sieben ist erwacht. Bitte bleiben Sie, wo Sie sind. Die Familie kommt.", 6.0)
 	await get_tree().create_timer(5.0, false).timeout
-	Events.title_requested.emit("DU HAST SIE GEBAUT", "Und die Stadt weiß jetzt wieder, wer du bist.")
+	Events.title_requested.emit("NUMMER SIEBEN", "Deine Mutter trägt die Stadt. Du bist als Nächster dran.")
 	Events.objective_changed.emit(GOALS[stage])
 	_busy = false
 	SaveGame.request()

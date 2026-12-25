@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel:** Vesperine. **Aktuell:** Meilenstein 6 abgeschlossen, technischer Teil von Meilenstein 7 fertig, Bildsprache nach Referenzbildern überarbeitet (24.12.2026).
+**Arbeitstitel des Projekts:** Vesperine. Die Stadt im Spiel heißt seit 0.13.0 **Aurelia**. **Aktuell:** Version 0.13.0, die Geschichte der Vaelmonts (25.12.2026).
 
 ## Befehle
 
@@ -24,10 +24,20 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 
 ## Die Idee
 
-1931. Eine verlassene Wetterwarte misst seit Jahren nicht das Wetter, sondern ein Gewicht am Himmel. Darüber schwebt
-**Vesperine**, eine Stadt im ewigen Abend. Sie schwebt, weil ihre Bewohner alles ablegen, was sie unten hält: Schuld,
-Trauer, Erinnerung. Diese Last wird in Behältern gelagert. Jetzt wird die Stadt wieder schwerer, und jemand hat eine Rakete mit
-genau einem Sitz bestellt, passend für die Spielfigur. Übernatürliche Fähigkeiten stammen aus fremden, abgelegten Erinnerungen.
+Vorgabe von Elias (25.12.2026), sie gilt vor allen älteren Beschreibungen weiter unten.
+
+1931. **Elian**, etwa 19, ist unten in den Bergen als Findelkind bei dem wortkargen Bruno aufgewachsen. Nach Brunos Tod findet er einen Brief seiner Mutter
+und eine Karte zu einem verlassenen Haus. Darin steht eine Rakete mit genau einem Sitz. Sie bringt ihn nach **Aurelia**, eine Stadt, die schwebt, weil seine Mutter
+in der Herzkammer sie trägt. Elian ist Nummer 7: ein Vaelmont, den die Familie unten reifen ließ, um sie abzulösen.
+
+| Wer | Facette | Preis | Wo |
+|---|---|---|---|
+| Lady Ysolde | Die Last: macht alles schwerer | Knochen wie Glas, verlässt den Thronstuhl nie | runder Saal der Krone |
+| Corvin | Das Eisen: lenkt Metall wie einen Schwarm | fühlt seinen Körper nicht mehr, fast nur noch Prothesen | nachts vor dem Archiv |
+| Lyra | Die Feder: ihr Gesang macht leicht | fühlt nichts mehr | nachts am Tor zur Krone |
+| Lucan | Der Anker: seine Stimme drückt nieder | kann nie aufhören zu flüstern | nachts am Tor zur Krone |
+| Cassian | Der Riss: verlangsamt nur den eigenen Fall | die Scham | Stimme auf den Aufnahmen, am Ende am Hauptventil |
+| Elian | Der Sturz: heben und drücken | jede große Kraft hebt die Stadt ein Stück | die Spielfigur |
 
 ## Meilenstein 1: fertig
 
@@ -271,13 +281,31 @@ Herkunft der neuen Texturen, alle selbst erzeugt, nichts heruntergeladen:
 | `water_normal.png` | kleine Wellen | `tools/generate_ware_textures.gd` |
 | `ware_labels.png` | Etiketten, Zifferblätter, Porträts | `tools/generate_labels.gd` (braucht ein Fenster) |
 
+## Die Vaelmonts (0.13.0)
+
+Vorgabe von Elias: mehr Tiefe in der Geschichte, gebaut um das bestehende Spiel herum. Wege, Rätsel und Codes sind unverändert.
+
+- **Texte:** alle Schriftstücke, Aufnahmen, Schilder, Aufgaben und Gespräche erzählen jetzt die neue Geschichte.
+- **Stoß und Zug** gehört Elian von Anfang an. Er hebt damit auch Gegner an, schleudert sie und reißt loses Eisen ab.
+- **Kampf 1, Corvin:** Er steigt vor der Seilbahn am Archiv aus. Sechs Platten schützen ihn. Lose sind sie nur, wenn sein Schwarm fliegt oder er betäubt ist. Danach: **Eisen** (Schild aus Trümmern).
+- **Kampf 2, Lyra und Lucan:** Sie stehen sich am Platz vor dem Tor gegenüber. Kugeln wirken erst, wenn die Stimme des einen den anderen trifft. Danach: **Feder** (weite Sprünge) und **Anker** (Gegner festnageln).
+- **Kampf 3, Ysolde:** Sie ist nicht zu verletzen. Drei Halterungen tragen die eiserne Krone über ihr. Sie lockern sich nur, während sie drückt. Fallen alle drei, zieht ihre eigene Kraft die Krone herab.
+  Danach: **Last** (zerquetscht den ganzen Raum), gleich an ihrer letzten Wache zu erproben.
+- **Aurelia steigt:** Wer im Kampf viel Kraft einsetzt, hebt die Stadt. Die Wolken sinken, Stimmen melden sich, Gläubige knien am Weg.
+- **Zwei Enden:** die Mutter befreien und die Stadt sanft landen, oder ihren Platz einnehmen.
+- **Ersetzt:** der Torwächter und das alte zweite Gesicht. Dr. Marenholt ist nur noch der Wissenschaftler unten im Haus, seine Rolle oben hat Cassian.
+- **Alte Spielstände** (0.11 und 0.12) laden weiter. Wer an einem Kampf schon vorbei ist, bekommt die Fähigkeit trotzdem (`tests/old_saves_check.tscn`, Beispiele in `tests/old_saves`).
+- **Erste Trägerin:** 800 statt 1200 Lebenspunkte, weil Ysolde im selben Saal gleichzeitig drückt.
+- **Geprüft:** `run_tests` 323 Prüfungen, `full_run` vom Startmenü bis zu beiden Enden 269 Prüfungen ohne Fehler (drei Tode; danach nur die Lebenspunkte der Trägerin gesenkt und die Krone erneut geprüft), alte Spielstände, Laden im falschen Moment.
+  Bildzeit beim Gang durch Stadt und Gärten wie in 0.12.0 (Median etwa 10 bis 12 ms).
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.
 - Während des Flugs wird nicht gespeichert. Wer dort aufhört, beginnt wieder in der Kabine vor dem Start.
 - Bewohner gehen feste Runden, sie haben noch keinen Tagesablauf.
-- Aus Vesperine führt kein Weg zurück zur Station. Was dort liegen blieb, ist verloren.
-- Spielstände aus früheren Meilensteinen werden nicht übernommen (neue Version des Formats).
+- Aus Aurelia führt kein Weg zurück zur Station. Was dort liegen blieb, ist verloren.
+- Spielstände ab 0.11 werden übernommen, ältere nicht.
 - Bewohner sind nachts nur ausgeblendet, ihre Häuser öffnen sich nicht. Von der Krone führt kein Weg zurück in die Stadt.
 - Nach einem Ende geht es ins Startmenü. "Fortsetzen" führt dann in die Krone vor die Entscheidung.
 - Begehbar sind Maskenladen, Café, Haus Nummer 9, Palmenhaus, Schuppen und Archiv. Alle anderen Fassaden sind geschlossen.

@@ -1,6 +1,6 @@
 class_name Citizen
 extends Node3D
-## A resident of Vesperine: stands, sits or strolls, turns towards the player, answers when spoken to,
+## A resident of Aurelia: stands, sits or strolls, turns towards the player, answers when spoken to,
 ## mutters to the neighbours, and bows with everybody else when the bell tolls.
 
 @export var model: PackedScene
@@ -15,6 +15,7 @@ extends Node3D
 @export var route: Array[Vector3] = []  ## Strolls between these points if there are at least two.
 @export var hover := 0.0  ## Some residents have put down more than they should have.
 @export var pose := "idle"  ## Resting animation: "idle" or "sit".
+@export var kneels := false  ## On both knees, whatever the arms are doing.
 @export var bows := true
 @export var interactable: Interactable
 
@@ -76,6 +77,8 @@ func _ready() -> void:
 	for clip: String in ["idle", "walk", "bow", "sit", "cower"]:
 		if _anim.has_animation(clip):
 			_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	if kneels:
+		_model.position.y = Kneeling.give(_model, self)
 	_language = BodyLanguage.give(_model, self)
 	_anim.play(pose)
 	_anim.seek(randf() * 2.5)
@@ -116,7 +119,8 @@ func _physics_process(delta: float) -> void:
 		_face_motion.mood = &"alarm" if _fright > 0.0 else mood
 		_face_motion.mood_strength = 0.95 if _fright > 0.0 else 0.45
 	_phase += delta
-	_model.position.y = hover * (1.0 + 0.25 * sin(_phase * 0.9))
+	if not kneels:
+		_model.position.y = hover * (1.0 + 0.25 * sin(_phase * 0.9))
 	if _bowing > 0.0:
 		_language.calm = true
 		_play(pose if pose == "sit" else "bow")

@@ -6,9 +6,7 @@
 script = ExtResource("1")
 title = "Willkommen! Ein Blatt für Ankommende"
 date = "Bezirk Ankunft"
-body = "Sie sind da, und es ist Abend. Das bleibt so.
-
-Erstens: Lassen Sie sich wiegen. Zweitens: Geben Sie ab, was Sie drückt. Schuld, Trauer, einzelne Namen. Unsere Gefäße fassen alles. Drittens: Genießen Sie die Aussicht.
-
-Es gibt in Vesperine keine Friedhöfe. Wir hatten nie Bedarf."
+body = "Sie sind da, und es ist Abend. Das bleibt so, denn die Vaelmonts halten uns.
+Erstens: Lassen Sie sich wiegen. Zweitens: Geben Sie ab, was Sie drückt. Schuld, Trauer, einzelne Namen. Je leichter wir sind, desto leichter hat es das Herz. Drittens: Genießen Sie die Aussicht.
+Es gibt in Aurelia keine Friedhöfe. Wir hatten nie Bedarf."
 signature = "Das Waagenamt"

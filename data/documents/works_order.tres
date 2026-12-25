@@ -7,8 +7,7 @@ script = ExtResource("1")
 title = "Dienstanweisung Uhrwerk"
 date = "Krone, ohne Datum"
 body = "Das Tor öffnet, wenn drei Dinge stimmen.
-
 Erstens das Wasserrad. Der Hebel friert zu, seit dort oben niemand mehr warm ist.
 Zweitens die Spule gegenüber. Sie ist durchgebrannt und lässt sich nur mit einem Schlag schließen, und auch das erst, wenn das Rad läuft.
-Drittens das Gewicht. Genau fünfzehn. Die Gewichte stehen auf dem hohen Bord, damit niemand sie anfasst."
-signature = "Die Werkmeisterin"
+Drittens das Gewicht. Genau fünfzehn. Die Gewichte stehen auf dem hohen Bord, wo nur ein Vaelmont hinkommt: einer, der zieht, oder einer, der springt."
+signature = "Corvin Vaelmont, Werkmeister der Krone"

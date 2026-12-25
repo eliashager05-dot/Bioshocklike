@@ -67,6 +67,7 @@ func _drop_ahead() -> bool:
 func _crash() -> StringName:
 	var front := enemy.global_position + _way * 0.8 + Vector3.UP
 	Sfx.play_at("slam", front, 4.0)
+	Events.wall_rammed.emit(front)
 	Fx.vapour(front, -_way, 40)
 	for i in enemy.get_slide_collision_count():
 		var reactive := Reactive.of(enemy.get_slide_collision(i).get_collider())

@@ -4,12 +4,11 @@
 
 [resource]
 script = ExtResource("1")
-title = "Notenblatt, Kinderschrift"
-date = "Triest, Sommer 1910"
-body = "Fünf Glocken hat das Haus am Hafen.
+title = "Wiegenlied"
+date = "Eingeritzt, tief unten, wo ein Kind sitzen würde"
+body = "Fünf Glocken hat das Haus im Wind.
 So geht mein Lied:
-
 Zwei, vier, eins, fünf, drei.
-
-Mama sagt, es klingt falsch. Ich finde, es klingt nach uns."
-signature = "Jonas"
+Dann schläft das Kind.
+Lyra sagt, es klingt falsch. Ich finde, es klingt nach uns beiden."
+signature = "Für E."

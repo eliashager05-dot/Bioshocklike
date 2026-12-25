@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://player/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "anchor_time"
+order = 25
+title = "Anker: tiefer Grund"
+description = "Dauer: +2 Sekunden"
+target = "res://data/abilities/anchor.tres"
+property = "seconds"
+step = 2.0
+costs = Array[int]([5, 8])

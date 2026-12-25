@@ -4,11 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-title = "An die, die nach mir kommt"
+title = "Was hier gelagert wurde"
 date = "Ohne Datum"
-body = "Sie nennen es Vesperine. Dort oben ist immer Abend, und niemand weint.
-
-Ich habe gefragt, wie eine Stadt schweben kann. Man hat gelächelt und gesagt: Wir haben alles abgelegt, was uns unten hielt.
-
-Ich habe die Behälter gesehen, in denen sie es aufbewahren. Auf einem stand mein Name. Ich weiß nicht mehr, was darin war."
+body = "Sie nennen es Aurelia. Dort oben ist immer Abend, und niemand weint.
+Ich habe gefragt, wie eine Stadt schweben kann. Man sagte: Die Familie Vaelmont trägt sie, das ist ein göttliches Gesetz. Es ist kein Gesetz. Es ist eine Frau in einem Glas.
+Wenn sie verbraucht ist, brauchen sie die Nächste. Darum dieses Haus. Darum die Betten mit den Nummern. Sechs sind hinaufgefahren, und keiner hat ein Jahr getragen.
+Das siebte Bett ist leer. Bruno sagt, das Kind sei gestorben. Er lügt schlecht. Gott sei Dank lügt er."
 signature = "Ilse"

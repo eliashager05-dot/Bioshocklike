@@ -7,9 +7,7 @@ script = ExtResource("1")
 title = "Besucherschein"
 date = "Waagenamt, Tor Ankunft"
 body = "Wiegung: 25 zu schwer.
-Art des Übergewichts: nicht feststellbar. Fahrgast gibt an, nichts zu wissen.
-
+Art des Übergewichts: nicht feststellbar. Der Zeiger hob sich, bevor der Fahrgast die Platte betrat.
 Aufenthalt gestattet, solange ein Abendgesicht getragen wird. Gesichter nach Maß, linke Seite der Allee. Kostenlos. Verpflichtend.
-
 Zum Abgleich der Akte bitte im Archiv melden: über die Brücke, durch die Gärten, mit der Seilbahn."
-signature = "Besuch Nr. 11"
+signature = "Nummer 7"

@@ -4,7 +4,8 @@ extends Node
 ## Loading happens before the level enters the tree: nodes only restore variables in load_state()
 ## and build their look from them in _ready().
 
-const VERSION := 3
+const VERSION := 4
+const OLDEST := 3  ## Still readable. Nodes marked with the meta "since" are newer than such a save and stay.
 
 var path := "user://save.json"
 
@@ -40,7 +41,7 @@ func _process(delta: float) -> void:
 
 
 func is_safe(player: Player) -> bool:
-	return not player.is_dead() and player.grounded and not get_tree().get_nodes_in_group("enemies").any(
+	return not player.is_dead() and player.grounded and not get_tree().has_group("duel") and not get_tree().get_nodes_in_group("enemies").any(
 			func(e: Enemy) -> bool: return e.is_hunting() and not e.is_charmed())
 
 
@@ -76,7 +77,7 @@ func _parse(from: String) -> Dictionary:
 	if json.parse(FileAccess.get_file_as_string(from)) != OK or not json.data is Dictionary:
 		return {}
 	var data: Dictionary = json.data
-	return data if int(data.get("version", 0)) == VERSION and data.has("nodes") and data.has("player") else {}
+	return data if int(data.get("version", 0)) in range(OLDEST, VERSION + 1) and data.has("nodes") and data.has("player") else {}
 
 
 ## Call on a freshly instantiated level that is not in the tree yet.
@@ -86,7 +87,7 @@ func apply_level(level: Node, data: Dictionary) -> void:
 		var key := String(level.get_path_to(node))
 		if nodes.has(key):
 			node.call("load_state", str_to_var(nodes[key]))
-		else:
+		elif int(node.get_meta("since", 0)) <= int(data.get("version", VERSION)):
 			node.free()
 
 

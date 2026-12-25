@@ -39,7 +39,11 @@ func _ready() -> void:
 	crown.ambush = _circuit("Ambush", false)
 	crown.trial = _circuit("Trial", false)
 	crown.support = [_circuit("HelpersA", false), _circuit("HelpersB", false)] as Array[PowerCircuit]
-	_cloud_sea()
+	crown.guard = _circuit("Guard", false)
+	crown.guard.set_meta("since", 4)
+	crown.rising = RisingCity.new()
+	crown.rising.clouds = _cloud_sea()
+	_add_plain(crown.rising, "Rising", crown)
 	_outside()
 	_foyer()
 	_works()
@@ -47,6 +51,7 @@ func _ready() -> void:
 	_round_hall()
 	_people()
 	_enemies()
+	_throne()
 	_sound()
 	crown.spawn = _add(Marker3D.new(), "Spawn", MeshKit.at(Vector3(0, 0.05, 6.4))) as Marker3D
 	kit.flush()
@@ -94,7 +99,7 @@ func _foyer() -> void:
 	# Desk with the voice, the orders and the supplies.
 	kit.block("walnut", MeshKit.at(Vector3(5.7, 0.45, -1.2)), Vector3(1.1, 0.9, 5.0), "wood", 0.04)
 	kit.box("walnut", MeshKit.at(Vector3(5.6, 0.92, -1.2)), Vector3(1.4, 0.05, 5.2), 0.02)
-	_recorder(Vector3(5.5, 0.945, 0.4), -90.0, "marenholt_crown")
+	_recorder(Vector3(5.5, 0.945, 0.4), -90.0, "cassian_crown")
 	_paper(Vector3(5.35, 0.95, -0.7), -80.0, "works_order")
 	_ammo(Vector3(5.5, 0.945, -1.7), "shells", 8, "book_b")
 	_ammo(Vector3(5.4, 0.945, -2.1), "revolver", 18, "cloth_red")
@@ -103,9 +108,9 @@ func _foyer() -> void:
 	_shards(Vector3(-6.0, 0, 6.6), 3)
 	# Three vessels for whoever comes without them.
 	kit.block("night_marble", MeshKit.at(Vector3(5.9, 0.4, 5.0)), Vector3(0.8, 0.8, 2.6), "stone", 0.03)
-	for spare: Array in [["shock", 4.2, "glow_blue", Color(0.45, 0.68, 1.0), "Gewitter über Triest, 1911"], ["fire", 5.0, "glow_fire", Color(1.0, 0.5, 0.18), "Der Brand in der Färbergasse, 1904"],
-			["telekinesis", 5.8, "glow_violet", Color(0.62, 0.42, 1.0), "Die Hand, die festhielt"]]:
-		_vessel("Spare" + (spare[0] as String).capitalize(), Vector3(5.8, 0.8, spare[1]), spare[0], spare[2], spare[3], "Residuum: " + spare[4], "[Q] wechselt die Fähigkeit.")
+	for spare: Array in [["shock", 4.2, "glow_blue", Color(0.45, 0.68, 1.0), "Residuum: Gewitter, Sommer 1911"], ["fire", 5.0, "glow_fire", Color(1.0, 0.5, 0.18), "Residuum: Brand in der Färbergasse, 1904"],
+			["telekinesis", 5.8, "glow_violet", Color(0.62, 0.42, 1.0), "Stoß und Zug"]]:
+		_vessel("Spare" + (spare[0] as String).capitalize(), Vector3(5.8, 0.8, spare[1]), spare[0], spare[2], spare[3], spare[4], "[Q] wechselt die Kraft.")
 		crown.spares[spare[0]] = level.get_node("Spare" + (spare[0] as String).capitalize()) as Pickup
 	_zone("ZoneFoyer", Vector3(0, 3.2, 1.0), Vector3(13.4, 6.4, 13.4), &"ReverbRoom", 0.4)
 	_probe(Vector3(0, 3.2, 1.0), Vector3(14, 6.6, 14), Color(0.05, 0.05, 0.08))
@@ -144,7 +149,7 @@ func _foyer_dressing() -> void:
 			for t: float in [-1.0, 1.0]:
 				_drape(top * MeshKit.at(Vector3(t * 0.75, 0, 0)), 0.8, 4.2, t, "cloth_wine")
 		_banner(MeshKit.at(Vector3(s * 4.6, 6.1, -5.68)), 1.1, 1.9)
-	# Ten visits, ten sitters without a face. The eleventh frame is ready.
+	# Those who were used up, between the family. Nobody painted the sixth in time. The last frame is ready.
 	for i in 11:
 		var s := -1.0 if i % 2 else 1.0
 		var place := MeshKit.at(Vector3(s * 6.62, 2.75, [-4.6, -0.8, 3.0, 6.8][i / 2 % 4]), Vector3(0, -s * 90.0, 0))
@@ -152,7 +157,7 @@ func _foyer_dressing() -> void:
 			place = MeshKit.at(Vector3([-4.6, 4.6, 4.6][i - 8], 2.75, 7.68 if i == 10 else -5.68), Vector3(0, 180.0 if i == 10 else 0.0, 0))
 		_picture(place, 0.95, 1.3, "visit_%d" % i if i < 10 else "")
 		kit.box("gold", place * MeshKit.at(Vector3(0, -0.92, 0.03)), Vector3(0.7, 0.2, 0.03), 0.01)
-		_small_sign("%d. Besuch" % (i + 1) if i < 10 else "11. Besuch\nBitte stillhalten", place * MeshKit.at(Vector3(0, -0.92, 0.05)), 0.09 if i < 10 else 0.065, Color(0.12, 0.06, 0.02))
+		_small_sign(["Nummer 1", "Cassian\n(verstoßen)", "Nummer 2", "Nummer 3", "Nummer 4", "Lucan", "Nummer 5", "Lyra", "Corvin", "Lady Ysolde", "Nummer 7\nBitte stillhalten"][i], place * MeshKit.at(Vector3(0, -0.92, 0.05)), 0.065 if i in [1, 10] else 0.09, Color(0.12, 0.06, 0.02))
 	_chandelier(Vector3(0, 4.9, 0.3), 6.5, 1.3)
 	for z: float in [0.4, 1.9]:
 		_treatment_chair(MeshKit.at(Vector3(-5.6, 0, z), Vector3(0, 90, 0)))
@@ -311,7 +316,7 @@ func _weighing() -> void:
 	kit.box("gold", MeshKit.at(Vector3(9.4, 3.36, -27.98)), Vector3(6.4, 0.1, 0.06), 0.01)
 	for i in 5:
 		kit.box("night_marble", MeshKit.at(Vector3(6.8 + i * 1.3, 1.7, -27.96)), Vector3(0.3, 3.2, 0.16), 0.03)
-	_sign("UNERREICHBAR ABGELEGT", MeshKit.at(Vector3(9.4, 2.7, -27.86)), 0.2, Color(0.95, 0.78, 0.45))
+	_sign("NUR FÜR VAELMONTS", MeshKit.at(Vector3(9.4, 2.7, -27.86)), 0.2, Color(0.95, 0.78, 0.45))
 	_weight(Vector3(7.6, 3.6, -28.2), 5.0, "Ein Versprechen")
 	_weight(Vector3(9.4, 3.6, -28.2), 10.0, "Ein Bruder")
 	_weight(Vector3(11.2, 3.62, -28.2), 20.0, "Eine Schuld")
@@ -337,7 +342,7 @@ func _bells() -> void:
 	_paper(Vector3(6.2, 0.93, -7.4), 170.0, "bell_song")
 	kit.block("walnut", MeshKit.at(Vector3(12.1, 0.4, -10.8)), Vector3(0.8, 0.8, 0.9), "wood", 0.03)
 	puzzle.reward.append(_shards(Vector3(12.1, 0.8, -10.65), 8))
-	_tonic(Vector3(12.1, 0.8, -11.05), "health", 25.0, "cloth_red", "Jonas' Hustensaft: mehr Leben")
+	_tonic(Vector3(12.1, 0.8, -11.05), "health", 25.0, "cloth_red", "Hustensaft für E.: mehr Leben")
 	puzzle.reward.append(level.get_child(-1) as Node3D)
 	_glow(Vector3(10.0, 3.4, -8.2), Color(1.0, 0.78, 0.5), 3.5, 7.0)
 
@@ -502,14 +507,14 @@ func _round_hall() -> void:
 
 
 func _people() -> void:
-	crown.marenholt = _resident("Marenholt", "lady", HC + Vector3(2.3, 0.01, 5.4), 160.0, Color(0.34, 0.36, 0.42), "DR. MARENHOLT",
-			["Ich habe das Glas geputzt, das Ventil geölt und Ihre Briefe geschrieben. Drehen kann es nur, wem es gehört.",
-			"Ich sage Ihnen nicht, was richtig ist. Beim dritten Mal habe ich es gesagt, und Sie haben mir nicht verziehen.",
-			"Wenn Sie öffnen, sinken wir. Langsam. Ich habe es ausgerechnet. Die meisten werden weinen, und niemand wird fallen.",
-			"Wenn Sie ihn abgeben, komme ich Sie in zwei Jahren wieder holen. Ich verspreche es. Ich habe es immer gehalten."])
-	crown.marenholt.bows = false
-	# She carries her own little light: this is the face the whole journey leads to.
-	var candle := _add(OmniLight3D.new(), "Candle", Transform3D(Basis.IDENTITY, Vector3(0.55, 1.95, -0.95)), crown.marenholt) as OmniLight3D
+	crown.cassian = _resident("Cassian", "man", HC + Vector3(2.3, 0.01, 5.4), 160.0, Color(0.34, 0.36, 0.42), "CASSIAN",
+			["Ich habe Bruno den Brief gebracht. Er hat geweint und mir Suppe gegeben. In der Krone hat mir nie jemand Suppe gegeben.",
+			"Ich kann meinen eigenen Fall verlangsamen, drei Sekunden lang. Dafür haben sie mich verstoßen. Heute war ich zum ersten Mal froh darum.",
+			"Wenn du öffnest, sinken wir. Langsam, wenn du uns trägst. Du kannst beide Richtungen. Das konnte keiner von uns.",
+			"Wenn du dich hineinsetzt, knien sie morgen alle. Sie knien jetzt schon, unten auf der Allee. Es fühlt sich gut an, oder? Genau das macht mir Angst."])
+	crown.cassian.bows = false
+	# He carries his own little light: this is the face the whole journey leads to.
+	var candle := _add(OmniLight3D.new(), "Candle", Transform3D(Basis.IDENTITY, Vector3(0.55, 1.95, -0.95)), crown.cassian) as OmniLight3D
 	candle.light_color = Color(1.0, 0.72, 0.45)
 	candle.light_energy = 1.7
 	candle.omni_range = 2.6
@@ -517,7 +522,7 @@ func _people() -> void:
 	# Those whose memories were given back wait in the foyer, each with something to give.
 	for friend: Array in [
 			["plum", "lady", Vector3(-4.8, 0, 1.0), 90.0, Color(0.6, 0.42, 0.66), "PFLAUMENFRAU", ["Matteo. Er hieß Matteo. Ich habe heute zum ersten Mal wieder seinen Namen gerufen.", "Nehmen Sie. Die sind für jemanden mit nassen Händen."]],
-			["quint", "worker", Vector3(-4.8, 0, 3.2), 90.0, Color(0.42, 0.52, 0.32), "OBERGÄRTNER QUINT", ["Sie hat falsch gesungen. So falsch! Hören Sie, ich kann es noch.", "Das hier habe ich vom Baum zurückgeholt. Er war nicht böse."]],
+			["quint", "worker", Vector3(-4.8, 0, 3.2), 90.0, Color(0.42, 0.52, 0.32), "OBERGÄRTNER QUINT", ["Sie hat falsch gesungen. So falsch! Hören Sie, ich kann es noch.", "Das hier habe ich vom Baum zurückgeholt. Er hat Ihren Namen gesagt. Den richtigen."]],
 			["weeper", "worker", Vector3(-4.8, 0, 5.2), 90.0, Color(0.35, 0.33, 0.3), "DER MANN AUS NR. 14", ["Marta. Mit M. Ich wusste es doch. Mit M!", "Man wollte mich hinauswerfen. Aber wer so viel wiegt wie ich jetzt, den hebt keiner mehr an."]]]:
 		var place := _add(Node3D.new(), "Friend" + (friend[0] as String).capitalize(), MeshKit.at(Vector3.ZERO))
 		var who := _citizen(place, "Person", "citizen_" + friend[1], friend[2], friend[3], friend[4], friend[5], PackedStringArray(friend[6]))
@@ -539,11 +544,89 @@ func _enemies() -> void:
 	_enemy("AmbushLightB", "light", Vector3(3.4, 0.05, -30.4), 180.0, crown.ambush, true, "shells", 4)
 	_enemy("AmbushWeigher", "weigher", Vector3(-3.6, 0.05, -30.0), 180.0, crown.ambush, true, "shells", 4)
 	_enemy("AmbushCollector", "collector", Vector3(-0.8, 0.05, -29.6), 180.0, crown.ambush, true, "revolver", 6)
-	crown.boss = _enemy("FirstBearer", "first_bearer", HC + Vector3(0, 0.05, -14.0), 180.0, crown.trial, true, "shells", 0)
+	crown.boss = _enemy("FirstBearer", "first_bearer", HC + Vector3(-7.5, 0.05, -8.0), 180.0, crown.trial, true, "shells", 0)
 	for i in 2:
 		_enemy("HelperA%d" % i, "light", HC + _polar(140.0 + 80.0 * i, 17.6, 0.05), 180.0, crown.support[0], true, "shells", 4)
 	_enemy("HelperB0", "weigher", HC + _polar(200.0, 17.6, 0.05), 180.0, crown.support[1], true, "shells", 6)
 	_enemy("HelperB1", "collector", HC + _polar(150.0, 17.6, 0.05), 180.0, crown.support[1], true, "revolver", 6)
+
+
+## Ysolde on her chair, the iron crown above her and the three chains that hold it.
+func _throne() -> void:
+	kit.chunk = "throne"
+	var seat := HC + Vector3(0, 0, -17.2)
+	kit.lathe("night_marble", MeshKit.at(seat), [Vector2(3.0, 0), Vector2(2.9, 0.1), Vector2(2.5, 0.12), Vector2(2.4, 0.22), Vector2(0, 0.22)], 48)
+	kit.torus("gold", MeshKit.at(seat + Vector3.UP * 0.12), 2.7, 0.03, 48, 5)
+	var back := seat + Vector3(0, 0.22, -0.62)
+	kit.block("mahogany", MeshKit.at(back + Vector3(0, 1.5, 0)), Vector3(1.5, 3.0, 0.24), "wood", 0.04)
+	kit.box("cloth_wine", MeshKit.at(back + Vector3(0, 1.55, 0.14)), Vector3(1.05, 2.1, 0.08), 0.03)
+	kit.box("mahogany", MeshKit.at(seat + Vector3(0, 0.44, -0.2)), Vector3(1.3, 0.44, 0.9), 0.04)
+	kit.box("cloth_wine", MeshKit.at(seat + Vector3(0, 0.68, -0.18)), Vector3(1.0, 0.06, 0.8), 0.03)
+	kit.torus("gold", MeshKit.at(back + Vector3(0, 3.35, 0), Vector3(90, 0, 0)), 0.5, 0.06, 36, 8)
+	for s: float in [-1.0, 1.0]:
+		kit.box("mahogany", MeshKit.at(seat + Vector3(s * 0.66, 0.95, -0.16)), Vector3(0.14, 0.1, 0.9), 0.03)
+		kit.box("mahogany", MeshKit.at(seat + Vector3(s * 0.66, 0.6, 0.22)), Vector3(0.12, 0.66, 0.12), 0.02)
+		kit.sphere("gold", seat + Vector3(s * 0.66, 1.02, 0.3), 0.08, 14)
+		kit.lathe("gold", MeshKit.at(back + Vector3(s * 0.7, 3.0, 0)), [Vector2(0.12, 0), Vector2(0.09, 0.1), Vector2(0.13, 0.22), Vector2(0, 0.42)], 14)
+	_glow(seat + Vector3(0, 3.2, 2.4), Color(0.8, 0.5, 1.0), 2.2, 8.0)
+	var iron := _add(Node3D.new(), "IronCrown", MeshKit.at(seat + Vector3(0, 7.4, 0.3))) as Node3D
+	var k := kit.part(iron)
+	k.torus("iron", MeshKit.at(Vector3.ZERO), 2.3, 0.2, 48, 10)
+	k.torus("gold", MeshKit.at(Vector3(0, 0.34, 0)), 2.3, 0.07, 48, 8)
+	k.torus("iron", MeshKit.at(Vector3(0, 0.62, 0)), 2.36, 0.12, 48, 8)
+	for i in 12:
+		var deg := i * 30.0
+		k.box("iron", MeshKit.at(_polar(deg, 2.34, 0.3), Vector3(0, deg, 0)), Vector3(0.3, 0.7, 0.14), 0.03)
+		k.lathe("iron" if i % 2 else "gold", MeshKit.at(_polar(deg, 2.38, 0.7)), [Vector2(0.17, 0), Vector2(0.13, 0.5), Vector2(0.17, 0.62), Vector2(0, 1.5 if i % 2 == 0 else 1.0)], 10)
+	for i in 3:
+		k.tube("iron", [_polar(i * 120.0 + 60.0, 2.3, 0.6), Vector3(0, 2.4, 0)], 0.06, 6)
+	k.flush()
+	var ysolde := Ysolde.new()
+	for deg: float in [67.5, 292.5, 157.5]:
+		var at := HC + _polar(deg, 13.3, 4.0)
+		var anchor := _add(Tearable.new(), "Anchor%d" % int(deg), MeshKit.at(at, Vector3(0, deg + 180.0, 0))) as Tearable
+		anchor.size = Vector3(1.0, 1.0, 0.5)
+		anchor.strength = 170.0
+		var a := kit.part(anchor)
+		a.box("iron", MeshKit.at(Vector3.ZERO), Vector3(0.95, 0.95, 0.22), 0.04)
+		a.torus("gold", MeshKit.at(Vector3(0, 0, 0.16), Vector3(90, 0, 0)), 0.3, 0.07, 28, 8)
+		a.sphere("glow_violet", Vector3(0, 0, 0.16), 0.13, 14)
+		for x: float in [-0.36, 0.36]:
+			for y: float in [-0.36, 0.36]:
+				a.sphere("gold", Vector3(x, y, 0.12), 0.06, 8)
+		var turn := MeshKit.at(at, Vector3(0, deg + 180.0, 0)).affine_inverse()
+		var above := at + Vector3.UP * 5.4
+		a.torus("iron", turn * MeshKit.at(above, Vector3(0, deg, 90)), 0.28, 0.06, 20, 6)
+		a.tube("iron", [turn * (at + Vector3.UP * 0.3), turn * above, turn * (iron.position + Vector3(0, 2.4, 0))], 0.055, 6)
+		a.flush()
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(0.75, 0.4, 1.0)
+		lamp.light_energy = 1.6
+		lamp.omni_range = 3.5
+		_add(lamp, "Lamp", MeshKit.at(Vector3(0, 0, 0.8)), anchor)
+		ysolde.anchors.append(anchor)
+	var rubble := _add(Node3D.new(), "Rubble", MeshKit.at(seat)) as Node3D
+	var r := kit.part(rubble)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 34:
+		var far := rng.randf_range(0.3, 2.6)
+		var size := rng.randf_range(0.18, 0.6)
+		r.box("night_marble" if i % 3 else "mahogany", MeshKit.at(_polar(rng.randf_range(0, 360), far, 0.22 + size * 0.3 + maxf(0.0, 0.7 - far * 0.35)), Vector3(rng.randf_range(-40, 40), rng.randf_range(0, 180), rng.randf_range(-40, 40))), Vector3(size, size * 0.7, size * 1.3), 0.04)
+	r.flush()
+	_citizen(level, "Ysolde", "citizen_woman_sit", seat + Vector3(0, 0.24, -0.1), 180.0, Color(0.3, 0.2, 0.36), "LADY YSOLDE", PackedStringArray(), ysolde)
+	ysolde.pose = "sit"
+	ysolde.bows = false
+	ysolde.iron_crown = iron
+	ysolde.rubble = rubble
+	ysolde.set_meta("since", 4)
+	crown.ysolde = ysolde
+	# The family's last guard waits in the passage behind the gate.
+	for i in 6:
+		var kind: String = ["weigher", "light", "collector", "light", "weigher", "collector"][i]
+		var enemy := _enemy("Guard%d" % i, kind, HC + Vector3(-2.0 + 2.0 * (i % 3), 0.05, 19.4 + 2.2 * (i / 3)), 0.0, crown.guard, true, "shells", 3)
+		enemy.set_meta("since", 4)
+		crown.guards.append(enemy)
 
 
 func _sound() -> void:

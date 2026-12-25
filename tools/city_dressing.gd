@@ -108,8 +108,8 @@ func _monument(p: Vector3) -> void:
 			_face(kit, face * MeshKit.at(Vector3(0, 2.0, 1.52), Vector3(-3, 0, 0)), 4.6, 0.0, 18)
 		c.urn(p + _polar(i * 45.0 + 22.5, 2.62, 0.2), 0.62)
 	var plate := MeshKit.at(p, Vector3(0, -90, 0))
-	_sign("DEM GRÜNDER", plate * MeshKit.at(Vector3(0, 2.3, 1.64)), 0.13, Color(1.0, 0.8, 0.45))
-	_sign("Er nahm uns alles.\nWir danken ihm.", plate * MeshKit.at(Vector3(0, 1.88, 1.64)), 0.1, Color(1.0, 0.8, 0.45))
+	_sign("DEM ERSTEN VAELMONT", plate * MeshKit.at(Vector3(0, 2.3, 1.64)), 0.13, Color(1.0, 0.8, 0.45))
+	_sign("Er hob uns.\nWir danken ihm.", plate * MeshKit.at(Vector3(0, 1.88, 1.64)), 0.1, Color(1.0, 0.8, 0.45))
 	for s: float in [0.0, 180.0]:
 		_sign("NAME\nauf eigenen Wunsch\nentfernt", MeshKit.at(p, Vector3(0, s, 0)) * MeshKit.at(Vector3(0, 2.0, 1.64)), 0.1, Color(0.9, 0.7, 0.4))
 	var stand := MeshKit.at(p + Vector3.UP * (TOP + 0.1), Vector3(0, 90, 0)).scaled_local(Vector3.ONE * SCALE)

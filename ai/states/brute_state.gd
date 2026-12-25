@@ -22,6 +22,8 @@ func tick(delta: float) -> StringName:
 	if senses.sees_target and enemy.attack_ready():
 		if distance < enemy.data.reach:
 			return &"attack"
+		if enemy.data.projectile and time > _next_charge * 0.6 and distance > enemy.data.reach + 2.0 and randf() < 0.55:
+			return &"swarm"
 		if time > _next_charge and distance > enemy.data.reach + 1.0 and distance < 22.0 and _clear(goal):
 			return &"charge"
 	if distance > enemy.data.reach * 0.7:

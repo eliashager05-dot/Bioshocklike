@@ -1,5 +1,5 @@
 extends SkylineBuilder
-## Bakes world/skyline.scn: every distant part of Vesperine. Levels place this scene, so it exists only once.
+## Bakes world/skyline.scn: every distant part of Aurelia. Levels place this scene, so it exists only once.
 ## Origin = the rocket dock of the arrival district.
 ## Run: godot --headless --path . res://tools/build_skyline.tscn
 
@@ -73,7 +73,7 @@ func _city() -> void:
 	span.k.flush()
 
 
-## The rest of Vesperine: districts beyond everything that can be reached, three kinds placed many times.
+## The rest of Aurelia: districts beyond everything that can be reached, three kinds placed many times.
 func _backdrop() -> void:
 	var masters: Array[Node3D] = []
 	for kind in 3:

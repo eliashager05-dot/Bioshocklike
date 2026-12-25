@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-title = "Die Hand, die losließ, 1919"
-description = "Er hat zu spät zugegriffen. Seitdem greift er nach allem."
+title = "Stoß und Zug"
+description = "Deine eigene Kraft. Zieh Dinge oder Gegner in die Luft, dann schleudere sie."
 cost = 15.0
 cooldown = 0.35
 loudness = 9.0

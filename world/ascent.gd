@@ -1,6 +1,6 @@
 class_name Ascent
 extends Node3D
-## Level script of the journey: rocket cabin, launch, storm, first sight of Vesperine, arrival.
+## Level script of the journey: rocket cabin, launch, storm, first sight of Aurelia, arrival.
 ## The cabin never moves. Everything outside does, so the player can look and act freely inside it.
 
 enum Phase { GROUND, COUNTDOWN, CLIMB, HEAVY, BREAKTHROUGH, GLIDE, DOCKED, CITY }
@@ -146,14 +146,14 @@ func _process(delta: float) -> void:
 
 func _greet() -> void:
 	await get_tree().create_timer(2.5, false).timeout
-	_say("Willkommen an Bord. Bitte führen Sie die Startprüfung durch: Kreisel, Treibstoff, Kuppel.", 6.0)
+	_say("Willkommen an Bord, Nummer sieben. Bitte führen Sie die Startprüfung durch: Kreisel, Treibstoff, Kuppel.", 6.0)
 
 
 func _on_checked() -> void:
 	if gyro.done and valve.done and dome_lever.done:
 		seat_use.enabled = true
 		seat_use.prompt = "Hinsetzen und anschnallen"
-		_say("Prüfung abgeschlossen. Nehmen Sie Platz. Die Gurte kennen Ihre Maße.", 5.0)
+		_say("Prüfung abgeschlossen. Nehmen Sie Platz. Die Gurte warten seit neunzehn Jahren auf Ihre Maße.", 5.0)
 	elif gyro.done != valve.done:
 		_say("Danke. Fahren Sie fort.", 2.5)
 
@@ -248,7 +248,7 @@ func _break_through() -> void:
 	tween.tween_property(self, "_dawn", 1.0, 3.0)
 	tween.tween_property(self, "_murk", 0.0, 8.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	get_tree().create_timer(9.0, false).timeout.connect(func() -> void:
-		Events.title_requested.emit("VESPERINE", "Stadt des langen Abends"))
+		Events.title_requested.emit("AURELIA", "Stadt der Vaelmonts"))
 	get_tree().create_timer(24.0, false).timeout.connect(func() -> void:
 		_say("Zu Ihrer Linken: die Große Waage. Sie steht seit vierzig Jahren im Gleichgewicht.", 5.5))
 	get_tree().create_timer(31.0, false).timeout.connect(func() -> void:
@@ -269,7 +269,7 @@ func _dock() -> void:
 	Sfx.play_ui("buckle", -2.0)
 	hatch_use.enabled = true
 	hatch_use.prompt = "Luke öffnen"
-	_say("Vesperine, Bezirk Ankunft. Bitte lassen Sie nichts zurück, was Sie noch brauchen.", 5.5)
+	_say("Aurelia, Bezirk Ankunft. Bitte lassen Sie nichts zurück, was Sie noch brauchen.", 5.5)
 
 
 func _on_hatch(_actor: Node3D) -> void:
@@ -293,9 +293,9 @@ func _on_gate() -> void:
 	var tween := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(scale_needle, "rotation:y", scale_needle.rotation.y + deg_to_rad(118.0), 2.6)
 	await get_tree().create_timer(3.6, false).timeout
-	_say("Fünfundzwanzig zu schwer. Das macht nichts. Das macht niemandem etwas.", 4.5)
+	_say("Fünfundzwanzig zu schwer. Und trotzdem hebt sich die Platte. Das macht nichts.", 4.5)
 	await get_tree().create_timer(4.6, false).timeout
-	_say("Willkommen zurück.", 3.0)
+	_say("Willkommen zu Hause.", 3.0)
 	Sfx.play_at("stone_slide", grille.global_position + Vector3(64, 1, 0), 0.0)
 	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(grille, "position:y", -8.6, 3.2) \
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)

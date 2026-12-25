@@ -257,7 +257,7 @@ func _reading_desk() -> void:
 	kit.box("leather", MeshKit.at(p + Vector3(0.22, 1.18, -0.2), Vector3(0, 0, -5)), Vector3(0.62, 0.05, 0.9), 0.01)
 	_paper(p + Vector3(0.22, 1.215, -0.2), 90.0, "archive_register")
 	_paper(p + Vector3(0.25, 1.17, -1.45), 70.0, "founder_plan")
-	_recorder(p + Vector3(0.2, 1.165, 0.95), 90.0, "marenholt_archive")
+	_recorder(p + Vector3(0.2, 1.165, 0.95), 90.0, "cassian_archive")
 	kit.lathe("gold", MeshKit.at(p + Vector3(-0.2, 1.16, -0.9)), [Vector2(0.12, 0), Vector2(0.03, 0.04), Vector2(0.02, 0.45)], 14)
 	kit.lathe("green_lamp", MeshKit.at(p + Vector3(-0.2, 1.56, -0.9)), [Vector2(0.24, 0), Vector2(0.15, 0.14), Vector2(0.05, 0.17)], 20)
 	_glow(p + Vector3(0.0, 1.55, -0.6), Color(1.0, 0.85, 0.55), 1.6, 5.0, true)
@@ -329,7 +329,7 @@ func _machine() -> void:
 	v.lathe("gold", Transform3D.IDENTITY, [Vector2(0.17, 0.57), Vector2(0.1, 0.66), Vector2(0.02, 0.74)], 24)
 	v.box("paper", MeshKit.at(Vector3(0, 0.33, 0.245), Vector3(-4, 0, 0)), Vector3(0.2, 0.13, 0.006))
 	v.flush()
-	_sign("Nr. 1", MeshKit.at(Vector3(0, 0.33, 0.25), Vector3(-4, 0, 0)), 0.08, Color(0.08, 0.05, 0.12), vessel)
+	_sign("Nr. 7", MeshKit.at(Vector3(0, 0.33, 0.25), Vector3(-4, 0, 0)), 0.08, Color(0.08, 0.05, 0.12), vessel)
 	var shine := OmniLight3D.new()
 	shine.light_color = Color(0.5, 0.7, 1.0)
 	shine.light_energy = 2.2
@@ -359,8 +359,8 @@ func _archive_figures() -> void:
 		var watcher := _add(Watcher.new(), "Watcher", MeshKit.at(p + Vector3.UP * 0.28, Vector3(0, 90.0 if place[0] > 0.0 else -90.0, 0))) as Watcher
 		watcher.model = load("res://assets/models/weigher.glb")
 	_resident("Archivist", "man", Vector3(A.x - 6.7, A.y + 0.05, HALL_Z0 - 5.0), -90.0, Color(0.25, 0.25, 0.32), "ARCHIVAR",
-			["Sie schon wieder. Das Annahmebuch liegt dort, wo Sie es beim letzten Mal aufgeschlagen haben.",
-			"Reihe, Schrank, Fach. Dann der Hebel. Sie zittern dann immer ein wenig, das ist normal.",
+			["Eine Sieben. Ich habe seit neunzehn Jahren keine Nummer mehr hier gehabt. Das Buch der Nummern liegt dort auf dem Pult.",
+			"Reihe, Schrank, Fach. Dann der Hebel. Wenn die Lampen schwanken, sind Sie das. Das ist normal.",
 			"Die Figuren? Das sind keine Figuren. Bitte nicht zu lange wegsehen."], [],
-			["Ein schönes Gesicht. Darunter sind Sie trotzdem immer dieselbe Akte.", "Reihe, Schrank, Fach. Es steht im Annahmebuch, Seite eins. Dann der Hebel.",
+			["Ein schönes Gesicht. Darunter sind Sie trotzdem die Akte Nummer sieben.", "Reihe, Schrank, Fach. Es steht im Buch der Nummern. Dann der Hebel.",
 			"Die Figuren? Das sind keine Figuren. Bitte nicht zu lange wegsehen."])

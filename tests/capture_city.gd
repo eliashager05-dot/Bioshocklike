@@ -13,7 +13,7 @@ const SHOTS := [
 	["c07_cafe_front", Vector3(101.6, 0.1, 1.2), Vector3(107.6, 3.0, 9)],
 	["c08_cafe_inside", Vector3(110, 0.1, 10.6), Vector3(104.5, 1.4, 17)],
 	["c09_nine", Vector3(76.4, 0.1, 10.4), Vector3(76.4, 1.5, 15.5)],
-	["c10_jonas", Vector3(78.4, 0.1, 16.4), Vector3(74.4, 1.0, 17.8)],
+	["c10_nursery", Vector3(78.4, 0.1, 16.4), Vector3(74.4, 1.0, 17.8)],
 	["c11_weeper", Vector3(97.0, 0.1, -4.6), Vector3(97.6, 1.4, -7.4)],
 	["c12_square", Vector3(107, 0.1, -8), Vector3(107, 5, -80)],
 	["c13_plums", Vector3(119.0, 0.1, -0.6), Vector3(120.8, 1.2, -4)],

@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Der Brand in der Färbergasse, 1904"
+title = "Residuum: Brand in der Färbergasse, 1904"
 description = "Sie hat das Fenster nie geöffnet. Das wollte sie loswerden."
 cost = 30.0
 cooldown = 0.9

@@ -14,7 +14,7 @@ func _ready() -> void:
 	player.view.pitch = -0.2
 	player.view.lamp.visible = true
 	await _shot("20_hud_lamp")
-	Events.subtitle_requested.emit("ANTON REUSS", "Dritte Nacht. Marenholt sagt, es sei der Wind.", 9.0)
+	Events.subtitle_requested.emit("BRUNO", "Heb nie etwas, ohne es anzufassen.", 9.0)
 	player.view.yaw = 0.6
 	await _shot("21_subtitle")
 	Events.document_opened.emit(load("res://data/documents/hidden_letter.tres"))

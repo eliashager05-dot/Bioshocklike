@@ -4,8 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-title = "Das zweite Gesicht, ohne Datum"
-description = "Schild: Schluckt Schaden und gibt ihn als Druckwelle zurück. Noch einmal wirken, um es loszulassen."
+title = "Eisen"
+description = "Corvins Facette. Trümmer kreisen als Schild um dich und schlucken Schaden. Noch einmal wirken, und sie fliegen auseinander."
 cost = 35.0
 cooldown = 0.8
 loudness = 6.0

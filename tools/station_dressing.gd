@@ -237,7 +237,7 @@ func _dress_hall() -> void:
 	_frame(north.call(5.4, 2.05), 0.95, 0.65, "crew_2", "Besatzung 1930")
 	_frame(north.call(6.7, 2.05), 0.75, 0.55, "station_front")
 	_placard(north.call(3.1, 2.15), 0.62, 0.8, "NORDSCHLEUSE", "Nur mit Dampf.\nNur zu zweit.", "warning", Color(0.95, 0.85, 0.65))
-	_placard(east.call(1.6, 2.0), 0.7, 0.95, "DIENSTPLAN", "Mo  Marenholt\nDi  Reuß\nMi  Marenholt\nDo  Reuß\nFr  der Besuch")
+	_placard(east.call(1.6, 2.0), 0.7, 0.95, "DIENSTPLAN", "Mo  Marenholt\nDi  Bruno\nMi  Marenholt\nDo  Bruno\nFr  die Familie")
 	_frame(east.call(0.4, 1.95), 0.9, 0.7, "south", "Blick nach Süden")
 	_frame(south.call(-7.2, 2.0), 0.8, 1.0, "chart")
 	_frame(south.call(2.4, 2.1), 0.7, 0.9, "founder", "Der Stifter")
@@ -301,7 +301,7 @@ func _dress_study() -> void:
 	kit.chunk = "study_fine_walls"
 	_frame(MeshKit.at(Vector3(-14.97, 1.95, 6.0), Vector3(0, 90, 0)), 1.35, 0.95, "valley", "Das Kaltenhorn, bevor es brummte")
 	_frame(MeshKit.at(Vector3(-10.6, 1.9, 2.03)), 0.8, 1.0, "map")
-	_frame(MeshKit.at(Vector3(-9.55, 2.0, 2.03)), 0.5, 0.65, "jonas", "J.")
+	_frame(MeshKit.at(Vector3(-9.55, 2.0, 2.03)), 0.5, 0.65, "jonas", "Nr. 7")
 	_frame(MeshKit.at(Vector3(-8.53, 1.95, 7.9), Vector3(0, -90, 0)), 1.0, 0.75, "chart", "Besuche, nach Gewicht")
 	_frame(MeshKit.at(Vector3(-8.53, 2.0, 9.1), Vector3(0, -90, 0)), 0.55, 0.7, "crew_3")
 	for w: float in [3.6, 7.3]:  # Heavy curtains, half drawn.
@@ -331,7 +331,7 @@ func _dress_machine_room() -> void:
 		for y in 4:
 			kit.box("black", MeshKit.at(p + Vector3(0.225, 0.62 + y * 0.045, 0)), Vector3(0.006, 0.014, 0.22))
 		kit.box("brass", MeshKit.at(p + Vector3(0.23, 0.05, 0.14)), Vector3(0.03, 0.12, 0.03), 0.008)
-		_sign(["REUSS", "MARENHOLT", "BESUCH"][i], MeshKit.at(p + Vector3(0.226, 0.42, 0), Vector3(0, 90, 0)), 0.05, GILT)
+		_sign(["BRUNO", "MARENHOLT", "NR. 7"][i], MeshKit.at(p + Vector3(0.226, 0.42, 0), Vector3(0, 90, 0)), 0.05, GILT)
 	# Cable trays and a pipe loop under the ceiling.
 	for i in 5:
 		var z := -2.2 + i * 0.07
@@ -360,7 +360,7 @@ func _dress_machine_room() -> void:
 		var xf := MeshKit.at(Vector3(13.75 + i * 0.3, 1.15 + 0.16 * (i % 2), -2.965), Vector3(0, 0, -5 + i * 3.0))
 		kit.box("dial", xf, Vector3(0.2, 0.15, 0.004))
 		kit.box("photo", xf * MeshKit.at(Vector3(0, 0.008, 0.003)), Vector3(0.18, 0.115, 0.002))
-	_placard(MeshKit.at(Vector3(12.9, 1.95, -2.97)), 0.6, 0.8, "SCHLAFEN VERBOTEN", "Wer schläft, vergisst.", "warning", Color(0.95, 0.85, 0.65))
+	_placard(MeshKit.at(Vector3(12.9, 1.95, -2.97)), 0.6, 0.8, "SCHLAFEN VERBOTEN", "Nummern träumen, und dann schwebt alles.", "warning", Color(0.95, 0.85, 0.65))
 	_placard(MeshKit.at(Vector3(8.53, 1.9, 5.0), Vector3(0, 90, 0)), 0.55, 0.75, "KESSEL II", "Druck halten.\nNicht nachdenken.")
 	_litter(Vector3(12.6, 0, -1.2), 0.9, 6, 21)
 
@@ -400,7 +400,7 @@ func _dress_silo(c: Vector3) -> void:
 		var a := deg_to_rad(deg)
 		return Transform3D(Basis(Vector3.UP, a + PI), c + Vector3(sin(a) * r, y, cos(a) * r))
 	for i in 9:  # The name of the place this leads to, one plate per bay.
-		_sign("VESPERINE"[i], wall.call(180.0 + (4 - i) * 11.25, 10.55, 8.2), 1.7, Color(0.85, 0.62, 0.32))
+		_sign("VAELMONTS"[i], wall.call(180.0 + (4 - i) * 11.25, 10.55, 8.2), 1.7, Color(0.85, 0.62, 0.32))
 	for deg: float in [33.75, 56.25, 123.75, 146.25, 213.75, 236.25, 303.75, 326.25]:
 		var xf: Transform3D = wall.call(deg, 10.93, 1.7)
 		kit.box("iron", xf * MeshKit.at(Vector3(0, 0, 0.1)), Vector3(1.5, 1.5, 0.2), 0.02)
@@ -421,7 +421,7 @@ func _dress_silo(c: Vector3) -> void:
 		kit.tube("black", line, 0.035, 6)
 	for i in 4:
 		_placard(wall.call([78.0, 168.75, 191.25, 281.0 + 22.0][i], 10.93, 2.0), 0.9, 1.1, ["ABSTAND", "SCHWEIGEN", "WIEGEN", "GEHEN"][i],
-				["Sie fällt nicht. Sie erinnert sich nach oben.", "Beim Betanken wird nicht gesprochen.", "Vor dem Einstieg Taschen leeren.", "Nicht laufen. Auch nicht vor sich selbst."][i], "warning" if i % 2 else "card", Color(0.95, 0.85, 0.65) if i % 2 else INK)
+				["Sie fällt nicht. Sie wird erwartet.", "Beim Betanken wird nicht gesprochen.", "Vor dem Einstieg Taschen leeren.", "Nicht laufen. Auch nicht vor sich selbst."][i], "warning" if i % 2 else "card", Color(0.95, 0.85, 0.65) if i % 2 else INK)
 
 
 ## `height` is the terrain function of the station, `clear` the distance to the path.

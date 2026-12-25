@@ -1,6 +1,6 @@
 class_name CityKit
 extends RefCounted
-## Building blocks of Vesperine, on top of MeshKit: bell towers, town houses, floating keels, bridges,
+## Building blocks of Aurelia, on top of MeshKit: bell towers, town houses, floating keels, bridges,
 ## airships. Everything is real geometry, so the skyline holds up from two kilometres and from the street.
 
 var k: MeshKit

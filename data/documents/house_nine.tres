@@ -5,9 +5,8 @@
 [resource]
 script = ExtResource("1")
 title = "In der Spieluhr versteckt"
-date = "Haus Nummer 9"
-body = "Morgen gehe ich zur Waage. Man hat mir gesagt, ich trage ein Kind zu viel.
-Jonas schläft. Ich habe ihm sein Zimmer hinter der Uhr eingerichtet, damit sie ihn nicht auf die Liste setzen. Wenn ich zurückkomme und ihn nicht kenne, dann soll wenigstens das Haus ihn kennen.
-
-Liebe Frau, die du meinen Mantel trägst: Hinter der Standuhr ist eine Tür. Du hast sie selbst gebaut. Bitte mach auf."
-signature = "Deine Handschrift. Vergleiche sie."
+date = "Haus Nummer 9, November 1912"
+body = "Morgen holen sie mich in die Krone. Ysolde sagt, ich sei die Einzige, die stark genug ist, und ich solle mich freuen.
+Mein Sohn schläft. Ich habe ihm ein Zimmer hinter der Uhr eingerichtet, damit sie ihn nicht auf die Liste setzen. Sie haben ihn trotzdem gefunden. Er bekommt eine Nummer und ein Bett am Kaltenhorn.
+Elian, falls du je hier stehst: Hinter der Standuhr ist eine Tür. Alles darin ist deins. Es hat neunzehn Geburtstage auf dich gewartet, und ich hätte jeden davon gern gesehen."
+signature = "Deine Mutter"

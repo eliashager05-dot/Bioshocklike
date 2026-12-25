@@ -13,7 +13,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var hunted := get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_hunting() and not e.dormant)
+	var hunted := get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_hunting() and not e.dormant) or get_tree().has_group("duel")
 	heat = move_toward(heat, 1.0 if hunted else 0.0, delta * (1.2 if hunted else 0.25))
 	if heat > 0.0 and not playing:
 		play()

@@ -5,11 +5,9 @@
 [resource]
 script = ExtResource("1")
 title = "Beförderungsschein, einfache Fahrt"
-date = "Kaltenhorn nach Vesperine"
-body = "Fahrgast: siehe Gurtmaß.
+date = "Kaltenhorn nach Aurelia"
+body = "Fahrgast: Nummer 7. Die Gurte werden jedes Jahr nachgestellt.
 Gepäck: keines. (Bitte prüfen Sie sich noch einmal.)
-
 Vor dem Start: Kreisel anwerfen, Treibstoff öffnen, Kuppel öffnen. Danach hinsetzen. Aufstehen ist während der Fahrt nicht möglich und wird erfahrungsgemäß auch nicht gewünscht.
-
 Sollte die Rakete unterwegs zu schwer werden, liegt das nicht an der Rakete."
 signature = "Rückfahrten werden nicht ausgestellt."

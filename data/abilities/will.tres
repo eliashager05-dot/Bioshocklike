@@ -4,7 +4,7 @@
 
 [resource]
 script = ExtResource("1")
-title = "Eine Predigt in Graz, 1898"
+title = "Residuum: Eine Predigt in Graz, 1898"
 description = "Fremder Wille: Ein Gegner kämpft eine Weile für dich."
 cost = 40.0
 cooldown = 0.8

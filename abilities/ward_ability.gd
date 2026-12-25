@@ -1,7 +1,7 @@
 class_name WardAbility
 extends Ability
-## A second face in front of the first. It swallows damage; when it breaks, runs out or is thrown away by a second
-## cast, everything it swallowed goes back as a shock wave.
+## "Eisen", Corvin's facet: scrap circles around the player and swallows damage. When it is used up, runs out or is
+## let go by a second cast, it flies apart and gives everything back.
 
 @export var strength := 70.0
 @export var seconds := 8.0

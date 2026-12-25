@@ -43,6 +43,18 @@ func _ready() -> void:
 	interior_drone.play()
 
 
+## Called by the main scene. Elian was born with his power, he has only been told never to use it.
+func adopt(player: Player) -> void:
+	var power := load("res://data/abilities/telekinesis.tres") as Ability
+	if power in player.abilities.owned:
+		return
+	player.abilities.learn(power)
+	await get_tree().create_timer(9.0, false).timeout
+	Events.subtitle_requested.emit("ELIAN", "»Heb nie etwas, ohne es anzufassen.« Bruno ist tot. Und hier sieht es keiner.", 6.0)
+	await get_tree().create_timer(6.5, false).timeout
+	Events.notice_requested.emit("Stoß und Zug: [Rechtsklick] Heranziehen. Noch einmal: Schleudern.")
+
+
 func _physics_process(delta: float) -> void:
 	var hunted := get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_hunting())
 	_combat = move_toward(_combat, 1.0 if hunted else 0.0, delta * (1.2 if hunted else 0.25))
@@ -93,19 +105,19 @@ func _reveal() -> void:
 	tween.tween_callback(alarm.energize)
 	tween.tween_interval(3.0)
 	tween.tween_callback(func() -> void:
-		Events.title_requested.emit("VESPERINE", "Kaltenhorn, 1931"))
+		Events.title_requested.emit("DAS HAUS DER NUMMERN", "Kaltenhorn, 1931"))
 
 
 func _on_pressure(_on: bool) -> void:
 	Events.notice_requested.emit("Die Pumpe läuft. Die Schleuse hat wieder Druck.")
 	await get_tree().create_timer(5.0, false).timeout
-	Events.subtitle_requested.emit("STIMME VOR DEM TOR", "Wir haben die Pumpe gehört. Mach bitte auf. Wir nehmen dir nur das Schwere ab.", 6.0)
+	Events.subtitle_requested.emit("STIMME VOR DEM TOR", "Nummer sieben? Wir haben die Pumpe gehört. Bruno hat gut auf dich aufgepasst. Zu gut.", 6.0)
 
 
 func _on_launch(_on: bool) -> void:
 	Events.notice_requested.emit("Die Brücke senkt sich.")
 	await get_tree().create_timer(3.0, false).timeout
-	Events.subtitle_requested.emit("STIMME AUS DER HALLE", "Nicht einsteigen. Du bist noch nicht gewogen worden.", 5.0)
+	Events.subtitle_requested.emit("STIMME AUS DER HALLE", "Er zieht Dinge, ohne sie anzufassen. Er ist reif. Sagt es der Lady.", 5.0)
 
 
 func save_state() -> Variant:

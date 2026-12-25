@@ -42,7 +42,7 @@ func _on_rung(_actor: Node3D, index: int) -> void:
 	solved = true
 	await get_tree().create_timer(1.2, false).timeout
 	Sfx.play_at("chime", global_position, 2.0)
-	Events.notice_requested.emit("Fünf Töne. Jonas' Melodie. Etwas ist aufgesprungen.")
+	Events.notice_requested.emit("Fünf Töne. Das Wiegenlied deiner Mutter. Etwas ist aufgesprungen.")
 	_offer(true)
 	solved_now.emit()
 	SaveGame.request()

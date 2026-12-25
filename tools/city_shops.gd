@@ -1,6 +1,6 @@
 class_name CityShops
 extends SkylineBuilder
-## The shops of Vesperine: fronts, awnings, shelves and what stands on them.
+## The shops of Aurelia: fronts, awnings, shelves and what stands on them.
 ## The goods are meshes from tools/build_wares.gd, placed by the hundred through MultiMeshes (Scatter) with one material.
 
 const SEEN := 42.0  ## Up to this distance the shelves are really full; further away the back wall is painted with goods.

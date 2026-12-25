@@ -5,12 +5,9 @@
 [resource]
 script = ExtResource("1")
 title = "Begleitschein 0417"
-date = "Annahmestelle Kaltenhorn, 9. November 1931"
-body = "Inhalt: ein Gewitter, Triest, Sommer 1911. Hafenmauer, zwei Personen, eine kam zurück.
-Abgegeben von: Name auf Wunsch gelöscht.
-
-Nicht neben Metall lagern. Nicht über Wasser tragen.
-Das Gefäß schlägt aus, sobald man es ansieht.
-
+date = "Haus Kaltenhorn, 9. November 1931"
+body = "Inhalt: ein Gewitter, Sommer 1911. Ein Bürger aus Aurelia wollte es nicht mehr tragen. Es ist so schwer, dass es noch immer einschlägt.
+Zweck: Reizprobe für die Nummern. Bei Nummer 7 nie angewendet.
+Nicht neben Metall lagern. Nicht über Wasser tragen. Das Gefäß schlägt aus, sobald man es ansieht.
 Die Abholer kommen nach Einbruch der Dunkelheit. Sie hören besser, als sie sehen. Bitte nicht ansprechen."
-signature = "gez. Reuß, Pumpenwart"
+signature = "gez. Bruno, Pumpenwart"

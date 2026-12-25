@@ -6,9 +6,7 @@
 script = ExtResource("1")
 title = "Messbuch, letzte Seite"
 date = "19. November 1931"
-body = "Das Instrument in der Halle misst nicht das Wetter. Ich habe elf Jahre gebraucht, um das aufzuschreiben.
-
-Es misst Gewicht. Über uns, in neuntausend Metern Höhe, hängt etwas, das schwerer ist als dieser Berg. Und jede Nacht, wenn oben die Glocken läuten, wird es ein wenig leichter.
-
-Heute Nacht wurde es schwerer. Zum ersten Mal."
+body = "Das Instrument in der Halle misst nicht das Wetter. Ich habe neunzehn Jahre gebraucht, um das aufzuschreiben.
+Es misst Schwere. Über uns, in neuntausend Metern Höhe, hängt etwas, das schwerer ist als dieser Berg, und eine einzige Frau hält es oben. Jede Nacht zittert die Nadel ein wenig mehr. Sie wird schwach.
+Heute Nacht schlug die Nadel in die andere Richtung aus. Nicht von oben. Aus dem Dorf unten im Tal."
 signature = "I. M."

@@ -5,10 +5,8 @@
 [resource]
 script = ExtResource("1")
 title = "Dienstanweisung 14"
-date = "Kaltenhorn, 3. November 1931"
-body = "Bei Netzausfall bleibt die Nordschleuse geschlossen. Das ist kein Fehler, das ist ihr Zweck.
-
-Hauptschalter: Maschinenraum, Ostseite. Die Tür dorthin ist von innen verriegelt, seit Reuß nachts Schritte gehört hat. Wer hinein muss, nimmt den Wartungsdurchgang unter der Galerie und zieht den Kopf ein.
-
-Es wird nicht gefragt, wohin die Schleuse führt."
+date = "Haus Kaltenhorn, 3. November 1931"
+body = "Bei Netzausfall bleibt die Nordschleuse geschlossen. Das ist kein Fehler, das ist ihr Zweck. Sie hält nicht die Kälte draußen, sondern die Nummern drinnen.
+Hauptschalter: Maschinenraum, Ostseite. Die Tür dorthin ist von innen verriegelt, seit Bruno nachts Schritte gehört hat. Wer hinein muss, nimmt den Wartungsdurchgang unter der Galerie und zieht den Kopf ein.
+Lady Ysolde fragt wieder nach Nummer 7. Antwort wie jedes Jahr: noch nicht reif."
 signature = "Dr. I. Marenholt"

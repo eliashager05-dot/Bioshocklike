@@ -1,6 +1,6 @@
 class_name SkylineBuilder
 extends LevelBuilder
-## Everything the levels in Vesperine share: city materials, evening sky, sea of clouds, lamps, residents,
+## Everything the levels in Aurelia share: city materials, evening sky, sea of clouds, lamps, residents,
 ## street furniture and the distant skyline scene.
 
 const SUN := Vector3(-0.8, 0.56, 0.3)  ## Behind whoever arrives, so it falls down the length of the avenue.
@@ -29,7 +29,8 @@ func _skyline(offset := Vector3.ZERO) -> void:
 
 ## Speaker -> face, mood, hat. Everybody else still wears the evening face.
 const FACES := {
-	"DR. MARENHOLT": ["marenholt", &"sad", false], "FRAU LOBWEIN": ["lobwein", &"smile", false], "PFLAUMENFRAU": ["plum", &"smile", true],
+	"LADY YSOLDE": ["marenholt", &"stern", false], "LYRA": ["woman_d", &"smile", false], "LUCAN": ["man_c", &"sad", false],
+	"CASSIAN": ["man_a", &"sad", false], "CORVIN": ["man_d", &"alarm", false], "FRAU LOBWEIN": ["lobwein", &"smile", false], "PFLAUMENFRAU": ["plum", &"smile", true],
 	"OBERGÄRTNER QUINT": ["quint", &"stern", true], "WEINENDER MANN": ["weeper", &"sad", false], "DER MANN AUS NR. 14": ["weeper", &"smile", false],
 	"EMPFANGSDAME": ["greeter", &"smile", false], "BEAMTER DER ABGABE": ["clerk", &"stern", false], "ARCHIVAR": ["man_e", &"", false],
 	"HERR AM GELÄNDER": ["man_a", &"smile", true], "DAME MIT FEDERHUT": ["woman_a", &"smile", true], "HERR MIT ZYLINDER": ["man_d", &"smile", true],
@@ -44,8 +45,8 @@ const CROWD := {
 var _crowd: Dictionary[String, int] = {}
 
 
-func _citizen(parent: Node3D, node_name: String, model: String, p: Vector3, yaw: float, tint: Color, speaker: String, lines: PackedStringArray) -> Citizen:
-	var node := _add(Citizen.new(), node_name, MeshKit.at(p, Vector3(0, yaw, 0)), parent) as Citizen
+func _citizen(parent: Node3D, node_name: String, model: String, p: Vector3, yaw: float, tint: Color, speaker: String, lines: PackedStringArray, person: Citizen = null) -> Citizen:
+	var node := _add(person if person else Citizen.new(), node_name, MeshKit.at(p, Vector3(0, yaw, 0)), parent) as Citizen
 	node.model = load("res://assets/models/%s.glb" % model)
 	node.tint = tint
 	node.speaker = speaker

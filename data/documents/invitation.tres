@@ -4,11 +4,10 @@
 
 [resource]
 script = ExtResource("1")
-title = "Ein Brief ohne Absender"
-date = "In deiner Manteltasche"
-body = "Wetterwarte Kaltenhorn. Die Tür ist offen.
-
-Komm allein. Bring nichts mit, was du vergessen möchtest. Man wird es dir sonst abnehmen.
-
-Du wirst glauben, dass du noch nie hier warst."
-signature = "V."
+title = "Der Brief deiner Mutter"
+date = "Bei Brunos Sachen gefunden, Umschlag mehrfach geöffnet"
+body = "Elian,
+wenn du das liest, ist Bruno tot, und niemand hält dich mehr fest. Er hat dich nicht belogen. Er hat nur weniger gesagt, als er wusste.
+Auf der Rückseite ist eine Karte. Das Haus am Kaltenhorn steht leer. Dort hast du gelegen, bis du drei warst.
+Komm nicht zu mir, weil du musst. Komm, weil du wissen willst, wer du bist. Und heb nichts, ohne es anzufassen. Sie hören es."
+signature = "Deine Mutter"

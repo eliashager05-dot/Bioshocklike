@@ -30,6 +30,10 @@ var _respawn := Transform3D.IDENTITY
 var _slump := 0.0  ## Lowers the eyes while dying.
 var _seat: Node3D
 var _stand_at := Vector3.ZERO
+var _float_left := 0.0  ## Seconds of borrowed lightness.
+var _float_pull := 1.0  ## Share of gravity that is left meanwhile.
+var _press_left := 0.0  ## Seconds of too much weight: on the knees, slow, no jumping.
+var _crash: Damage  ## Dealt when the body meets the ground.
 
 @onready var collision: CollisionShape3D = $Collision
 @onready var view: PlayerView = $View
@@ -73,12 +77,18 @@ func _physics_process(delta: float) -> void:
 		speed = config.crouch_speed
 	elif is_sprinting:
 		speed = config.sprint_speed
+	if _press_left > 0.0:
+		speed *= 0.75
+	elif _float_left > 0.0:
+		speed *= 1.5
 	if input.y > 0.1:
 		speed *= config.backward_factor
 
 	var rate := config.air_control
 	if grounded:
 		rate = config.ground_acceleration if wish.length_squared() > 0.01 else config.ground_friction
+	elif _float_left > 0.0:
+		rate *= 0.3  # What is light keeps its way.
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
 	horizontal = horizontal.lerp(wish * speed, 1.0 - exp(-rate * delta))
 	if wish == Vector3.ZERO and horizontal.length_squared() < 0.0025:
@@ -102,6 +112,13 @@ func _physics_process(delta: float) -> void:
 				stepped.emit(change)
 		else:
 			landed.emit(maxf(_peak_y - global_position.y, 0.0))
+			_float_left = 0.0
+			if _crash:
+				var crash := _crash
+				_crash = null
+				view.add_trauma(0.7)
+				Sfx.play_at("slam", global_position, 0.0)
+				health.take(crash)
 		_peak_y = global_position.y
 	else:
 		_peak_y = maxf(_peak_y, global_position.y)
@@ -114,8 +131,46 @@ func teleport(target: Transform3D) -> void:
 	view.yaw = target.basis.get_euler().y
 	view.pitch = 0.0
 	velocity = Vector3.ZERO
+	_float_left = 0.0
+	_press_left = 0.0
+	_crash = null
 	_peak_y = target.origin.y
 	reset_physics_interpolation()
+
+
+## Becomes light: rises with `rise` m/s and falls slowly for a while.
+func drift(rise: float, seconds: float, pull := 0.3) -> void:
+	if _seat:
+		return
+	grounded = false
+	_coyote = 0.0
+	_jump_buffer = 0.0
+	_crash = null
+	velocity.y = maxf(velocity.y, rise)
+	_float_left = seconds
+	_float_pull = pull
+
+
+func is_drifting() -> bool:
+	return _float_left > 0.0
+
+
+## Becomes heavy: down on the knees for a while.
+func press(seconds: float) -> void:
+	if _seat:
+		return
+	_float_left = 0.0
+	_press_left = maxf(_press_left, seconds)
+
+
+## Thrown to the ground; `damage` counts on impact.
+func smash_down(damage: Damage) -> void:
+	if grounded:
+		health.take(damage)
+		return
+	_float_left = 0.0
+	velocity = Vector3(0, -22.0, 0)
+	_crash = damage
 
 
 ## Sits down: the view and hands stay free, the body stays put. The marker is where the feet are.
@@ -180,7 +235,8 @@ func can_stand() -> bool:
 
 
 func _update_crouch(delta: float) -> void:
-	var wants := not controls_locked and Input.is_action_pressed("crouch")
+	_press_left -= delta
+	var wants := (not controls_locked and Input.is_action_pressed("crouch")) or _press_left > 0.0
 	if wants:
 		is_crouching = true
 	elif is_crouching and can_stand():
@@ -203,7 +259,8 @@ func _update_jump(delta: float) -> void:
 		_coyote = config.coyote_time
 	else:
 		_coyote -= delta
-		velocity.y -= config.gravity * delta
+		velocity.y -= config.gravity * (_float_pull if _float_left > 0.0 else 1.0) * delta
+	_float_left -= delta
 	_jump_buffer -= delta
 	if not controls_locked and Input.is_action_just_pressed("jump"):
 		_jump_buffer = config.jump_buffer

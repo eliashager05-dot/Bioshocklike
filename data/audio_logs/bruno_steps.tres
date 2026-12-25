@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="AudioLogData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/audio_log_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Bruno, Nachtwache"
+speaker = "BRUNO"
+transcript = "Dritte Nacht. Die Doktorin sagt, es sei der Wind.
+Der Wind geht nicht in Schritten. Der Wind bleibt nicht vor der Tür stehen und fragt nach dem Jungen.
+Ich habe ihr geschrieben, er sei nicht reif. Neunzehn Jahre lang. Er deckt Dächer. Er hackt Holz. Er kann es, und er weiß nicht, was er kann.
+Heb nie etwas, ohne es anzufassen, habe ich ihm gesagt. Mehr ist mir nicht eingefallen. Mehr hätte ich ihm sagen müssen."

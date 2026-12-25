@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AudioLogData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://interaction/audio_log_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Cassian, erstes Band"
+speaker = "CASSIAN"
+transcript = "Du kennst mich nicht. Cassian Vaelmont. Ich kann fast nichts. Ich falle ein wenig langsamer als andere, das ist alles, und dafür haben sie mich hinausgeworfen.
+Ich habe Bruno den Brief deiner Mutter gebracht. Dir selbst konnte ich ihn nicht geben. Ich habe mich geschämt.
+Dreh die Trommeln auf sieben, drei, eins. Und wenn du es weißt, lauf. Corvin hört jedes Stück Eisen, das du am Leib hast."

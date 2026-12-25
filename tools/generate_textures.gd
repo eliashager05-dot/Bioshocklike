@@ -289,7 +289,7 @@ func _leather(x: int, y: int) -> void:
 	_put(x, y, Color(tone, tone * 0.98, tone * 0.95), 0.5 + pebble * 0.35 - crease * 0.4, 1.0 - crease * 0.4, 0.64 + scuff * 0.2 + pebble * 0.1)
 
 
-# --- Vesperine: everything up there is polished, pale and suspiciously clean -----------------------
+# --- Aurelia: everything up there is polished, pale and suspiciously clean -----------------------
 
 ## Cream limestone in thin regular courses.
 func _ashlar(x: int, y: int) -> void:

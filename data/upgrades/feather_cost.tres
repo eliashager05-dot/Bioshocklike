@@ -1,0 +1,14 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://player/upgrade_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "feather_cost"
+order = 26
+title = "Feder: leichter Schritt"
+description = "Kosten: 6 Residuum weniger"
+target = "res://data/abilities/feather.tres"
+property = "cost"
+step = -6.0
+costs = Array[int]([5])

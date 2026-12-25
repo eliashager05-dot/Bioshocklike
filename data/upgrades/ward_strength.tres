@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "ward_strength"
 order = 24
-title = "Zweites Gesicht: dicke Glasur"
+title = "Eisen: dichter Schwarm"
 description = "Hält 35 Schaden mehr aus"
 target = "res://data/abilities/ward.tres"
 property = "strength"

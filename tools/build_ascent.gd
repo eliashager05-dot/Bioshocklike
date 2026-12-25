@@ -1,5 +1,5 @@
 extends CityAvenue
-## Bakes world/ascent.scn: rocket cabin, silo, winter mountains, Vesperine and its arrival district.
+## Bakes world/ascent.scn: rocket cabin, silo, winter mountains, Aurelia and its arrival district.
 ## Re-running this tool overwrites the scene.
 ## Run: godot --headless --path . res://tools/build_ascent.tscn
 ##
@@ -607,7 +607,7 @@ func _audio() -> void:
 	ascent.music = make.call("ArrivalMusic", "arrival", -4.0, &"Music")
 
 
-# --- Vesperine ----------------------------------------------------------------------------------
+# --- Aurelia ----------------------------------------------------------------------------------
 
 func _city() -> void:
 	city_root = _add(Node3D.new(), "City")
@@ -720,7 +720,7 @@ func _arcade() -> void:
 			_shop(out * MeshKit.at(Vector3(s * 2.8, 0, 0.1)), 5.35, shop[0], shop[1], shop[2], shop[3], shop.size() > 4)
 			_trade_sign(out * MeshKit.at(Vector3(s * 5.3, 4.95, 0.2)), shop[1], (shop[0] as String).split(" ")[0].trim_suffix(","), shop[2])
 		kit.chunk = "roofs"
-	_roof_sign(Transform3D(Basis(Vector3.UP, deg_to_rad(167.1)), PLAZA + _polar(-12.9, R + 0.6, 24.0)), "VESPERINE", 9.0, 1.7)
+	_roof_sign(Transform3D(Basis(Vector3.UP, deg_to_rad(167.1)), PLAZA + _polar(-12.9, R + 0.6, 24.0)), "AURELIA", 9.0, 1.7)
 	for i in 5:
 		var deg := (i - 2) * 26.0
 		c.house(Transform3D(Basis(Vector3.UP, deg_to_rad(deg + 180.0)), PLAZA + _polar(deg, 39.5, 0.0)), 9.0, 10.0, 5 + (i * 5) % 3)
@@ -960,9 +960,9 @@ func _people() -> void:
 	var make := func(node_name: String, model: String, p: Vector3, yaw: float, tint: Color, speaker: String, lines: PackedStringArray) -> Citizen:
 		return _citizen(folk, node_name, model, p, yaw, tint, speaker, lines)
 	make.call("Greeter", woman, Vector3(13.4, 0, -1.9), 70.0, Color(1.0, 0.86, 0.62), "EMPFANGSDAME", PackedStringArray([
-			"Willkommen in Vesperine! Sie sehen müde aus. Das geben wir nachher ab.",
-			"Zur Waage geradeaus, bitte. Nur eine Formalität. Bei Ihnen besonders.",
-			"Wie ich heiße? Das haben Sie mich schon beim letzten Mal gefragt."]))
+			"Willkommen in Aurelia! Sie haben ja Schwielen an den Händen. Das geben wir nachher ab.",
+			"Zur Waage geradeaus, bitte. Nur eine Formalität. Bei der Sieben besonders.",
+			"Elian? Nein, das steht hier nicht. Hier steht nur eine Sieben."]))
 	make.call("HatMan", man, PLAZA + _polar(196.0, 23.0, 0.0), 16.0, Color(0.62, 0.72, 0.82), "HERR AM GELÄNDER", PackedStringArray([
 			"Ein herrlicher Abend. Es ist immer Abend, wissen Sie.",
 			"Ich warte hier auf meine Frau. Seit... nun. Sie kommt sicher gleich.",
@@ -974,23 +974,23 @@ func _people() -> void:
 			"Haben Sie das eben auch gespürt? Als wäre der Platz... nein. Ich habe nichts gespürt.",
 			"Die Waage steht genau in der Mitte. Wer etwas anderes sieht, sollte sich wiegen lassen."]))
 	make.call("Clerk", man, PLAZA + _polar(313.0, 23.2, 0.0), 133.0, Color(0.75, 0.3, 0.28), "BEAMTER DER ABGABE", PackedStringArray([
-			"Name? ... Ach, den haben wir schon hier. Seit elf Jahren.",
+			"Name? ... Ach, Sie sind das. Ihr Fach ist seit neunzehn Jahren reserviert.",
 			"Abgeholt wird nichts. Das ist ja der Sinn der Sache."]))
 	var light := make.call("Lightest", woman, PLAZA + _polar(238.0, 18.6, 0.0), -58.0, Color(0.95, 0.95, 1.0), "SEHR LEICHTE DAME", PackedStringArray([
 			"Ich habe letzte Woche alles abgegeben. Alles. Fühlen Sie mal, wie der Wind geht.",
-			"Würden Sie die Schnur etwas fester ziehen? Danke. Wer sind Sie?"])) as Citizen
+			"Würden Sie die Schnur etwas fester ziehen? Danke. Fräulein Lyra hat heute wieder so schön gesungen."])) as Citizen
 	light.hover = 0.34
 	(make.call("Widow", "citizen_lady", PLAZA + _polar(158.0, 24.0, 0.0), -22.0, Color(0.42, 0.42, 0.5), "FRAU IN GRAU", PackedStringArray([
 			"Schauen Sie nicht so lange nach unten. Von dort kommt es zurück.",
-			"Nachts zähle ich die Fenster. Es werden weniger."])) as Citizen)
+			"Sechs sind vor Ihnen hier angekommen. So jung wie Sie. Ich habe jedem gewunken."])) as Citizen)
 	var stroll := make.call("StrollerA", man, PLAZA + _polar(60.0, 12.0, 0.0), 0.0, Color(0.55, 0.62, 0.5), "SPAZIERGÄNGER", PackedStringArray([
 			"Dreimal um den Brunnen, dann vergisst man, warum man losging."])) as Citizen
 	stroll.route = [PLAZA + _polar(60.0, 12.0, 0.0), PLAZA + _polar(120.0, 12.0, 0.0), PLAZA + _polar(180.0, 12.0, 0.0), PLAZA + _polar(240.0, 12.0, 0.0), PLAZA + _polar(300.0, 12.0, 0.0), PLAZA + _polar(0.0, 12.0, 0.0)] as Array[Vector3]
 	var stroll_b := make.call("StrollerB", woman, PLAZA + _polar(20.0, 18.5, 0.0), 0.0, Color(0.95, 0.68, 0.62), "SPAZIERGÄNGERIN", PackedStringArray([
-			"Neu hier? Man gewöhnt sich. Woran, weiß ich nicht mehr."])) as Citizen
+			"Man sagt, Lady Ysolde steht nie auf. Man sagt auch, dass man dann besser liegt."])) as Citizen
 	stroll_b.route = [PLAZA + _polar(20.0, 18.5, 0.0), PLAZA + _polar(-22.0, 18.5, 0.0), PLAZA + _polar(-2.0, 18.0, 0.0), PLAZA + _polar(40.0, 18.0, 0.0)] as Array[Vector3]
 	for b: Array in [[158.0, Color(0.7, 0.82, 0.9), Color(0.6, 0.5, 0.42), "Man sieht von hier so schön, wie wenig man sieht.", "Sie sagt, wir seien verheiratet. Ich habe höflich genickt."],
-			[248.0, Color(0.96, 0.8, 0.7), Color(0.46, 0.56, 0.5), "Bitte nicht aufstehen. Wenn einer aufsteht, kippelt die Bank.", "Der Neue? Der war schon einmal neu."]]:
+			[248.0, Color(0.96, 0.8, 0.7), Color(0.46, 0.56, 0.5), "Bitte nicht aufstehen. Wenn einer aufsteht, kippelt die Bank.", "Ist das die Sieben? Er sieht aus, als hätte er schon einmal selbst eine Tür geöffnet."]]:
 		var bench := Transform3D(Basis(Vector3.UP, deg_to_rad(float(b[0]) + 180.0)), PLAZA + _polar(b[0], 21.8, 0.0)) * MeshKit.at(Vector3.ZERO, Vector3(0, 180, 0))
 		_couple(folk, "Bench%d" % int(b[0]), bench, [b[1], b[2]], [b[3]], [b[4]])
 	# People behind the grille, for life on the avenue.

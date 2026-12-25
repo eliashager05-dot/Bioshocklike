@@ -487,7 +487,7 @@ func _mask_shop() -> void:
 	kit.box("cloth_wine", MeshKit.at(Vector3(MX, 2.45, -18.38)), Vector3(1.66, 2.26, 0.03))
 	_face(kit, MeshKit.at(Vector3(MX, 2.6, -18.36)), 7.0, 0.0, 28)
 	kit.box("gold", MeshKit.at(Vector3(MX, 1.42, -18.34)), Vector3(0.9, 0.14, 0.02), 0.005)
-	_sign("DER ABDRUCK. Herkunft unbekannt.", MeshKit.at(Vector3(MX, 1.42, -18.325)), 0.05, Color(0.1, 0.05, 0.02))
+	_sign("DER ABDRUCK. Leihgabe des Hauses Vaelmont.", MeshKit.at(Vector3(MX, 1.42, -18.325)), 0.05, Color(0.1, 0.05, 0.02))
 	# Counter with the three faces on offer.
 	kit.block("mahogany", MeshKit.at(Vector3(MX, 0.55, -14.6)), Vector3(5.0, 1.0, 0.8), "wood", 0.03)
 	kit.box("marble", MeshKit.at(Vector3(MX, 1.07, -14.6)), Vector3(5.2, 0.06, 0.95), 0.02)
@@ -667,8 +667,8 @@ func _house_nine() -> void:
 	kit.tube("gold", [Vector3(HX - 2.6, 4.3, 12.4), Vector3(HX - 2.6, 3.2, 12.4)], 0.02, 6)
 	_vessel_lamp(kit, Vector3(HX - 2.6, 2.65, 12.4), 0.24, false)
 	_glow(Vector3(HX - 2.4, 2.5, 12.2), Color(1.0, 0.64, 0.36), 2.2, 7.5, true)
-	# Jonas' room.
-	kit.chunk = "jonas"
+	# The room Elian's mother kept ready for him.
+	kit.chunk = "nursery"
 	kit.block("walnut", MeshKit.at(Vector3(HX - 1.2, 0.3, 17.6)), Vector3(1.9, 0.5, 0.95), "wood", 0.03)
 	kit.box("sailcloth", MeshKit.at(Vector3(HX - 1.2, 0.6, 17.6)), Vector3(1.8, 0.14, 0.88), 0.05)
 	kit.box("book_d", MeshKit.at(Vector3(HX - 1.5, 0.66, 17.6)), Vector3(1.2, 0.1, 0.92), 0.04)
@@ -678,12 +678,12 @@ func _house_nine() -> void:
 		for s: float in [-1.0, 1.0]:
 			kit.quad("paper", p * Vector3(-0.12, 0.08, s * 0.045), p * Vector3(0.12, 0.08, s * 0.045), p * Vector3(0.07, 0, 0), p * Vector3(-0.07, 0, 0), p.basis * Vector3(0, -0.3, s))
 			kit.triangle("paper", p * Vector3(-0.05, 0.04, s * 0.004), p * Vector3(0.05, 0.04, s * 0.004), p * Vector3(0, 0.15, 0), p.basis * Vector3(0, 0, s), p.basis * Vector3(0, 0, s), p.basis * Vector3(0, 0, s))
-	for d: Array in [[-3.4, 1.7, "JONAS\nich"], [-2.3, 1.9, "MAMA\n(vor der Waage)"], [-1.1, 1.65, "das Meer"], [0.2, 1.85, "Onkel\nkommt mit\nder Rakete"], [1.4, 1.6, "wieder"]]:
+	for d: Array in [[-3.4, 1.7, "ELIAN\n1 Jahr"], [-2.3, 1.9, "MAMA\n(vor der Krone)"], [-1.1, 1.65, "die Berge"], [0.2, 1.85, "Onkel\nCassian\nfällt langsam"], [1.4, 1.6, "neunzehn"]]:
 		var p := Vector3(HX + d[0], d[1], 18.47)
 		kit.box("paper", MeshKit.at(p, Vector3(0, 0, sin(d[0] * 9.0) * 5.0)), Vector3(0.62, 0.46, 0.01))
 		_sign(d[2], MeshKit.at(p + Vector3(0, 0, -0.012), Vector3(0, 180, sin(d[0] * 9.0) * -5.0)), 0.085, Color(0.1, 0.12, 0.4))
 	kit.block("walnut", MeshKit.at(Vector3(HX + 1.2, 0.35, 18.0)), Vector3(0.6, 0.6, 0.5), "wood", 0.02)
-	var jam := _take("PlumJar", MeshKit.at(Vector3(HX + 1.2, 0.66, 18.0)), Vector3(0.14, 0.2, 0.14), "Pflaumenmus, mit Schleife", "health", 20.0, "Mehr Leben: +20. Auf dem Schild steht »Für dich, wenn du dich erinnerst«.")
+	var jam := _take("PlumJar", MeshKit.at(Vector3(HX + 1.2, 0.66, 18.0)), Vector3(0.14, 0.2, 0.14), "Pflaumenmus, mit Schleife", "health", 20.0, "Mehr Leben: +20. Auf dem Schild steht »Für Elian, falls er kommt«.")
 	var j := kit.part(jam)
 	j.lathe("plum", MeshKit.at(Vector3.ZERO), [Vector2(0.065, 0), Vector2(0.07, 0.02), Vector2(0.07, 0.12), Vector2(0.055, 0.145)], 18)
 	j.lathe("sailcloth", MeshKit.at(Vector3.ZERO), [Vector2(0.085, 0.13), Vector2(0.06, 0.155), Vector2(0.055, 0.17), Vector2(0, 0.172)], 18)
@@ -737,7 +737,7 @@ func _belvedere() -> void:
 		kit.block("marble", MeshKit.at(Vector3(155.2, 3.4, z)), Vector3(1.8, 6.8, 1.8), "stone", 0.06)
 		c.bell(Vector3(155.2, 6.8, z), 1.1, 4.2)
 		_gate_pillar(Vector3(155.2, 0, z))
-	for s: float in [-1.0, 1.0]:  # Two wings that swing outwards once the gatekeeper is gone.
+	for s: float in [-1.0, 1.0]:  # Two wings that swing outwards once the twins are gone.
 		var wing := _add(AnimatableBody3D.new(), "CrownWing", MeshKit.at(Vector3(155.4, 0, s * 3.75))) as AnimatableBody3D
 		_shape(wing, Vector3(0.3, 6.0, 3.8), Vector3(0, 3.0, -s * 1.9))
 		var w := kit.part(wing)
@@ -814,7 +814,7 @@ func _gate_pillar(p: Vector3) -> void:
 func _avenue_people() -> void:
 	city.mask_maker = _resident("MaskMaker", "lady", Vector3(91.5, 0.05, -15.9), 180.0, Color(0.5, 0.55, 0.66), "FRAU LOBWEIN",
 			["Drei Gesichter habe ich für Sie bereit. Das zufriedene, das dankbare, das fraglose. Alle kosten nichts, was Sie bemerken werden.",
-			"Halten Sie still. Man sieht Ihnen an, dass Sie etwas denken.", "Ihre Maße? Die habe ich noch. Vom letzten Mal."], [],
+			"Halten Sie still. Man sieht Ihnen an, dass Sie etwas denken.", "Ihre Maße? Die habe ich schon. Alle meine Gesichter haben Ihre Maße."], [],
 			["Nicht dran kratzen. Darunter ist es genau wie vorher, nur wärmer."])
 	city.mask_maker.bows = true
 	city.guard = _resident("Guard", "man", Vector3(111.4, 0, -19.2), 110.0, Color(0.72, 0.2, 0.2), "BRÜCKENWART",
@@ -843,7 +843,7 @@ func _avenue_people() -> void:
 			["Wir unterhalten uns nur. Es geht um nichts. Darin sind wir sehr geübt."],
 			["Haben Sie den in Nummer vierzehn gesehen? Der weint. Auf offener Straße.", "Mein Mann ist jetzt ganz leicht. Er grüßt sogar.", "Heute sind wir wieder ein Stück gesunken. Ich meine: Heute ist ein schöner Abend."])
 	_resident("GossipB", "man", Vector3(130.1, 0, 3.2), 95.0, Color(0.85, 0.72, 0.5), "HERR MIT WESTE",
-			["Sinken? Wer sagt sinken? Wir nähern uns lediglich."], ["Man hört, der Besuch ist wieder da. Der Elfte.", "Nicht hinsehen. Einfach lächeln. Das macht ja schon das Gesicht."])
+			["Sinken? Wer sagt sinken? Das Herz ist nur ein wenig müde."], ["Man hört, die Sieben ist da. Hundert Jahre soll er uns tragen.", "Nicht hinsehen. Einfach lächeln. Das macht ja schon das Gesicht."])
 	var waiter := _resident("Waiter", "worker", Vector3(107, 0.05, 17.4), 0.0, Color(0.95, 0.95, 0.92), "KELLNER",
 			["Einmal wie immer? Verzeihung. Ich sollte nicht wissen, was Sie immer nehmen.", "Unser Kaffee ist aus Erinnerung. Aus der an Kaffee."])
 	waiter.interactable.prompt = "Bestellen"
@@ -863,7 +863,7 @@ func _avenue_people() -> void:
 	_resident("OrganGrinder", "worker", Vector3(149.6, 0, -13.0), 200.0, Color(0.5, 0.2, 0.22), "LEIERKASTENMANN",
 			["Ein Walzer. Der einzige, den ich noch habe. Die anderen musste ich abgeben, sie waren in Moll."])
 	_resident("CrownGazer", "woman", Vector3(153.4, 0, 9.5), -110.0, Color(0.85, 0.85, 0.95), "FRAU AM GELÄNDER",
-			["Dort oben in der Krone wohnen die ganz Leichten. Man sieht sie nie. Man hört sie auch nie.", "Mein Sohn ist dort. Falls ich einen Sohn habe."])
+			["Dort oben in der Krone wohnen die Vaelmonts. Fräulein Lyra hört man manchmal singen. Danach ist wieder jemand fort.", "Mein Sohn ist dort. Falls ich einen Sohn habe."])
 	for w: Array in [["WalkA", "man", 0.55, [Vector3(74, 0, 2.6), Vector3(100, 0, 3.4), Vector3(113, 0, 3.4), Vector3(126, 0, 0.4)]], ["WalkB", "woman", 0.02, [Vector3(142, 0, -1.6), Vector3(113, 0, -4.8), Vector3(103, 0, -5.4), Vector3(86, 0, -2.4)]],
 			["WalkC", "lady", 0.3, [Vector3(118, 0, 0.0), Vector3(136, 0, 1.2), Vector3(150, 0, 2.0), Vector3(148, 0, -6.0)]], ["WalkD", "man", 0.12, [Vector3(106, 0, -11), Vector3(102.6, 0, -5), Vector3(98, 0, 0), Vector3(84, 0, -1)]]]:
 		var stroller := _resident(w[0], w[1], w[3][0], 0.0, Color.from_hsv(w[2], 0.28, 0.85), "SPAZIERGÄNGER" if w[1] == "man" else "SPAZIERGÄNGERIN",

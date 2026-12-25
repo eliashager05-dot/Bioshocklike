@@ -1,0 +1,12 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://abilities/weight_ability.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+title = "Last"
+description = "Ysoldes Facette. Der ganze Raum wird schwerer, als irgendjemand ertragen kann."
+cost = 70.0
+cooldown = 1.5
+loudness = 28.0
+color = Color(0.75, 0.35, 1, 1)

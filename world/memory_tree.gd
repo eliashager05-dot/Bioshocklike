@@ -30,4 +30,4 @@ func _process(delta: float) -> void:
 	if near and not _spoken and bloom > 0.8:
 		_spoken = true
 		Sfx.play_at("vessel_open", global_position + Vector3.UP * 3.0, -6.0)
-		Events.subtitle_requested.emit("FLÜSTERN", "Jonas. Jonas. Jonas.", 4.0)
+		Events.subtitle_requested.emit("FLÜSTERN", "Elian. Elian. Elian.", 4.0)

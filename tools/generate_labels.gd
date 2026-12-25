@@ -49,7 +49,7 @@ func _print() -> void:
 	_portrait(10, Color(0.3, 0.26, 0.22), false)
 	_portrait(11, Color(0.24, 0.28, 0.3), true)
 	_label(12, GREEN, "SPARKASSE", "für Kummer", "Einlage auf Lebenszeit", "scale")
-	_label(13, RED, "WEHR", "Hutmacherei", "Vesperine 1931", "hat")
+	_label(13, RED, "WEHR", "Hutmacherei", "Aurelia 1931", "hat")
 	_address(14)
 	_label(15, BLUE, "STILLE", "½ Pfund", "kühl und dunkel lagern", "moon")
 
@@ -139,12 +139,12 @@ func _clock(cell: int, dark: bool) -> void:
 		_sheet.draw_set_transform(p + Vector2(sin(a), -cos(a)) * 72.0, a)
 		_text(Vector2.ZERO, HOURS[i], 31, ink, 80.0)
 	_sheet.draw_set_transform(Vector2.ZERO)
-	_text(p + Vector2(0, 38), "VESPERINE", 13, ink, 100.0)
+	_text(p + Vector2(0, 38), "AURELIA", 13, ink, 100.0)
 	for i in 8:
 		_sheet.draw_arc(p + Vector2.from_angle(TAU * i / 8.0) * 14.0, 14.0, 0, TAU, 20, Color(ink, 0.35), 1.2, true)
 
 
-## Everyone in the photographs of Vesperine is blank.
+## Everyone in the photographs of Aurelia is blank.
 func _portrait(cell: int, tone: Color, hat: bool) -> void:
 	var o := _corner(cell)
 	_sheet.draw_rect(Rect2(o, Vector2(CELL, CELL)), Color(0.88, 0.82, 0.68))

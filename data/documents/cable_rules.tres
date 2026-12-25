@@ -7,8 +7,6 @@ script = ExtResource("1")
 title = "Seilbahn zum Archiv"
 date = "Beförderungsbedingungen"
 body = "Die Kabine fährt nur im Gleichgewicht. Ihr Übergewicht steht auf dem Besucherschein.
-
 Legen Sie dasselbe Gewicht auf die Schale. Die Stücke im Regal sind abgegebene Erinnerungen. Ihr Gewicht steht auf dem Schild.
-
-Es wird nicht gefragt, wem sie gehören. Fragen Sie bitte auch nicht."
+Angehörige der Familie Vaelmont fahren ohne Schale. Bitte sehen Sie dabei weg."
 signature = "Waagenamt, Abteilung Verkehr"

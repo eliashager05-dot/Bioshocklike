@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "hand_throw"
 order = 22
-title = "Hand: harter Wurf"
+title = "Stoß und Zug: harter Stoß"
 description = "Wirft kräftiger"
 target = "res://data/abilities/telekinesis.tres"
 property = "throw_speed"

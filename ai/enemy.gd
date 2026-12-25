@@ -20,6 +20,7 @@ var stun_electric := false
 var shots_left := 0
 var charmed_left := 0.0  ## Seconds it still fights for the player.
 var leaping := false  ## In the air on purpose: no steering, no snapping to the floor.
+var weightless := false  ## Held in the air by somebody else.
 
 var _states: Dictionary[StringName, EnemyState] = {}
 var _state: EnemyState
@@ -34,6 +35,7 @@ var _mood_target := 0.0
 var _charge := 0.0
 var _last_cry := 0
 var _next_attack := 0.0
+var _next_lift := 0.0
 var _next_flinch := 0.0
 var _clock := 0.0
 var _step := 0.0
@@ -72,7 +74,7 @@ func _ready() -> void:
 	senses.spotted.connect(_on_spotted)
 	senses.heard.connect(_on_heard)
 	for entry: Array in [[&"patrol", PatrolState.new()], [&"investigate", InvestigateState.new()], [&"chase", ChaseState.new()],
-			[&"attack", AttackState.new()], [&"stunned", StunnedState.new()]]:
+			[&"attack", AttackState.new()], [&"stunned", StunnedState.new()], [&"lifted", LiftedState.new()]]:
 		_states[entry[0]] = entry[1]
 	match data.style:
 		EnemyData.Style.GUNNER:
@@ -103,6 +105,9 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	_clock += delta
+	if health.is_dead() and not dormant and not is_on_floor() and global_position.y > -60.0:  # Whoever dies in the air still comes down.
+		velocity = Vector3(0, velocity.y - data.gravity * delta, 0)
+		move_and_slide()
 	if dormant or health.is_dead():
 		return
 	_choose_target(delta)
@@ -110,7 +115,8 @@ func _physics_process(delta: float) -> void:
 	var next := _state.tick(delta)
 	if next != &"":
 		change_state(next)
-	velocity.y = velocity.y - data.gravity * delta if leaping or not is_on_floor() else 0.0
+	if not weightless:
+		velocity.y = velocity.y - data.gravity * delta if leaping or not is_on_floor() else 0.0
 	if is_on_floor() and not leaping:
 		Stairs.step_up(self, Vector3(velocity.x, 0.0, velocity.z) * delta, 0.36)
 	move_and_slide()
@@ -134,6 +140,44 @@ func eye_height() -> float:
 
 func is_charmed() -> bool:
 	return charmed_left > 0.0
+
+
+## The heavy ones cannot be lifted, and nobody twice in a row.
+func can_be_lifted() -> bool:
+	return data.stun_resistance < 0.5 and not dormant and not is_dead() and not is_charmed() and _clock >= _next_lift and state_name != &"lifted"
+
+
+func lift(by: Player) -> void:
+	(_states[&"lifted"] as LiftedState).by = by
+	if _attacker == self:
+		_attacker = null
+	change_state(&"lifted")
+
+
+## Moves the point it hangs at. False once it has slipped out of the grip.
+func hold_at(point: Vector3) -> bool:
+	if state_name != &"lifted" or is_dead() or not weightless:
+		return false
+	(_states[&"lifted"] as LiftedState).goal = point
+	return true
+
+
+func let_go(push := Vector3.ZERO) -> void:
+	_next_lift = _clock + 4.0
+	if state_name == &"lifted" and not is_dead():
+		(_states[&"lifted"] as LiftedState).let_go(push)
+
+
+## Too heavy to move: nailed to the spot for a while. The big ones tear themselves free sooner.
+func pin(seconds: float) -> void:
+	if is_dead() or dormant:
+		return
+	leaping = false
+	weightless = false
+	stun_electric = false
+	stun_left = maxf(stun_left, seconds * (0.5 if data.stun_resistance > 0.5 else 1.0))
+	velocity = Vector3.ZERO
+	change_state(&"stunned")
 
 
 ## Borrowed will: fights the others until the time is up.
@@ -196,7 +240,7 @@ func change_state(next: StringName) -> void:
 
 
 func is_hunting() -> bool:
-	return state_name in [&"chase", &"attack", &"charge", &"stunned"]
+	return state_name in [&"chase", &"attack", &"charge", &"stunned", &"swarm", &"lifted"]
 
 
 func set_mood(value: float) -> void:
@@ -365,6 +409,7 @@ func _on_died(_damage: Damage) -> void:
 	for box in find_children("*", "Hitbox", true, false):
 		(box as Hitbox).collision_layer = 0
 	leaping = false
+	weightless = false
 	if _charm_halo:
 		_charm_halo.queue_free()
 		_charm_halo = null
