@@ -23,15 +23,36 @@ var _rider: Player
 
 func _ready() -> void:
 	position = stops[1 if far else 0]
+	for i in 2:
+		boardings.append(_doorway(i))
 	for post in boardings:
 		post.interacted.connect(_on_boarded)
 	allow(enabled)
 
 
+## The gondola itself can be used too, not only the post beside it.
+func _doorway(stop: int) -> Interactable:
+	var body := StaticBody3D.new()
+	body.collision_layer = 8
+	body.collision_mask = 0
+	body.top_level = true
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(3.7, 2.5, 0.1)
+	shape.shape = box
+	body.add_child(shape)
+	var use := Interactable.new()
+	body.add_child(use)
+	add_child(body)
+	var out := signf(stops[stop].z - exits[stop].global_position.z)
+	body.global_position = exits[stop].global_position + Vector3(0, 1.25, out * 2.35)
+	return use
+
+
 func allow(open: bool) -> void:
 	enabled = open
 	for i in boardings.size():
-		var here := i == (1 if far else 0)
+		var here := i % 2 == (1 if far else 0)  # Posts first, then the doorways.
 		boardings[i].enabled = open and here
 		boardings[i].prompt = "" if not here else ("Einsteigen" if open else "Kabine gesperrt: Gewicht nicht ausgeglichen")
 

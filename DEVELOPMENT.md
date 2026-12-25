@@ -243,6 +243,10 @@ Behoben:
 - Ohne Spielstand ist der Knopf zum Laden grau und sagt es. Vorher stand die Meldung kaum lesbar hinter dem Menü.
 - Prüfungen benutzen eigene Einstellungen und lassen die des Spielers unberührt (`Settings.path`).
 
+## Erste Rückmeldungen aus dem Spieltest (0.11.4)
+
+- Einsteigen in die Seilbahn geht jetzt auch direkt an der Kabine, nicht nur an der Kupfersäule daneben (`CableCar._doorway`). Elias hatte die Säule nicht als Einstieg erkannt.
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.
