@@ -22,6 +22,9 @@ var _revealed := false
 var _lamp_hinted := false
 var _ambience_tween: Tween
 var _combat := 0.0
+var _entered := false
+var _goal := ""
+var _met := false  ## The player and the screen are there.
 
 
 func _ready() -> void:
@@ -45,6 +48,7 @@ func _ready() -> void:
 
 ## Called by the main scene. Elian was born with his power, he has only been told never to use it.
 func adopt(player: Player) -> void:
+	_met = true
 	var power := load("res://data/abilities/telekinesis.tres") as Ability
 	if power in player.abilities.owned:
 		return
@@ -57,6 +61,9 @@ func adopt(player: Player) -> void:
 
 func _physics_process(delta: float) -> void:
 	var hunted := get_tree().get_nodes_in_group("enemies").any(func(e: Enemy) -> bool: return e.is_hunting())
+	if _met and _goal != _errand():
+		_goal = _errand()
+		Events.objective_changed.emit(_goal)
 	_combat = move_toward(_combat, 1.0 if hunted else 0.0, delta * (1.2 if hunted else 0.25))
 	if _combat > 0.0 and not combat_music.playing:
 		combat_music.play()
@@ -68,9 +75,27 @@ func _physics_process(delta: float) -> void:
 		snowfall.global_position = camera.global_position + Vector3(0.0, 7.0, 0.0)
 
 
+## What to do next, read from the state of the house, so it is right after loading too.
+func _errand() -> String:
+	if launch.energized:
+		return "Geh über die Brücke in die Rakete."
+	if _revealed:
+		return "Zur Rakete fehlt die Brücke. Hol die Hauptsicherung aus dem Korb über dem Schacht und setz sie in den Sicherungskasten."
+	if blast_door.is_open:
+		return "Geh durch die offene Schleuse."
+	if pressure.energized:
+		return "Die Schleuse hat Druck. Öffne sie am Ende der Halle."
+	if circuit.energized:
+		return "Die Schleuse braucht Druck. Bring die Pumpe im Pumpenhaus hinter dem Maschinenraum in Gang."
+	if _entered:
+		return "Stell im Maschinenraum den Strom an. Rechts in der Halle führt hinter der Kiste ein Kriechgang hinein."
+	return "Geh zu dem verlassenen Haus auf der Karte deiner Mutter."
+
+
 func _on_zone(change: int) -> void:
 	_zones_inside += change
 	var inside := _zones_inside > 0
+	_entered = _entered or inside
 	if inside and not _lamp_hinted:
 		_lamp_hinted = true
 		Events.notice_requested.emit("[F] Handlampe")

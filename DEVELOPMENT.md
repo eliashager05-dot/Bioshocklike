@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel des Projekts:** Vesperine. Die Stadt im Spiel heißt seit 0.13.0 **Aurelia**. **Aktuell:** Version 0.13.0, die Geschichte der Vaelmonts (25.12.2026).
+**Arbeitstitel des Projekts:** Vesperine. Die Stadt im Spiel heißt seit 0.13.0 **Aurelia**. **Aktuell:** Version 0.13.1, die Geschichte der Vaelmonts (25.12.2026).
 
 ## Befehle
 
@@ -298,6 +298,12 @@ Vorgabe von Elias: mehr Tiefe in der Geschichte, gebaut um das bestehende Spiel 
 - **Erste Trägerin:** 800 statt 1200 Lebenspunkte, weil Ysolde im selben Saal gleichzeitig drückt.
 - **Geprüft:** `run_tests` 323 Prüfungen, `full_run` vom Startmenü bis zu beiden Enden 269 Prüfungen ohne Fehler (drei Tode; danach nur die Lebenspunkte der Trägerin gesenkt und die Krone erneut geprüft), alte Spielstände, Laden im falschen Moment.
   Bildzeit beim Gang durch Stadt und Gärten wie in 0.12.0 (Median etwa 10 bis 12 ms).
+
+## Aufgabe im Menü (0.13.1)
+
+- Das Pausenmenü zeigt oben die aktuelle Aufgabe (`hud.gd`, `_menu_goal`), dieselbe wie kurz links oben im Bild und in der Tasche.
+- Haus und Raketenflug hatten bisher keine Aufgaben. `WeatherStation._errand()` und `Ascent._errand()` lesen sie aus dem Zustand des Levels, deshalb stimmen sie auch nach dem Laden.
+- Schnelle Prüfung: `run_tests.tscn -- menu`.
 
 ## Bekannte Punkte
 

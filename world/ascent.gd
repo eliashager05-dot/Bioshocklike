@@ -60,6 +60,7 @@ var _weight := 0.35
 var _alarm := false
 var _next_bolt := 3.0
 var _flash := 0.0
+var _goal := ""
 var _arrived := false
 var _weighed := false
 var _sky: ShaderMaterial
@@ -111,6 +112,9 @@ func adopt(player: Player) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	if _player and _goal != _errand():
+		_goal = _errand()
+		Events.objective_changed.emit(_goal)
 	match phase:
 		Phase.COUNTDOWN:
 			_thrust = move_toward(_thrust, 0.55, delta * 0.07)
@@ -140,6 +144,25 @@ func _process(delta: float) -> void:
 		_player.view.hold_trauma(_rumble)
 	_storm(delta)
 	_present(delta)
+
+
+func _errand() -> String:
+	match phase:
+		Phase.GROUND:
+			if ignition.interactable.enabled:
+				return "Zieh den Zündhebel."
+			if seat_use.enabled:
+				return "Setz dich und schnall dich an."
+			return "Mach die Startprüfung: Kreisel, Treibstoff, Kuppel."
+		Phase.COUNTDOWN, Phase.CLIMB:
+			return "Die Rakete bringt dich zu deiner Mutter."
+		Phase.HEAVY:
+			return "Die Rakete ist zu schwer. Leg am Schalter BALLAST etwas ab."
+		Phase.BREAKTHROUGH, Phase.GLIDE:
+			return "Die Rakete bringt dich nach Aurelia."
+		Phase.DOCKED:
+			return "Öffne die Luke."
+	return "Geh durch das Tor in die Stadt und lass dich wiegen."
 
 
 # --- the cabin ----------------------------------------------------------------------------------

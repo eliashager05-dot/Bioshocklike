@@ -22,6 +22,7 @@ var _title_box: Control
 var _objective: Label
 var _objective_tween: Tween
 var _goal := ""
+var _menu_goal: VBoxContainer  ## The current errand, in the pause menu.
 var _title: Label
 var _title_sub: Label
 var _fade: ColorRect
@@ -187,6 +188,8 @@ func _show_subtitle(speaker: String, text: String, seconds: float) -> void:
 func _show_objective(text: String) -> void:
 	_goal = text
 	_objective.text = text
+	_menu_goal.visible = not text.is_empty()
+	(_menu_goal.get_child(1) as Label).text = text
 	if _objective_tween:
 		_objective_tween.kill()
 	if text.is_empty():
@@ -489,6 +492,16 @@ func _build_menu() -> void:
 	var heading := _label(58, BRASS, true)
 	heading.text = "AURELIA"
 	box.add_child(heading)
+	_menu_goal = VBoxContainer.new()
+	_menu_goal.add_theme_constant_override("separation", 2)
+	_menu_goal.visible = false
+	var caption := _label(18, BRASS, true)
+	caption.text = "AKTUELLE AUFGABE"
+	_menu_goal.add_child(caption)
+	var goal := _label(24, Color("f0e6d2"), true)
+	goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_menu_goal.add_child(goal)
+	box.add_child(_menu_goal)
 	_slider(box, "Mausempfindlichkeit", "mouse_sensitivity", 0.02, 0.4, 0.01)
 	_slider(box, "Sichtfeld", "fov", 60.0, 100.0, 1.0)
 	_slider(box, "Kopfbewegung", "head_bob", 0.0, 1.0, 0.05)

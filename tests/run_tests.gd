@@ -55,6 +55,11 @@ func _ready() -> void:
 		print("\n%d checks, %d failed" % [checks, failures])
 		get_tree().quit(failures)
 		return
+	if "menu" in OS.get_cmdline_user_args():
+		await _test_menu()
+		print("\n%d checks, %d failed" % [checks, failures])
+		get_tree().quit(failures)
+		return
 	if "systems" in OS.get_cmdline_user_args():
 		await _test_systems()
 		await _test_robustness()
@@ -256,10 +261,43 @@ func _test_movement() -> void:
 
 func _test_menu() -> void:
 	print("-- menu")
+	await _restart()  # Earlier parts have been inside the house.
 	await _tap("pause")
 	_check(get_tree().paused, "escape pauses the game")
 	await _tap("pause")
 	_check(not get_tree().paused, "escape resumes the game")
+	var hud := main.get_children().filter(func(n: Node) -> bool: return n is Hud)[0] as Hud
+	var column := (hud.get("_menu") as Control).get_child(0).get_child(0) as Control
+	await _place(level.spawn.global_position)
+	await _quest("Geh zu dem verlassenen Haus")
+	await _place(Vector3(0.2, 0.05, 10))
+	await _quest("Stell im Maschinenraum den Strom an")
+	_check(column.get_combined_minimum_size().y < 1060.0, "the menu fits on the screen (%.0f of 1080)" % column.get_combined_minimum_size().y)
+	level.circuit.energize()
+	await _quest("Die Schleuse braucht Druck")
+	level.pressure.energize()
+	await _quest("Die Schleuse hat Druck")
+	level.set("_revealed", true)
+	await _quest("Zur Rakete fehlt die Brücke")
+	level.launch.energize()
+	await _quest("Geh über die Brücke")
+	for place: Array in [["ascent", "Mach die Startprüfung"], ["city", "Finde deine Mutter"], ["crown", ""]]:
+		get_tree().set_meta("start_level", "res://world/%s.scn" % place[0])
+		await _restart()
+		await _quest(place[1])
+	get_tree().remove_meta("start_level")
+	await _restart()
+
+
+## The pause menu names the current errand.
+func _quest(beginning: String) -> void:
+	await _ticks(10)
+	await _tap("pause")
+	var hud := main.get_children().filter(func(n: Node) -> bool: return n is Hud)[0] as Hud
+	var part := hud.get("_menu_goal") as Control
+	var text := (part.get_child(1) as Label).text
+	_check(get_tree().paused and part.is_visible_in_tree() and not text.is_empty() and text.begins_with(beginning), "the menu shows the errand: %s" % text)
+	await _tap("pause")
 
 
 func _test_playthrough() -> void:
