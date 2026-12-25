@@ -59,6 +59,14 @@ func _make_materials() -> void:
 			["ashlar", 2.6], ["stucco", 3.0], ["rubble", 2.4], ["cobbles", 1.9], ["parterre", 2.2], ["bark", 1.6], ["brick_dark", 1.3], ["mosaic", 4.4], ["patina", 4.0], ["grass", 2.2], ["gravel", 1.6],
 			["brick", 1.9], ["hedge", 1.4], ["slate", 2.6], ["rooftile", 2.8], ["flagstone", 2.6], ["damask", 1.5], ["parquet", 2.6], ["carpet", 2.0]]:
 		_surface(entry[0], entry[0], entry[1])
+	_surface("stone", "rubble", 2.6, Color(0.52, 0.54, 0.58), {worn = Color(0.6, 0.62, 0.66)})
+	_surface("dressed", "ashlar", 2.6, Color(0.5, 0.51, 0.53), {worn = Color(0.62, 0.64, 0.68)})
+	var fir := ShaderMaterial.new()
+	fir.shader = load("res://assets/shaders/foliage.gdshader")
+	fir.set_shader_parameter("albedo_map", load("res://assets/textures/fir_albedo.png"))
+	fir.set_shader_parameter("normal_map", load("res://assets/textures/fir_normal.png"))
+	fir.set_shader_parameter("through", Color(0.2, 0.26, 0.24))
+	_store("fir", fir)
 	var mountain := ShaderMaterial.new()
 	mountain.shader = load("res://assets/shaders/mountain.gdshader")
 	for key: String in ["snow", "rock"]:

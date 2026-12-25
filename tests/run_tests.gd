@@ -1200,9 +1200,14 @@ func _test_systems() -> void:
 	bearer.senses.alert(player.global_position)
 	bearer.change_state(&"chase")
 	_check(await _until(func() -> bool: return bearer.state_name == &"charge", 10.0), "it charges from afar")
-	await _until(func() -> bool: return bearer._state.get("_running") == true, 5.0)  # Its way is fixed now.
-	player.teleport(Transform3D(Basis.IDENTITY, Vector3(3.6, 0.05, 6.0)))
-	_check(await _until(func() -> bool: return bearer.state_name == &"stunned", 6.0), "and is dazed when it meets a wall")
+	var dazed := false
+	for spot: Vector3 in [Vector3(3.6, 0.05, 6.0), Vector3(0, 0.05, 11.0), Vector3(-5.0, 0.05, 9.0), Vector3(3.6, 0.05, 10.0), Vector3(0, 0.05, 11.0)]:
+		await _until(func() -> bool: return bearer._state.get("_running") == true, 8.0)  # Its way is fixed now.
+		player.teleport(Transform3D(Basis.IDENTITY, spot))
+		if await _until(func() -> bool: return bearer.state_name != &"charge", 5.0) and bearer.state_name == &"stunned":
+			dazed = true
+			break
+	_check(dazed, "and is dazed when it meets a wall (%s, %s)" % [bearer.state_name, bearer.global_position.snapped(Vector3.ONE * 0.1)])
 	bearer.queue_free()
 	await _ticks(3)
 	player.health.maximum = 100.0

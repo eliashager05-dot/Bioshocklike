@@ -1,10 +1,10 @@
 [gd_resource type="ShaderMaterial" format=3]
 
 [ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_pr6wk"]
-[ext_resource type="Texture2D" path="res://assets/textures/stone_albedo.png" id="2_ct80f"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/ashlar_albedo.jpg" id="2_ct80f"]
 [ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_wmq5l"]
-[ext_resource type="Texture2D" path="res://assets/textures/stone_normal.png" id="4_mvhyl"]
-[ext_resource type="Texture2D" path="res://assets/textures/stone_orm.png" id="5_6dmvh"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/ashlar_normal.jpg" id="4_mvhyl"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/ashlar_orm.jpg" id="5_6dmvh"]
 
 [resource]
 render_priority = 0
@@ -13,17 +13,17 @@ shader_parameter/albedo_map = ExtResource("2_ct80f")
 shader_parameter/normal_map = ExtResource("4_mvhyl")
 shader_parameter/orm_map = ExtResource("5_6dmvh")
 shader_parameter/noise = ExtResource("3_wmq5l")
-shader_parameter/tint = Color(0.3, 0.29, 0.38, 1)
-shader_parameter/metres = 4.16
+shader_parameter/tint = Color(0.36, 0.33, 0.42, 1)
+shader_parameter/metres = 6.24
 shader_parameter/paint = null
-shader_parameter/relief = 1.2
-shader_parameter/shine = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = -0.3
 shader_parameter/metal = null
 shader_parameter/bevel = 0.03
-shader_parameter/worn = Color(0.55, 0.54, 0.52, 1)
-shader_parameter/wear = 0.4
+shader_parameter/worn = Color(0.75, 0.66, 0.55, 1)
+shader_parameter/wear = 0.35
 shader_parameter/dirt = null
-shader_parameter/grime = 0.7
+shader_parameter/grime = 0.35
 shader_parameter/drift = null
 shader_parameter/local_space = false
-metadata/base = "stone"
+metadata/base = "ashlar"

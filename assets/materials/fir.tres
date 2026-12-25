@@ -1,5 +1,12 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/foliage.gdshader" id="1_wo4qk"]
+[ext_resource type="Texture2D" path="res://assets/textures/fir_albedo.png" id="2_7gtld"]
+[ext_resource type="Texture2D" path="res://assets/textures/fir_normal.png" id="3_qqkgk"]
 
 [resource]
-albedo_color = Color(0.022, 0.05, 0.036, 1)
-roughness = 0.95
+render_priority = 0
+shader = ExtResource("1_wo4qk")
+shader_parameter/albedo_map = ExtResource("2_7gtld")
+shader_parameter/normal_map = ExtResource("3_qqkgk")
+shader_parameter/through = Color(0.2, 0.26, 0.24, 1)

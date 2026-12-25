@@ -398,12 +398,12 @@ func _shell() -> void:
 			if corner == Vector3(8.5, 0, 12.5) and i < 10:
 				continue  # The pump house stands against this corner.
 			var wide := i % 2 == 0
-			kit.box("stone", MeshKit.at(corner + Vector3(0, -0.1 + i * 0.6, 0)),
+			kit.box("dressed", MeshKit.at(corner + Vector3(0, -0.1 + i * 0.6, 0)),
 					Vector3(0.95 if wide else 0.62, 0.56, 0.62 if wide else 0.95), 0.035)
 	# Entrance steps, canopy and the first sign of the city: a brass fan over the door.
-	kit.block("stone", MeshKit.at(Vector3(0, -0.15, 17.7)), Vector3(3.4, 0.3, 1.6), "stone", 0.03)
-	kit.block("stone", MeshKit.at(Vector3(0, -0.28, 18.7)), Vector3(4.2, 0.3, 1.2), "stone", 0.03)
-	kit.box("stone", MeshKit.at(Vector3(0, 2.86, 17.3)), Vector3(2.6, 0.16, 0.9), 0.03)
+	kit.block("dressed", MeshKit.at(Vector3(0, -0.15, 17.7)), Vector3(3.4, 0.3, 1.6), "stone", 0.03)
+	kit.block("dressed", MeshKit.at(Vector3(0, -0.28, 18.7)), Vector3(4.2, 0.3, 1.2), "stone", 0.03)
+	kit.box("dressed", MeshKit.at(Vector3(0, 2.86, 17.3)), Vector3(2.6, 0.16, 0.9), 0.03)
 	for i in 9:
 		var a := deg_to_rad(-80.0 + i * 20.0)
 		kit.box("brass", Transform3D(Basis(Vector3.BACK, -a), Vector3(sin(a) * 0.36, 3.06 + cos(a) * 0.36, 17.04)),

@@ -22,6 +22,10 @@ func _ready() -> void:
 	if "cloud" in OS.get_cmdline_user_args():
 		get_tree().quit()
 		return
+	if "fir" in OS.get_cmdline_user_args():
+		_fir()
+		get_tree().quit()
+		return
 	_blank(SIZE)
 	var painters: Array[Callable] = [_twig, _cluster, _ivy, _box_leaves, _grass, _frond, _stem, _cypress,
 			_rose, _daisy, _hydrangea, _pansy, _scattered, _posy, _laurel, _wisteria]
@@ -34,6 +38,7 @@ func _ready() -> void:
 	Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGBA8, color_map).save_png(DIR + "foliage_albedo.png")
 	Image.create_from_data(SIZE, SIZE, false, Image.FORMAT_RGB8, normal_map).save_png(DIR + "foliage_normal.png")
 	_hedge()
+	_fir()
 	get_tree().quit()
 
 
@@ -284,6 +289,47 @@ func _hedge() -> void:
 			var g := albedo.get_pixel(x, y).g
 			orm.set_pixel(x, y, Color(clampf(g * 2.6, 0.25, 1.0), 0.68, 0.0))
 	orm.save_png(DIR + "hedge_orm.png")
+
+
+## Two boughs of a fir side by side, the right one under snow.
+func _fir() -> void:
+	const TILE := 1024
+	_blank(TILE)
+	wrap = false
+	for snowy in 2:
+		rng.seed = 31
+		origin = Vector2(snowy * 512, 0)
+		limit = Rect2(origin + Vector2(3, 3), Vector2(506, 1018))
+		var foot := Vector2(256, 1016)
+		var twigs: Array[Array] = [[foot, 0.0, 980.0]]
+		for i in 26:
+			var u := i / 26.0
+			var s := -1.0 if i % 2 else 1.0
+			twigs.append([foot + Vector2(0, -60.0 - u * 860.0), s * rng.randf_range(0.7, 0.95), 285.0 * pow(1.0 - u, 0.6) + 40.0])
+		for twig: Array in twigs:
+			var way := Vector2(sin(twig[1]), -cos(twig[1]))
+			_twig_line(twig[0], (twig[0] as Vector2) + way * (twig[2] as float), 5.0, Color(0.2, 0.14, 0.09))
+		for twig: Array in twigs:
+			var way := Vector2(sin(twig[1]), -cos(twig[1]))
+			var long: float = twig[2]
+			for i in int(long / 3.2):
+				var at := (twig[0] as Vector2) + way * i * 3.2
+				var s := -1.0 if i % 2 else 1.0
+				var tone := Color(0.07, 0.15, 0.09).lerp(Color(0.16, 0.27, 0.13), rng.randf())
+				_leaf(at, (twig[1] as float) + s * rng.randf_range(0.45, 0.95), rng.randf_range(30, 46), 3.4, Leaf.BLADE, tone, rng.randf_range(0.7, 1.2))
+		if snowy:
+			for twig: Array in twigs:
+				var way := Vector2(sin(twig[1]), -cos(twig[1]))
+				var long: float = twig[2]
+				for i in int(long / 2.2):
+					var u := i * 2.2 / long
+					if sin(u * 21.0 + float(twig[1]) * 9.0) + rng.randf() * 0.9 < -0.25:  # Gaps where it has slid off.
+						continue
+					var reach := 15.0 * (1.0 - u * 0.6)
+					var spot := (twig[0] as Vector2) + way * u * long + Vector2(-way.y, way.x) * (rng.randf() - rng.randf()) * reach
+					_leaf(spot, (twig[1] as float) + rng.randf_range(-0.8, 0.8), rng.randf_range(9, 20), rng.randf_range(3.5, 7), Leaf.OVAL, Color(0.93, 0.94, 0.95), rng.randf_range(0.93, 1.0))
+	Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGBA8, color_map).save_png(DIR + "fir_albedo.png")
+	Image.create_from_data(TILE, TILE, false, Image.FORMAT_RGB8, normal_map).save_png(DIR + "fir_normal.png")
 
 
 ## Gives transparent pixels the average colour of their picture, so distant leaves get no dark rims.

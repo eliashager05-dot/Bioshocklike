@@ -61,6 +61,9 @@ var level: City
 
 func _ready() -> void:
 	get_tree().set_meta("automation", true)
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("quality="):
+			Settings.quality = int(argument.trim_prefix("quality="))
 	get_tree().set_meta("start_level", "res://world/city.scn")
 	DirAccess.make_dir_recursive_absolute("user://capture")
 	AudioServer.set_bus_mute(0, true)
@@ -69,9 +72,9 @@ func _ready() -> void:
 	await _seconds(1.5)
 	player = main.player
 	level = main.level
-	var only := OS.get_cmdline_user_args()
+	var only: Array = Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return not a.begins_with("quality="))
 	for shot: Array in SHOTS:
-		if only.is_empty() or Array(only).any(func(prefix: String) -> bool: return (shot[0] as String).begins_with(prefix)):
+		if only.is_empty() or only.any(func(prefix: String) -> bool: return (shot[0] as String).begins_with(prefix)):
 			await _shot(shot[0], shot[1], shot[2])
 	if only.is_empty() or "mask" in only:
 		await _masked()

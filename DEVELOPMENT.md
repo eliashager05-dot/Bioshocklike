@@ -188,6 +188,23 @@ Im Repo liegen nur die fertigen Ergebnisse, nicht das Add-on.
 - **Ausrüstung:** geschlossene Schultern, Taschen, Schlüsselbund, Umhangkette, Gurt mit Fläschchen, Lampenauge am Lederriemen, offener Taucherhelm, Brustpanzer mit Messuhr.
 - **Leistung** (`dev.ps1 profile`, acht Gegner, 1920x1080): Median 9,0 bis 10,8 ms je Bild, vorher 7,7 bis 10,0 ms. Ein erwachender Gegner kostet höchstens ein Bild mit 14 ms.
 
+## Grafik der Umgebung: fertig (0.11.0)
+
+Vorgabe von Elias: Umgebung, Licht und Materialien deutlich aufwerten, Aufbau, Wege, Kollisionen, Spielablauf und Figuren unverändert lassen.
+
+- **Oberflächen:** ein gemeinsamer Shader für alles Gebaute mit abgestoßenen Kanten, Schmutz in Ecken, Regenspuren und wechselndem Glanz.
+  Dazu 13 fotografierte Materialien (Kalkstein, Bruchstein, Ziegel, Putz, Schiefer, Dachziegel, Pflaster, Rinde).
+- **Fassaden:** profilierte Gesimse, Pilaster, Konsolen, Girlanden, Fenster mit Vorhängen und perspektivisch gezeichneten Zimmern, ausgearbeitete Rückseiten,
+  Läden mit gefüllten Regalen. Nachts brennt hinter gut der Hälfte der Fenster Licht.
+- **Pflanzen:** Bäume, Hecken, Palmen, Efeu, Blumen und Tannen aus eigenen Pflanzenbildern, im Wind bewegt.
+- **Himmel und Licht:** räumliche Wolken, in der Stadt wird Licht zwischen den Häusern weitergeworfen (SDFGI, nur Grafikstufe "Hoch").
+- **Ferne Stadt:** dichte Viertel mit Kuppeln, Uhrtürmen, Terrassen und Kielen, dazu 34 weitere Stadtteile bis 4,6 km Entfernung.
+- **Straße, Station, Krone:** Bordsteine, Gullys, Einlegearbeiten, Blütenblätter und Ballons; Bruchsteinmauern, Schnitzgiebel und verschneite Tannen; polierter Stein.
+- **Nachweis, dass nichts verschoben wurde:** `tests/layout_check.tscn` vergleicht alle Kollisionskörper, Gegner, Türen und Zonen der vier Level mit dem Stand 0.10.0.
+- **Leistung** (1920x1080, Hoch, RTX 2080): Stadt 7 bis 13 ms, Aufstieg 5 bis 11 ms, Nachtstadt und Krone 6 bis 12 ms, Station 7 bis 14 ms je Bild.
+
+Quelle der fotografierten Materialien: Poly Haven (CC0). Pflanzen, Wolken und alle übrigen Texturen sind selbst erzeugt.
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.

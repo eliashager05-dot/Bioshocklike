@@ -23,7 +23,7 @@ func load_district_materials() -> void:
 	_plain("soil", Color(0.05, 0.033, 0.022), 0.95)
 	_plain("violet", Color(0.34, 0.2, 0.55), 0.8)
 	_plain("patina_dark", Color(0.02, 0.05, 0.045), 0.6)
-	_tinted("night_marble", "stone", Color(0.3, 0.29, 0.38), 1.6)
+	_tinted("night_marble", "ashlar", Color(0.36, 0.33, 0.42), 2.4, {shine = -0.3, worn = Color(0.75, 0.66, 0.55), grime = 0.35})
 	_tinted("night_floor", "tiles", Color(0.42, 0.4, 0.52), 1.4)
 	_glowing("blossom", Color(0.72, 0.55, 1.0), 0.3)
 	(mats["blossom"] as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED

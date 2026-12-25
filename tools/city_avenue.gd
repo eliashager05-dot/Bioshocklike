@@ -347,6 +347,9 @@ func _dress_avenue() -> void:
 	kit.chunk = "clutter"
 	for it: Array in [[Vector3(83.7, 0.08, -8.6), 0.0, "crates"], [Vector3(114.9, 0.08, 8.5), 180.0, "luggage"], [Vector3(130.3, 0.08, 8.6), 180.0, "churns"], [Vector3(130.2, 0.08, -8.6), 0.0, "luggage"], [Vector3(99.0, 0.08, 8.6), 180.0, "crates"]]:
 		_clutter(MeshKit.at(it[0], Vector3(0, it[1], 0)), it[2])
+	kit.chunk = "balloons"
+	for it: Vector3 in [Vector3(102.1, 1.9, -10.4), Vector3(130.2, 2.1, 6.6), Vector3(152.6, 1.6, 17.2), Vector3(119.4, 1.6, -4.3), Vector3(85.9, 1.0, 5.4)]:
+		_balloons(it, 11)
 	# Flags on the square and along the avenue, names on the roofs.
 	kit.chunk = "flags"
 	for s: float in [-1.0, 1.0]:
@@ -702,6 +705,7 @@ func _bridge_square() -> void:
 	for x: float in [103.4, 110.6]:
 		kit.block("marble", MeshKit.at(Vector3(x, 2.0, -21.2)), Vector3(1.0, 4.0, 1.0), "stone", 0.05)
 		_vessel_lamp(kit, Vector3(x, 4.0, -21.2), 0.42)
+		_post(Vector3(x, 0.0, -21.2), 1.0, 4.0)
 	for s: float in [-1.0, 1.0]:  # Bare flanks of the neighbouring houses.
 		for z: float in [-17.6, -13.8]:
 			_tub_tree(Vector3(107.0 + s * 6.9, 0, z))

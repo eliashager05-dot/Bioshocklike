@@ -95,7 +95,7 @@ void fragment() {
 	vec3 ripple = vec3(sin(place.y * 3.1 + id), sin(place.x * 2.3 + place.z * 2.9 + id * 2.0), 0.0) * 0.012 + vec3(hash(id + 37.0) - 0.5, hash(id + 41.0) - 0.5, 0.0) * 0.03;
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n + side * ripple.x + up * ripple.y), 0.0)).xyz);
 	ALBEDO = weave * drape * 0.62;
-	EMISSION = clamp(room_light * (1.0 - drape) * 0.55 + weave * drape * burning * vec3(1.0, 0.62, 0.3) * 0.55, vec3(0.0), vec3(8.0));
+	EMISSION = clamp(room_light * (1.0 - drape) * 0.55 + weave * drape * burning * vec3(1.0, 0.62, 0.3) * 0.55, vec3(0.0), vec3(8.0)) * (1.0 + burning * night * 3.5);
 	ROUGHNESS = 0.1;
 	SPECULAR = 0.85;
 	METALLIC = 0.0;

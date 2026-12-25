@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_qhic6"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/ashlar_albedo.jpg" id="2_d7e6i"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_vrx5a"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/ashlar_normal.jpg" id="4_3l0mw"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/ashlar_orm.jpg" id="5_vpgdd"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_qhic6")
+shader_parameter/albedo_map = ExtResource("2_d7e6i")
+shader_parameter/normal_map = ExtResource("4_3l0mw")
+shader_parameter/orm_map = ExtResource("5_vpgdd")
+shader_parameter/noise = ExtResource("3_vrx5a")
+shader_parameter/tint = Color(0.5, 0.51, 0.53, 1)
+shader_parameter/metres = 2.6
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.03
+shader_parameter/worn = Color(0.62, 0.64, 0.68, 1)
+shader_parameter/wear = 0.35
+shader_parameter/dirt = null
+shader_parameter/grime = 0.6
+shader_parameter/drift = null
+shader_parameter/local_space = false
+metadata/base = "ashlar"

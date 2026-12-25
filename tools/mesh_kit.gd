@@ -11,6 +11,7 @@ var root: Node3D
 var materials: Dictionary
 var moving := false  ## Moving parts use object-space materials so textures stick to them.
 var chunk := "misc"
+var distant := false  ## Never seen from close by: thin rods and small balls get by with few edges.
 var solid_root: Node3D  ## Where collision goes; defaults to root.
 
 var _tools: Dictionary[String, SurfaceTool] = {}
@@ -28,7 +29,9 @@ func _init(target: Node3D, material_set: Dictionary, is_moving := false) -> void
 
 
 func part(node: Node3D) -> MeshKit:
-	return MeshKit.new(node, materials, true)
+	var made := MeshKit.new(node, materials, true)
+	made.distant = distant
+	return made
 
 
 ## Turns everything collected so far into MeshInstance3D nodes.
@@ -159,6 +162,12 @@ func box(mat: String, xf: Transform3D, size: Vector3, bevel := 0.0) -> void:
 ## Revolves a (radius, height) profile around local Y. Set `inward` for surfaces seen from inside.
 func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, segments := 24,
 		inward := false, from_deg := 0.0, to_deg := 360.0) -> void:
+	if distant:
+		var widest := 0.0
+		for p in profile:
+			widest = maxf(widest, p.x)
+		if widest < 3.0:
+			segments = mini(segments, 8)
 	for p in profile.size() - 1:
 		var a := profile[p]
 		var b := profile[p + 1]
@@ -208,6 +217,8 @@ func cylinder(mat: String, xf: Transform3D, radius: float, height: float, segmen
 
 
 func sphere(mat: String, center: Vector3, radius: float, segments := 16) -> void:
+	if distant and radius < 2.5:
+		segments = mini(segments, 8)
 	var rings := segments / 2
 	for r in rings:
 		for s in segments:
@@ -222,6 +233,8 @@ func sphere(mat: String, center: Vector3, radius: float, segments := 16) -> void
 
 func torus(mat: String, xf: Transform3D, radius: float, thickness: float, segments := 48,
 		sides := 10) -> void:
+	if distant and thickness < 1.0:
+		sides = 4
 	for s in segments:
 		for k in sides:
 			var p: Array[Vector3] = []
@@ -239,6 +252,8 @@ func torus(mat: String, xf: Transform3D, radius: float, thickness: float, segmen
 
 ## Round tube through a list of points, with ball joints at the bends.
 func tube(mat: String, points: PackedVector3Array, radius: float, segments := 10) -> void:
+	if distant and radius < 1.0:
+		segments = mini(segments, 4)
 	for i in points.size() - 1:
 		var a := points[i]
 		var b := points[i + 1]
@@ -247,7 +262,7 @@ func tube(mat: String, points: PackedVector3Array, radius: float, segments := 10
 		var basis := Basis(side, up, side.cross(up))
 		lathe(mat, Transform3D(basis, a), PackedVector2Array([Vector2(radius, 0),
 				Vector2(radius, a.distance_to(b))]), segments)
-		if i > 0:
+		if i > 0 and segments > 4:
 			sphere(mat, a, radius * 1.02, segments)
 
 
@@ -308,6 +323,21 @@ func card(foot: Vector3, side: Vector3, up: Vector3, cell: int, n: Vector3, tint
 		tool.set_uv2(Vector2.ZERO)
 		tool.set_color(Color(tint, clampf(sway * (0.35 + 0.65 * v[1]), 0.0, 1.0)))
 		tool.add_vertex(foot + side * v[0] + up * v[1])
+
+
+## Bough of a fir from `root` over `middle` to `tip`, `side` its full width. `snowy` picks the picture that carries snow.
+func bough(root_at: Vector3, middle: Vector3, tip: Vector3, side: Vector3, snowy: bool, n: Vector3) -> void:
+	var tool := _tool("fir")
+	var left := 0.5 if snowy else 0.0
+	var spine: Array[Vector3] = [root_at, middle, tip]
+	for i in 2:
+		for v: Array in [[-0.5, 0], [0.5, 1], [0.5, 0], [-0.5, 0], [-0.5, 1], [0.5, 1]]:
+			var step: int = i + (v[1] as int)
+			tool.set_normal((n + side.normalized() * (v[0] as float) * 0.5).normalized())
+			tool.set_uv(Vector2(left + 0.005 + (0.5 + (v[0] as float)) * 0.49, 0.995 - step * 0.495))
+			tool.set_uv2(Vector2.ZERO)
+			tool.set_color(Color(0.62, 0.66, 0.72, step * 0.25))
+			tool.add_vertex(spine[step] + side * (v[0] as float))
 
 
 ## Piece of a palm frond between two points of its spine, `u`..`v` along the picture, one wing reaching to `wing`.
@@ -432,11 +462,20 @@ func casing(mat: String, axis: String, line: float, o: Rect2, thickness := 0.62,
 	if sill:
 		box(mat, at(_on_wall(axis, top_u, o.position.y - width * 0.3, line)),
 				_wall_size(axis, o.size.x + width * 2.4, width, thickness + 0.16), 0.03)
+	# Moulded architrave on both faces, a small cornice above it.
+	var tall := o.size.y + (0.0 if sill else 0.0)
+	for s: float in [-1.0, 1.0]:
+		var front := facing(axis, top_u, o.position.y, line + s * thickness * 0.5, s)
+		var r := o.size.x * 0.5
+		surround(mat, front, [Vector2(-r, 0), Vector2(-r, tall), Vector2(r, tall), Vector2(r, 0)], [Vector2(0.0, -0.02), Vector2(0.0, 0.018),
+				Vector2(width * 0.3, 0.026), Vector2(width * 0.36, 0.012), Vector2(width * 0.62, 0.016), Vector2(width * 0.72, 0.04), Vector2(width * 1.02, 0.042), Vector2(width * 1.06, -0.04)])
+		if width > 0.12:
+			moulding(mat, front * at(Vector3(0, tall + width * 0.95, -0.02)), o.size.x + width * 2.5, 0.0, [Vector2(0.0, 0.0), Vector2(0.03, 0.0), Vector2(0.045, 0.03), Vector2(0.05, 0.05), Vector2(0.1, 0.055), Vector2(0.1, 0.09), Vector2(0.13, 0.12), Vector2(0.0, 0.14)], 11)
 
 
 ## Leaded window: glass, mullions and an invisible collider.
 func window(axis: String, line: float, o: Rect2, columns := 2, rows := 5) -> void:
-	casing("stone", axis, line, o, 0.66, 0.2, true)
+	casing("dressed", axis, line, o, 0.66, 0.2, true)
 	var center := o.get_center()
 	box("glass", at(_on_wall(axis, center.x, center.y, line)), _wall_size(axis, o.size.x, o.size.y, 0.012))
 	for c in range(1, columns):
@@ -468,14 +507,27 @@ func panelling(axis: String, face: float, inward: float, from: float, to: float,
 			for i in stiles + 1:
 				put.call(clampf(cursor + length * i / stiles, cursor + 0.05, gap.x - 0.05),
 						height * 0.55, 0.1, height * 0.8, 0.055, 0.012)
+			var pitch := length / stiles
+			for i in stiles:  # Raised fields with a bead around them.
+				if pitch < 0.3:
+					break
+				var u := cursor + pitch * (i + 0.5)
+				put.call(u, height * 0.56, pitch - 0.26, height * 0.5, 0.05, 0.018)
+				var r := pitch * 0.5 - 0.05
+				var front := facing(axis, u, height * 0.56, face + inward * 0.03, inward)
+				var up := height * 0.4 - 0.045
+				surround(mat, front, [Vector2(-r, -up), Vector2(-r, up), Vector2(r, up), Vector2(r, -up), Vector2(-r, -up)], [Vector2(0, 0.025), Vector2(-0.012, 0.024), Vector2(-0.03, 0.0)])
 		cursor = gap.y
 
 
 func cornice(axis: String, face: float, inward: float, from: float, to: float, y: float,
 		mat := "plaster") -> void:
-	for step: Vector2 in [Vector2(0.10, 0.26), Vector2(0.2, 0.14), Vector2(0.28, 0.06)]:
-		box(mat, at(_on_wall(axis, (from + to) * 0.5, y - step.y * 0.5, face + inward * step.x * 0.5)),
-				_wall_size(axis, to - from, step.y, step.x), 0.012)
+	var run := absf(to - from)
+	var front := facing(axis, (from + to) * 0.5, y, face, inward)
+	moulding(mat, front, run, 0.0, [Vector2(0, -0.34), Vector2(0.025, -0.34), Vector2(0.03, -0.3), Vector2(0.03, -0.24), Vector2(0.06, -0.22), Vector2(0.08, -0.17), Vector2(0.13, -0.115),
+			Vector2(0.2, -0.09), Vector2(0.2, -0.065), Vector2(0.25, -0.045), Vector2(0.28, -0.035), Vector2(0.28, 0.0)], 1)
+	for i in int(run / 0.17):  # Dentils.
+		box(mat, front * at(Vector3((i + 0.5) * 0.17 - int(run / 0.17) * 0.085, -0.265, 0.045)), Vector3(0.085, 0.075, 0.045))
 
 
 func railing(mat: String, from: Vector3, to: Vector3, height := 1.05, blocker := 1.3) -> void:
@@ -503,6 +555,12 @@ func _tool(mat: String) -> SurfaceTool:
 		_tools[key] = tool
 	return _tools[key]
 
+
+
+## Place on a wall face, looking away from the wall (+Z) towards `out` (1 or -1).
+static func facing(axis: String, u: float, y: float, line: float, out: float) -> Transform3D:
+	var yaw := (0.0 if out > 0.0 else PI) if axis == X else out * PI * 0.5
+	return Transform3D(Basis(Vector3.UP, yaw), _on_wall(axis, u, y, line))
 
 static func _on_wall(axis: String, u: float, y: float, line: float) -> Vector3:
 	return Vector3(u, y, line) if axis == X else Vector3(line, y, u)

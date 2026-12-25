@@ -316,7 +316,7 @@ func _pond() -> void:
 				var side := out.cross(Vector3.UP).normalized() * 0.04
 				kit.quad("petals", q, q + out * 0.6 + side, q + out + Vector3.UP * 0.05, q + out * 0.6 - side, Vector3.UP + out)
 	# A stone child reading a letter, moss up to the knees.
-	kit.lathe("stone", MeshKit.at(p), [Vector2(0.8, 0), Vector2(0.7, 0.5), Vector2(0.55, 0.75), Vector2(0, 0.75)], 20)
+	kit.lathe("dressed", MeshKit.at(p), [Vector2(0.8, 0), Vector2(0.7, 0.5), Vector2(0.55, 0.75), Vector2(0, 0.75)], 20)
 	var child := _add(Statue.new(), "StoneChild", MeshKit.at(p + Vector3.UP * 0.75, Vector3(0, 100, 0))) as Statue
 	child.model = load("res://assets/models/citizen_boy.glb")
 	child.material = mats["bronze"]

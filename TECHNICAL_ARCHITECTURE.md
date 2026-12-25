@@ -135,6 +135,14 @@ keine geworfenen Gegenstände)
 - **Grafikstufen:** `Quality` ändert Auflösung (FSR 2), Schatten, Nebel und Umgebungseffekte. Was ein Level selbst abschaltet, bleibt aus.
 - **`BodyLanguage`** ist ein `SkeletonModifier3D` über den Clips: Blick, Treffer, Neigung. `get_bone_global_pose()` meldet nur den Clip, die fertige Haltung
   steht in den `BoneAttachment3D`.
+- **Oberflächen:** `LevelBuilder._surface()` legt Materialien mit `surface.gdshader` an, `LOOK` regelt Abnutzung je Familie. UV und UV2 tragen den Abstand
+  zur Mitte und die halbe Größe jeder Fläche in Metern, daraus entstehen Fasen und Kanten ohne zusätzliche Geometrie. Zusammengesetzte Flächen setzen `kit.seamless`.
+- **Fotos statt Rechenbild:** Liegt `assets/textures/photo/<name>_albedo.jpg` vor, nimmt `_surface()` dieses. Import mit `tools/import_photos.gd`.
+- **Fenster:** `glazing.gdshader` zeichnet Zimmer und Vorhänge aus einer Nummer je Fenster, `City.light_windows()` schaltet das Licht. `shop_back.gdshader` zeichnet Regale.
+- **Fernsicht:** `facade.gdshader` malt ganze Hausfronten auf glatte Wände. `MeshKit.distant` spart Kanten an dünnen Teilen.
+- **Pflanzen:** `kit.card()`, `frond()` und `bough()` setzen Bilder aus `tools/generate_foliage.gd` als Karten mit `foliage.gdshader`.
+- **Zufall:** Schmuck würfelt mit `c._own(ort)`. Der gemeinsame Zufallsgenerator bestimmt Orte mit Kollision und darf nicht öfter oder seltener gezogen werden.
+  Nach jedem Backen `tests/layout_check.tscn` laufen lassen.
 
 ## Fortschritt und Einstellung
 

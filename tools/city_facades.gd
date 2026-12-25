@@ -264,7 +264,7 @@ func town_house(xf: Transform3D, w: float, d: float, floors: int, style: Style, 
 	var back := xf * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -d))
 	for f in range(first, floors):
 		for b in bays:
-			pane(back * MeshKit.at(Vector3((b - 1.5) * pitch, start + f * STOREY + 0.95, 0.03)), 1.2, 2.1, false)
+			plain_window(back * MeshKit.at(Vector3((b - 1.5) * pitch, start + f * STOREY + 0.95, 0.0)), 1.2, 2.1, (b + f) % 3 == 0)
 	k.moulding("trim", xf * MeshKit.at(Vector3(0, start + first * STOREY - 0.15, -d * 0.5)), w, d, scaled(CROWN, 0.34, 0.4))
 	for f in range(first, floors):
 		var y := start + f * STOREY + 0.95
@@ -351,6 +351,21 @@ func town_house(xf: Transform3D, w: float, d: float, floors: int, style: Style, 
 				sash(MeshKit.at(corner) * Transform3D(Basis(Vector3.UP, TAU * i / 6.0), Vector3.ZERO) * MeshKit.at(Vector3(0, 0.8, 1.48)), 0.7, 1.7, "arch")
 			bell(corner + Vector3.UP * 3.45, 1.5, 4.6)
 
+
+## Window of a back yard: moulded frame, sill, glazing bars, sometimes one shutter hanging.
+func plain_window(xf: Transform3D, w: float, h: float, shutters := false) -> void:
+	k.glazing("glazing_lit" if rng.randf() < 0.12 else "glazing", xf * MeshKit.at(Vector3(0, 0, 0.02)), w, h, rng.randi() % 512)
+	k.surround("trim", xf, [Vector2(-w * 0.5, 0), Vector2(-w * 0.5, h), Vector2(w * 0.5, h), Vector2(w * 0.5, 0)], ARCHITRAVE)
+	k.moulding("trim", xf * MeshKit.at(Vector3(0, -0.16, 0.0)), w + 0.4, 0.06, scaled(STRING, 0.14, 0.16), 11)
+	k.box("cream_flat", xf * MeshKit.at(Vector3(0, h * 0.5, 0.045)), Vector3(0.05, h, 0.04))
+	for y: float in [0.03, 0.5, 0.75, 0.98]:
+		k.box("cream_flat", xf * MeshKit.at(Vector3(0, h * y, 0.045)), Vector3(w, 0.06, 0.045))
+	if shutters:
+		for s: float in [-1.0, 1.0]:
+			var leaf := xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.5), h * 0.5, 0.06), Vector3(0, s * 6.0, 0))
+			k.box("shutter", leaf, Vector3(0.52, h, 0.05), 0.01)
+			for y: float in [-0.24, 0.24]:
+				k.box("shutter", leaf * MeshKit.at(Vector3(0, y * h, 0.02)), Vector3(0.36, h * 0.38, 0.05), 0.012)
 
 ## Fluted pilaster on a moulded base, with a capital of leaves and scrolls.
 func pilaster(xf: Transform3D, h: float, wide := 0.5, mat := "trim") -> void:

@@ -13,6 +13,7 @@ func _ready() -> void:
 	level = Node3D.new()
 	level.name = "Skyline"
 	kit = MeshKit.new(level, mats)
+	kit.distant = true
 	city_root = level
 	_city()
 	_scale()
@@ -77,7 +78,7 @@ func _backdrop() -> void:
 	var masters: Array[Node3D] = []
 	for kind in 3:
 		var q := _quarter_node("Beyond%d" % kind, Vector3.ZERO, 60 + kind)
-		var r: float = [120.0, 90.0, 150.0][kind]
+		var r: float = [120.0, 90.0, 136.0][kind]
 		q.island(Vector3.ZERO, r, r * [1.0, 1.5, 0.8][kind], 6)
 		q.quarter(Vector3.ZERO, r - 3.0, 26.0, [7, 10, 6][kind])
 		q.tower(Vector3.ZERO, [15.0, 14.0, 20.0][kind], [150.0, 210.0, 70.0][kind], 4, 12)

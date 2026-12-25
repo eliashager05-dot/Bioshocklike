@@ -124,7 +124,7 @@ func _archive_shell() -> void:
 	# Front: temple of an office. Giant columns, pediment, bells on the roof.
 	for x: float in [-11.6, -7.6, -4.0, 4.0, 7.6, 11.6]:
 		var p := Vector3(A.x + x, y0, HALL_Z0 + 2.2)
-		kit.box("stone", MeshKit.at(p + Vector3.UP * 0.35), Vector3(1.9, 0.7, 1.9), 0.05)
+		kit.box("night_marble", MeshKit.at(p + Vector3.UP * 0.35), Vector3(1.9, 0.7, 1.9), 0.05)
 		kit.lathe("marble", MeshKit.at(p), [Vector2(0.86, 0.7), Vector2(0.88, 1.0), Vector2(0.72, 1.3), Vector2(0.6, 14.6), Vector2(0.85, 15.0), Vector2(0.95, 15.4)], 24)
 		for i in 12:
 			var a := TAU * i / 12.0

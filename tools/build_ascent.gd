@@ -737,6 +737,9 @@ func _dress_plaza() -> void:
 			[180.0, "GIB ES AB", "Annahme rund um die Uhr", "sail_red", gold, "vessel"]])
 	_clutter(MeshKit.at(PLAZA + _polar(258.0, 23.4, 0.0), Vector3(0, 78, 0)), "luggage")
 	_clutter(MeshKit.at(PLAZA + _polar(281.0, 23.6, 0.0), Vector3(0, 101, 0)), "crates")
+	kit.chunk = "plaza_balloons"
+	for it: Vector3 in [_polar(116.5, 19.6, 1.9), _polar(102.0, 22.6, 1.7), _polar(281.0, 18.6, 2.1), _polar(62.0, 20.0, 1.2)]:
+		_balloons(PLAZA + it, 12)
 	# Flags between the houses and on the gate, masks above them.
 	kit.chunk = "plaza_flags"
 	for deg: float in [-25.8, 0.0, 25.8]:

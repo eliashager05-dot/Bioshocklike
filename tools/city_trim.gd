@@ -111,3 +111,38 @@ func _fill(p: Vector3, energy: float, reach: float, color: Color) -> void:
 	light.distance_fade_enabled = true
 	light.distance_fade_begin = 35.0
 	_add(light, "Fill", MeshKit.at(p))
+
+
+## Bunch of balloons on strings, tied to something at `knot`.
+func _balloons(knot: Vector3, count: int) -> void:
+	var own := c._own(knot)
+	var hung: Array[Vector3] = []
+	for i in count * 12:
+		if hung.size() >= count:
+			break
+		var p := knot + Vector3(own.randf_range(-0.62, 0.62), own.randf_range(1.25, 2.35), own.randf_range(-0.62, 0.62))
+		if hung.any(func(o: Vector3) -> bool: return o.distance_to(p) < 0.36):
+			continue
+		hung.append(p)
+		var mat: String = ["balloon_red", "balloon_cream", "balloon_gold", "balloon_teal", "balloon_red"][own.randi() % 5]
+		var r := own.randf_range(0.19, 0.24)
+		var way := (p - knot).normalized()
+		var side := way.cross(Vector3.RIGHT).normalized()
+		var body := Transform3D(Basis(side.cross(way), way, side).orthonormalized(), p)
+		kit.sphere(mat, p, r, 18)
+		kit.lathe(mat, body, [Vector2(0.02, -r * 1.42), Vector2(0.03, -r * 1.36), Vector2(0.012, -r * 1.3), Vector2(r * 0.4, -r * 1.06), Vector2(r * 0.8, -r * 0.6)], 16)
+		kit.tube("cream", [knot, knot.lerp(p, 0.5) + Vector3(0, -0.06, 0), body * Vector3(0, -r * 1.4, 0)], 0.004, 3)
+
+
+## Square gate post in dressed stone: plinth, sunk panels with a golden ring, cornice. `p` is its foot, the core stands already.
+func _post(p: Vector3, wide: float, high: float) -> void:
+	var xf := MeshKit.at(p)
+	kit.moulding("trim", xf, wide, wide, [Vector2(0.12, 0.0), Vector2(0.12, 0.42), Vector2(0.07, 0.47), Vector2(0.06, 0.56), Vector2(0.0, 0.62)])
+	kit.moulding("trim", xf * MeshKit.at(Vector3(0, high - 0.5, 0)), wide, wide, CityFacades.scaled(CityFacades.CROWN, 0.24, 0.5))
+	kit.moulding("trim", xf * MeshKit.at(Vector3(0, high - 0.78, 0)), wide, wide, CityFacades.scaled(CityFacades.STRING, 0.07, 0.12))
+	for i in 4:
+		var face := xf * Transform3D(Basis(Vector3.UP, i * PI * 0.5), Vector3.ZERO) * MeshKit.at(Vector3(0, 0, wide * 0.5))
+		var r := wide * 0.5 - 0.16
+		kit.surround("trim", face, [Vector2(-r, 0.85), Vector2(-r, high - 1.0), Vector2(r, high - 1.0), Vector2(r, 0.85), Vector2(-r, 0.85)], [Vector2(-0.05, 0.0), Vector2(-0.035, 0.04), Vector2(0.03, 0.045), Vector2(0.05, 0.0)])
+		kit.torus("gold", face * MeshKit.at(Vector3(0, high * 0.62, 0.02), Vector3(90, 0, 0)), r * 0.62, 0.025, 28, 6)
+		c.festoon(face * MeshKit.at(Vector3(0, high * 0.62 - r * 0.8, 0.02)), r * 1.5, 0.2, "gold")

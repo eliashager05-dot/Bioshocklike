@@ -61,7 +61,14 @@ var _bell_rung := false
 var _busy := false
 
 
+## Lamps behind the windows of every house. The materials are shared by all levels, so each level sets them.
+static func light_windows(share: float) -> void:
+	for name: String in ["glazing", "glazing_lit"]:
+		(load("res://assets/materials/%s.tres" % name) as ShaderMaterial).set_shader_parameter("night", share)
+
+
 func _ready() -> void:
+	light_windows(0.0)
 	Citizen.player_masked = stage >= Stage.MASKED and stage < Stage.REVEALED
 	for face in faces:
 		face.interacted.connect(_on_face.bind(face))
@@ -275,7 +282,7 @@ func _breathe(delta: float) -> void:
 	e.fog_density = lerpf(e.fog_density, mood[1], k)
 	e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.34 if inside and stage < Stage.REVEALED else mood[2], 1.0 - exp(-2.0 * delta))
 	sun.light_energy = lerpf(sun.light_energy, mood[3], k)
-	e.sdfgi_energy = lerpf(e.sdfgi_energy, 1.5 if inside else 3.2, k)
+	e.sdfgi_energy = lerpf(e.sdfgi_energy, 1.5 if inside else 3.7, k)
 	# Daylight takes strong colours; dark rooms and the night would drown in them.
 	var bright := stage < Stage.REVEALED and not inside
 	e.adjustment_contrast = lerpf(e.adjustment_contrast, 1.1 if bright else 1.0, k)

@@ -69,6 +69,7 @@ var _glide_from := Vector3(-620.0, 300.0, -2300.0)
 
 
 func _ready() -> void:
+	City.light_windows(0.0)
 	_sky = environment.environment.sky.sky_material
 	_cloud = clouds.get_surface_override_material(0)
 	_rush = rush.get_surface_override_material(0)

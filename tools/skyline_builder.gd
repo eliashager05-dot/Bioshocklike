@@ -141,6 +141,10 @@ func _city_materials() -> void:
 	var evening := panes.duplicate() as ShaderMaterial
 	evening.set_shader_parameter("lit", 1.0)
 	_store("glazing_lit", evening)
+	_plain("balloon_red", Color(0.62, 0.05, 0.05), 0.22)
+	_plain("balloon_gold", Color(0.85, 0.5, 0.12), 0.22)
+	_plain("balloon_cream", Color(0.86, 0.76, 0.58), 0.25)
+	_plain("balloon_teal", Color(0.08, 0.36, 0.33), 0.22)
 	_plain("velvet", Color(0.12, 0.07, 0.32), 0.95)
 	_glowing("bulbs", Color(1.0, 0.72, 0.38), 3.2)
 	var shelves := ShaderMaterial.new()

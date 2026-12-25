@@ -7,7 +7,6 @@ const GILT := Color(0.95, 0.76, 0.45)
 
 
 func _dressing_materials() -> void:
-	_plain("fir", Color(0.022, 0.05, 0.036), 0.95)
 	_plain("card", Color(0.56, 0.48, 0.34), 0.9)
 	_plain("photo", Color(0.2, 0.15, 0.1), 0.45)
 	_plain("photo_light", Color(0.5, 0.42, 0.31), 0.5)
@@ -442,6 +441,7 @@ func _dress_silo(c: Vector3) -> void:
 
 ## `height` is the terrain function of the station, `clear` the distance to the path.
 func _dress_outside(height: Callable, path: Callable) -> void:
+	_dress_front()
 	kit.chunk = "yard"
 	# Firewood under the right window, stacked by someone with time.
 	var rng := RandomNumberGenerator.new()
@@ -491,29 +491,108 @@ func _dress_outside(height: Callable, path: Callable) -> void:
 		_fir(Vector3(q.x, float(height.call(q.x, q.y)) - 0.35, q.y), rng.randf_range(4.2, 9.5), rng)
 
 
-func _fir(p: Vector3, h: float, rng: RandomNumberGenerator) -> void:
-	kit.tube("wood", [p, p + Vector3.UP * h * 0.9], h * 0.018, 6)
-	var tiers := int(5 + h * 0.55)
+## Fir with drooping boughs; most of them carry snow on their upper side.
+func _fir(p: Vector3, h: float, order: RandomNumberGenerator) -> void:
+	for i in int(5 + h * 0.55) * 23:  # The places of all further trees hang on this many draws; they must not move.
+		order.randf()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(p)
+	kit.tube("bark", [p, p + Vector3.UP * h * 0.5, p + Vector3.UP * h * 0.94], h * 0.016, 7)
+	var tiers := int(6 + h * 1.15)
 	for t in tiers:
 		var u := float(t) / tiers
-		var y := h * (0.13 + 0.87 * u)
-		var r := h * 0.25 * pow(1.0 - u, 0.85) + 0.1
+		var y := h * (0.12 + 0.86 * u)
+		var r := h * 0.235 * pow(1.0 - u, 0.8) + 0.12
 		var turn := rng.randf() * TAU
-		const N := 11
-		for i in N:
-			var a := turn + TAU * i / N
+		var count := 9 if u < 0.7 else 6
+		for i in count:
+			var a := turn + TAU * (i + rng.randf_range(-0.25, 0.25)) / count
 			var d := Vector3(sin(a), 0, cos(a))
-			var side := Vector3(d.z, 0, -d.x) * r * 0.36
-			var reach := r * rng.randf_range(0.8, 1.12)
-			var root := p + Vector3.UP * (y + r * 0.42)
-			var tip := p + d * reach + Vector3.UP * (y - r * 0.3)
-			var mid := p + d * reach * 0.62 + Vector3.UP * (y + r * 0.02)
-			var n := (d + Vector3.UP).normalized()
-			for s: float in [1.0, -1.0]:
-				kit.triangle("fir", root, mid + side, tip, n * s, n * s, n * s)
-				kit.triangle("fir", root, tip, mid - side, n * s, n * s, n * s)
-			if rng.randf() < 0.72:  # Snow lies on the upper side of most branches.
-				var up := Vector3.UP * 0.045 + d * 0.02
-				kit.triangle("snow", root + up, mid + side * 0.7 + up, tip.lerp(root, 0.12) + up, n, n, n)
-				kit.triangle("snow", root + up, tip.lerp(root, 0.12) + up, mid - side * 0.7 + up, n, n, n)
+			var reach := r * rng.randf_range(0.78, 1.15)
+			var root := p + Vector3.UP * (y + r * 0.2)
+			var middle := p + d * reach * 0.55 + Vector3.UP * (y + r * 0.1)
+			var tip := p + d * reach + Vector3.UP * (y - r * rng.randf_range(0.2, 0.42))
+			kit.bough(root, middle, tip, Vector3(d.z, rng.randf_range(-0.3, 0.3), -d.x) * reach * 0.8, rng.randf() < 0.62, (d + Vector3.UP * 0.9).normalized())
+	for i in 3:  # The leader.
+		var d := Vector3(sin(i * 2.1), 0, cos(i * 2.1)) * 0.12
+		kit.bough(p + Vector3.UP * h * 0.9, p + Vector3.UP * h * 0.96 + d, p + Vector3.UP * h * 1.03, Vector3(d.z, 0, -d.x) * 3.0, i == 0, (d * 8.0 + Vector3.UP).normalized())
 	kit.solid("wood", MeshKit.at(p + Vector3.UP * 1.5), Vector3(0.5, 3.0, 0.5))
+
+
+## What a mountain mason gives a government building: string courses, a corbelled eave, carved bargeboards, buttresses.
+func _dress_front() -> void:
+	kit.chunk = "front"
+	const STRING: PackedVector2Array = [Vector2(0, 0), Vector2(0.07, 0.03), Vector2(0.08, 0.08), Vector2(0.14, 0.11), Vector2(0.16, 0.16), Vector2(0.16, 0.22), Vector2(0.0, 0.27)]
+	var hall := MeshKit.at(Vector3(0, 0, 12.5))
+	for y: float in [3.98, 7.62]:
+		for part: Vector2 in ([Vector2(-8.5, -3.1), Vector2(3.1, 8.2)] if y < 5.0 else [Vector2(-8.5, 8.5)]):
+			if y < 5.0:  # Interrupted by the tall windows.
+				for piece: Vector2 in ([Vector2(part.x, -6.75), Vector2(-4.35, part.y)] if part.x < 0.0 else [Vector2(part.x, 3.65), Vector2(6.05, part.y)]):
+					kit.moulding("dressed", hall * MeshKit.at(Vector3((piece.x + piece.y) * 0.5, y, 0)), piece.y - piece.x, 0.0, STRING, 11)
+			else:
+				kit.moulding("dressed", hall * MeshKit.at(Vector3((part.x + part.y) * 0.5, y, 0)), part.y - part.x, 0.0, STRING, 11)
+	for s: float in [-1.0, 1.0]:
+		# Keystones and little pediments above the tall windows.
+		var x := -5.55 if s < 0.0 else 4.85
+		kit.extrude("dressed", hall * MeshKit.at(Vector3(x, 6.42, 0.06)), [Vector2(0, 0), Vector2(0.14, 0), Vector2(0.2, 0.5), Vector2(0, 0.5)], 0.3)
+		for i in 5:
+			for t: float in [-1.0, 1.0]:
+				kit.box("dressed", hall * MeshKit.at(Vector3(x + t * (0.34 + i * 0.27), 6.78 - i * i * 0.012, 0.06), Vector3(0, 0, -t * (6.0 + i * 5.0))), Vector3(0.23, 0.42, 0.16), 0.02)
+		# Buttresses with sloped caps.
+		var bx := -7.65 if s < 0.0 else 7.0
+		for step: Array in [[0.0, 2.6, 0.42], [2.6, 5.4, 0.26]]:
+			var deep: float = step[2]
+			kit.box("stone", hall * MeshKit.at(Vector3(bx, ((step[0] as float) + (step[1] as float)) * 0.5 - 0.15, deep * 0.5)), Vector3(0.72, (step[1] as float) - (step[0] as float) + 0.3, deep), 0.03)
+			kit.extrude("dressed", hall * MeshKit.at(Vector3(bx, step[1], 0)), [Vector2(0, 0), Vector2(deep + 0.05, 0), Vector2(deep + 0.05, 0.06), Vector2(0, 0.42)], 0.8)
+			kit.extrude("snow", hall * MeshKit.at(Vector3(bx, (step[1] as float) + 0.05, 0)), [Vector2(0, 0.35), Vector2(deep + 0.04, 0.0), Vector2(deep + 0.02, 0.12), Vector2(0, 0.5)], 0.76)
+	_bargeboards(Vector3(0, 8.3, 13.12), 9.1, 4.2, 16)
+	_bargeboards(Vector3(0, 3.9, 17.42), 3.4, 1.7, 7)
+	# Round window with the scale of the weather service in the big gable, a lamp bracket below it.
+	var eye := MeshKit.at(Vector3(0, 9.9, 12.52))
+	kit.cylinder("black", eye * MeshKit.at(Vector3.ZERO, Vector3(90, 0, 0)), 0.8, 0.05, 32)
+	kit.torus("dressed", eye * MeshKit.at(Vector3(0, 0, 0.03), Vector3(90, 0, 0)), 0.88, 0.13, 40, 8)
+	kit.torus("brass", eye * MeshKit.at(Vector3(0, 0, 0.06), Vector3(90, 0, 0)), 0.5, 0.025, 32, 6)
+	for i in 8:
+		kit.box("brass", eye * MeshKit.at(Vector3(0, 0, 0.05), Vector3(0, 0, i * 22.5)), Vector3(1.6, 0.03, 0.03))
+	for i in 12:
+		kit.box("dressed", eye * MeshKit.at(Vector3(0, 0, 0.03), Vector3(0, 0, i * 30.0)) * MeshKit.at(Vector3(0, 1.12, 0)), Vector3(0.44, 0.3, 0.14), 0.02)
+	# Corbels under the eaves of hall and porch.
+	for i in 27:
+		var x := -8.32 + i * 0.64
+		if absf(x) > 0.3:
+			kit.extrude("dressed", hall * MeshKit.at(Vector3(x, 8.1, 0)), [Vector2(0, -0.26), Vector2(0.1, -0.24), Vector2(0.2, -0.12), Vector2(0.24, 0.0), Vector2(0, 0)], 0.2)
+	# Porch: heavy brackets beside the door, a drip mould over it.
+	var porch := MeshKit.at(Vector3(0, 0, 17.0))
+	for s: float in [-1.0, 1.0]:
+		kit.extrude("dressed", porch * MeshKit.at(Vector3(s * 1.05, 2.28, 0)), [Vector2(0, 0), Vector2(0.1, 0.02), Vector2(0.16, 0.16), Vector2(0.32, 0.3), Vector2(0.62, 0.38), Vector2(0.62, 0.5), Vector2(0, 0.5)], 0.22)
+		for i in 7:
+			kit.box("dressed", MeshKit.at(Vector3(s * 2.86, -0.1 + i * 0.58, 16.86)), Vector3(0.6 if i % 2 else 0.38, 0.54, 0.38), 0.03)
+	# Snow blown against the walls.
+	for heap: Array in [[Vector3(-6.2, -0.1, 12.9), 2.2, 0.8], [Vector3(-3.2, -0.12, 14.6), 0.7, 0.7], [Vector3(3.25, -0.12, 15.6), 0.6, 0.55], [Vector3(1.9, -0.25, 17.35), 0.7, 0.32], [Vector3(-2.2, -0.25, 17.4), 0.9, 0.42], [Vector3(9.4, -0.3, 20.75), 1.3, 0.7], [Vector3(15.9, -0.3, 20.8), 1.7, 0.9]]:
+		var wide: float = heap[1]
+		var tall: float = heap[2]
+		kit.lathe("snow", MeshKit.at(heap[0]) * Transform3D(Basis.from_scale(Vector3(wide, tall, 0.62)), Vector3.ZERO), [Vector2(1.0, -0.3), Vector2(0.97, 0.05), Vector2(0.82, 0.32), Vector2(0.55, 0.7), Vector2(0.25, 0.93), Vector2(0.0, 1.0)], 20)
+	# Pump house: string course, corbels and a plinth.
+	for wall: Array in [[MeshKit.at(Vector3(12.75, 0, 20.5)), 9.5], [Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(17.5, 0, 13.75)), 13.5]]:
+		var xf: Transform3D = wall[0]
+		var long: float = wall[1]
+		kit.moulding("dressed", xf * MeshKit.at(Vector3(0, 4.55, 0)), long, 0.0, STRING, 11)
+		for i in int(long / 0.62):
+			kit.extrude("dressed", xf * MeshKit.at(Vector3((i + 0.5) * 0.62 - long * 0.5, 5.3, 0)), [Vector2(0, -0.24), Vector2(0.08, -0.22), Vector2(0.17, -0.1), Vector2(0.2, 0.0), Vector2(0, 0)], 0.2)
+
+
+## Boards along a gable with a sawn edge, rafter ends and a carved king post. `foot` is the middle of the eave line.
+func _bargeboards(foot: Vector3, half: float, rise: float, scallops: int) -> void:
+	var slope := sqrt(half * half + rise * rise)
+	var angle := atan2(rise, half)
+	for s: float in [-1.0, 1.0]:
+		var run := Transform3D(Basis(Vector3.BACK, -s * angle), foot + Vector3(s * half * 0.5, rise * 0.5, 0))
+		kit.box("wood", run * MeshKit.at(Vector3(0, -0.12, 0.02)), Vector3(slope + 0.1, 0.34, 0.07), 0.012)
+		kit.box("wood", run * MeshKit.at(Vector3(0, 0.03, 0.07)), Vector3(slope + 0.14, 0.09, 0.09), 0.012)
+		for i in scallops:
+			var x := ((i + 0.5) / scallops - 0.5) * slope
+			kit.cylinder("wood", run * MeshKit.at(Vector3(x, -0.3, 0.02), Vector3(90, 0, 0)), slope / scallops * 0.42, 0.05, 12, 0.008)
+			kit.cylinder("brass", run * MeshKit.at(Vector3(x, -0.24, 0.05), Vector3(90, 0, 0)), 0.035, 0.03, 8)
+	kit.box("wood", MeshKit.at(foot + Vector3(0, rise - 0.75, 0.06)), Vector3(0.16, 1.5, 0.12), 0.015)
+	kit.lathe("wood", MeshKit.at(foot + Vector3(0, rise - 1.78, 0.06)), [Vector2(0.0, 0), Vector2(0.07, 0.08), Vector2(0.03, 0.17), Vector2(0.1, 0.28), Vector2(0.07, 0.34)], 12)
+	kit.box("wood", MeshKit.at(foot + Vector3(0, rise * 0.62, 0.03)), Vector3(half * 0.78, 0.14, 0.1), 0.015)

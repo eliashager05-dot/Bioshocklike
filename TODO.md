@@ -6,10 +6,10 @@
 - [ ] Neue Gegner, Endkampf und Rätsel der Krone von einem Menschen spielen lassen
 - [ ] Klänge und Lautstärke der Stadt abhören (Glocke, Leierkasten, Gärten)
 - [ ] Geschichte, Namen und beide Enden von Elias bestätigen lassen
-- [ ] Bildsprache: Rückmeldung von Elias zum ersten und zweiten Durchgang (Umgebung, Figuren) einarbeiten
+- [ ] Bildsprache: Rückmeldung von Elias zu Umgebung (0.11.0) und Figuren einarbeiten
 
 ## Mittel
-- [ ] Vereinfachte Modelle (LOD) für die Fernsicht, bis zu 9 Millionen Dreiecke in einem Bild
+- [ ] Ferne Stadt weiter vereinfachen (`world/skyline.scn` ist etwa 50 MB groß), bis zu 12 Millionen Dreiecke in einem Bild
 - [ ] Weitere begehbare Häuser, Bewohner mit Tagesablauf
 - [ ] Bezirke nachladen, falls die Szene weiter wächst
 - [ ] Mehrere Speicherstände, Leichen und Beute mitspeichern
