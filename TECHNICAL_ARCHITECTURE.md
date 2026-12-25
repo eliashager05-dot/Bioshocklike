@@ -50,7 +50,7 @@ ui/           HUD, Dokumentenleser, Pausenmenü
 data/         Inhalte und Balancing als .tres (Spielerwerte, Dokumente, Aufnahmen)
 assets/       Texturen, Materialien, Sounds, Shader
 tools/        Generatoren und Entwicklerbefehle (nicht im Spiel enthalten)
-tests/        Automatischer Spieldurchlauf und Bildaufnahmen
+tests/        Prüfungen mit echten Tasten- und Mausereignissen (virtual_player.gd), Spieldurchlauf, Bildaufnahmen
 ```
 
 ### Regeln

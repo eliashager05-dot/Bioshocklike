@@ -195,8 +195,10 @@ func _on_ignition() -> void:
 	_player.view.add_trauma(0.9)
 	_alarm = false
 	phase = Phase.CLIMB
-	while altitude < CLOUD_BASE + 60.0:
+	while is_inside_tree() and altitude < CLOUD_BASE + 60.0:
 		await get_tree().process_frame
+	if not is_inside_tree():  # A save was loaded in mid-flight.
+		return
 	await get_tree().create_timer(3.5, false).timeout
 	_grow_heavy()
 
@@ -251,8 +253,10 @@ func _break_through() -> void:
 		_say("Zu Ihrer Linken: die Große Waage. Sie steht seit vierzig Jahren im Gleichgewicht.", 5.5))
 	get_tree().create_timer(31.0, false).timeout.connect(func() -> void:
 		_say("Fast im Gleichgewicht.", 2.5))
-	while _clock < GLIDE_SECONDS:
+	while is_inside_tree() and _clock < GLIDE_SECONDS:
 		await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	_dock()
 
 

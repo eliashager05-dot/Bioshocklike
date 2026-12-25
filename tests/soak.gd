@@ -13,6 +13,7 @@ func _ready() -> void:
 		if argument.begins_with("rounds="):
 			rounds = int(argument.trim_prefix("rounds="))
 	main = (load("res://world/main.tscn") as PackedScene).instantiate()
+	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(main)
 	get_tree().current_scene = self
 	await _ticks(30)

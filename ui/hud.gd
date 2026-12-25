@@ -17,6 +17,7 @@ var _reader_date: Label
 var _reader_body: Label
 var _reader_signature: Label
 var _menu: Control
+var _load_button: Button
 var _title_box: Control
 var _objective: Label
 var _objective_tween: Tween
@@ -86,16 +87,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		if (_start and _start.visible) or _choice.visible:
 			return
-		if _reader.visible:
+		if _menu.visible:  # On top of everything else: it also opens by itself when the window loses the focus.
+			_set_menu(false)
+		elif _reader.visible:
 			_close_reader()
 		elif _satchel.visible:
 			_toggle_satchel()
 		elif _workshop.visible:
-			_show_window(_workshop, false)
+			_leave_workshop()
 		else:
-			_set_menu(not _menu.visible)
+			_set_menu(true)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("interact") and _reader.visible \
+	elif event.is_action_pressed("interact") and _reader.visible and not _menu.visible \
 			and Engine.get_process_frames() > _opened_frame + 5:
 		_close_reader()
 		get_viewport().set_input_as_handled()
@@ -153,6 +156,13 @@ func _connect_events() -> void:
 	_connect_combat()
 
 
+## Words of the story wait while the game is paused; nobody could read them behind a menu.
+func _story_tween() -> Tween:
+	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_STOP)
+	return tween
+
+
 func _show_notice(text: String) -> void:
 	_notice.text = text
 	if _notice_tween:
@@ -168,7 +178,7 @@ func _show_subtitle(speaker: String, text: String, seconds: float) -> void:
 		_subtitle_tween.kill()
 	_subtitle.text = "" if text.is_empty() else "[center][color=#d8b26a]%s[/color]  %s[/center]" \
 			% [speaker, text]
-	_subtitle_tween = create_tween()
+	_subtitle_tween = _story_tween()
 	_subtitle_tween.tween_interval(seconds)
 	_subtitle_tween.tween_callback(func() -> void: _subtitle.text = "")
 
@@ -182,7 +192,7 @@ func _show_objective(text: String) -> void:
 	if text.is_empty():
 		_objective.modulate.a = 0.0
 		return
-	_objective_tween = create_tween()
+	_objective_tween = _story_tween()
 	_objective_tween.tween_property(_objective, "modulate:a", 1.0, 0.8)
 	_objective_tween.tween_interval(9.0)
 	_objective_tween.tween_property(_objective, "modulate:a", 0.0, 2.0)
@@ -191,7 +201,7 @@ func _show_objective(text: String) -> void:
 func _show_title(title: String, subtitle: String) -> void:
 	_title.text = title
 	_title_sub.text = subtitle
-	var tween := create_tween()
+	var tween := _story_tween()
 	tween.tween_property(_title_box, "modulate:a", 1.0, 2.5)
 	tween.tween_interval(5.0)
 	tween.tween_property(_title_box, "modulate:a", 0.0, 2.5)
@@ -199,7 +209,7 @@ func _show_title(title: String, subtitle: String) -> void:
 
 func _lock_player(locked: bool) -> void:
 	var player := get_tree().get_first_node_in_group("player") as Player
-	if player:
+	if player and not player.is_dead():  # The dead get their hands back when they wake up.
 		player.controls_locked = locked
 
 
@@ -226,6 +236,9 @@ func _close_reader() -> void:
 
 
 func _set_menu(open: bool) -> void:
+	if open:
+		_load_button.disabled = not SaveGame.exists()
+		_load_button.text = "Noch kein Speicherstand" if _load_button.disabled else "Letzten Speicherstand laden"
 	_menu.visible = open
 	get_tree().paused = open
 	if DisplayServer.get_name() != "headless":
@@ -409,6 +422,7 @@ func _connect_combat() -> void:
 	Events.hit_confirmed.connect(_show_marker)
 	Events.player_hurt.connect(_on_player_hurt)
 	Events.player_died.connect(func() -> void:
+		_reader.visible = false
 		var tween := create_tween()
 		tween.tween_property(_fade, "color:a", 1.0, 1.6)
 		tween.parallel().tween_property(_death, "modulate:a", 1.0, 1.2).set_delay(0.8))
@@ -488,7 +502,7 @@ func _build_menu() -> void:
 	_toggle(box, "Y-Achse umkehren", "invert_y")
 	_toggle(box, "Vollbild", "fullscreen")
 	_button(box, "Weiter", func() -> void: _set_menu(false))
-	_button(box, "Letzten Speicherstand laden", _load_save)
+	_load_button = _button(box, "Letzten Speicherstand laden", _load_save)
 	_button(box, "Spiel beenden", func() -> void:
 		Settings.save()
 		get_tree().quit())
@@ -656,13 +670,14 @@ func _toggle(box: VBoxContainer, text: String, key: String) -> void:
 	row.add_child(check)
 
 
-func _button(box: VBoxContainer, text: String, action: Callable) -> void:
+func _button(box: VBoxContainer, text: String, action: Callable) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.add_theme_font_override("font", _serif)
 	button.add_theme_font_size_override("font_size", 26)
 	button.pressed.connect(action)
 	box.add_child(button)
+	return button
 
 
 # --- difficulty, melting scale, decisions, boss ---------------------------------------------------
@@ -702,9 +717,12 @@ func _build_workshop() -> void:
 	_workshop_list = VBoxContainer.new()
 	_workshop_list.add_theme_constant_override("separation", 5)
 	box.add_child(_workshop_list)
-	_button(box, "Fertig", func() -> void:
-		_show_window(_workshop, false)
-		SaveGame.request())
+	_button(box, "Fertig", _leave_workshop)
+
+
+func _leave_workshop() -> void:
+	_show_window(_workshop, false)
+	SaveGame.request()
 
 
 func _open_workshop() -> void:

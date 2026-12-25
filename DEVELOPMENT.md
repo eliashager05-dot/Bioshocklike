@@ -224,6 +224,25 @@ unverändert (`layout_check.tscn` meldet keine Abweichung, 268 Prüfungen, 0 Feh
 - Behoben: Meldung "Lambda capture" nach dem Laden eines Spielstands, Warnung beim Wechsel der Grafikstufe.
 - Messung (1080p, "Hoch", RTX 2080): Allee ruhig 6,0 ms, Gärten 6,8 ms, runder Saal 5,0 ms im Median, Kämpfe 5,6 bis 7,7 ms.
 
+## Durchgang mit echten Eingaben: fertig (0.11.3)
+
+Alle Prüfungen schicken jetzt die Ereignisse, die Tastatur und Maus wirklich senden (`tests/virtual_player.gd`). Vorher setzten sie Aktionen und Blickrichtung
+direkt und konnten Fehler wie den Mausblick nicht sehen. Dazu drei neue Prüfungen:
+
+- `tests/full_run.tscn` spielt vom Startmenü bis zu beiden Enden: keine Sprünge, keine Geschenke, echte Kämpfe, Laden und Fortsetzen über die Menüs. `-- from=<Kapitel>` steigt später ein.
+- `tests/load_check.tscn` lädt in ungünstigen Momenten: beim Ortswechsel, im Flug, in Zwischenszenen, in beiden Enden. Braucht die Spielstände von `full_run`.
+- `tests/reach_check.tscn` prüft, ob jeder benutzbare Gegenstand und jede Person von einem begehbaren Punkt aus mit E zu treffen ist.
+
+Behoben:
+
+- Laden während eines Ortswechsels ließ das Laden im Hintergrund weiterlaufen und führte zu Skriptfehlern, im Test ohne Bild auch zu einem Absturz. Laden im Flug meldete ebenfalls Skriptfehler.
+- Untertitel, Titel und Ziele liefen während der Pause ab und waren danach verloren. Sie warten jetzt.
+- Verlor das Fenster beim Lesen den Fokus, schloss Esc zuerst das Blatt unter dem Menü, und E wirkte durch das Menü hindurch.
+- Wer beim Lesen starb, bekam nach dem Tod kurz die Steuerung zurück, und das Blatt blieb offen.
+- Die Schmelzwaage speicherte nur über "Fertig", nicht mit Esc.
+- Ohne Spielstand ist der Knopf zum Laden grau und sagt es. Vorher stand die Meldung kaum lesbar hinter dem Menü.
+- Prüfungen benutzen eigene Einstellungen und lassen die des Spielers unberührt (`Settings.path`).
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.
@@ -241,7 +260,7 @@ unverändert (`layout_check.tscn` meldet keine Abweichung, 268 Prüfungen, 0 Feh
 - Jolt meldete in einem Testlauf einmal "exceeded the maximum number of jobs", danach nicht mehr. Beobachten.
 - Godot meldet beim Beenden einzelne nicht freigegebene Texturen. Ohne Wirkung im Spiel.
 - Es gibt genau einen Speicherstand. Nicht geplünderte Leichen und ihre Munition fehlen nach dem Laden.
-- Die zweite Welle ist knapp: Das Testskript beendet sie mit 4 bis 100 Leben, stirbt manchmal und wacht am Kontrollpunkt auf.
+- Die zweite Welle ist knapp: Das Testskript stirbt dort manchmal und wacht am Kontrollpunkt auf.
 - Leistung ist nur auf einem Rechner (i7-8700K, RTX 2080) gemessen. Beim allerersten Start auf einem neuen Rechner kann es länger dauern.
 - Gamepad ist belegt, aber nicht mit echtem Gerät getestet.
 

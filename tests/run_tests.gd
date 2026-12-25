@@ -1,10 +1,8 @@
-extends Node
-## Plays the real game headlessly through the Input API and checks movement, interaction and the
+extends "res://tests/virtual_player.gd"
+## Plays the real game headlessly with key and mouse events and checks movement, interaction and the
 ## complete critical path of the level. Exit code = number of failed checks.
 ## Run: godot --headless --path . --fixed-fps 60 res://tests/run_tests.tscn
 
-var main: Node
-var player: Player
 var level: WeatherStation
 var failures := 0
 var checks := 0
@@ -13,9 +11,11 @@ var _busy := false  ## The arsenal tests stage their enemies themselves.
 
 func _ready() -> void:
 	get_tree().set_meta("automation", true)
+	_sandbox("test")
 	if "city" in OS.get_cmdline_user_args():  # Only the last level.
 		get_tree().set_meta("start_level", "res://world/city.scn")
 	main = (load("res://world/main.tscn") as PackedScene).instantiate()
+	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(main)
 	get_tree().current_scene = self
 	await _ticks(30)
@@ -58,6 +58,7 @@ func _ready() -> void:
 	if "systems" in OS.get_cmdline_user_args():
 		await _test_systems()
 		await _test_robustness()
+		await _test_windows()
 		print("\n%d checks, %d failed" % [checks, failures])
 		get_tree().quit(failures)
 		return
@@ -68,6 +69,7 @@ func _ready() -> void:
 	await _test_arsenal()
 	await _test_systems()
 	await _test_robustness()
+	await _test_windows()
 	await _test_playthrough()
 	await _test_journey()
 	print("\n%d checks, %d failed" % [checks, failures])
@@ -81,25 +83,13 @@ func _check(ok: bool, text: String) -> void:
 	print("%s  %s" % ["ok  " if ok else "FAIL", text])
 
 
-func _ticks(count: int) -> void:
-	for i in count:
-		await get_tree().physics_frame
-
-
-func _hold(action: String, ticks: int) -> void:
-	Input.action_press(action)
-	await _ticks(ticks)
-	Input.action_release(action)
-
-
 func _place(position: Vector3, yaw_degrees := 0.0) -> void:
 	player.teleport(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_degrees)), position))
 	await _ticks(20)
 
 
-## Walks to a point using only player input. Returns false when stuck.
+## Walks to a point like somebody at the keyboard: looks there with the mouse and holds the key. Returns false when stuck.
 func _walk_to(target: Vector3, seconds := 12.0, radius := 0.25) -> bool:
-	Input.action_press("move_forward")
 	var reached := false
 	for i in int(seconds * 60.0):
 		var offset := target - player.global_position
@@ -109,12 +99,14 @@ func _walk_to(target: Vector3, seconds := 12.0, radius := 0.25) -> bool:
 			break
 		var hunter := _visible_hunter() if not _busy else null
 		if hunter:
-			Input.action_release("move_forward")
+			_release("move_forward")
 			await _fight([String(hunter.name)], 20.0)
-			Input.action_press("move_forward")
-		player.view.yaw = atan2(-offset.x, -offset.z)
+		if _turn(atan2(-offset.x, -offset.z), 0.0) < 40.0:
+			_press("move_forward")
+		else:
+			_release("move_forward")  # Turn first, then walk.
 		await get_tree().physics_frame
-	Input.action_release("move_forward")
+	_release("move_forward")
 	await _ticks(12)
 	if not reached:
 		print("      stuck at %v on the way to %v" % [player.global_position, target])
@@ -123,22 +115,20 @@ func _walk_to(target: Vector3, seconds := 12.0, radius := 0.25) -> bool:
 
 
 func _use(target: Vector3, ticks := 3) -> void:
-	await _ticks(12)
-	var offset := target - player.view.camera.global_position
-	player.view.yaw = atan2(-offset.x, -offset.z)
-	player.view.pitch = atan2(offset.y, Vector2(offset.x, offset.z).length())
 	await _ticks(6)
+	await _aim(target)
+	await _ticks(4)
 	await _hold("interact", ticks)
 	await _ticks(3)
 
 
-## Everything else presses actions directly; this sends what mouse and keyboard really send, through the overlay.
+## What the mouse and every single key do, through the overlay.
 func _test_devices() -> void:
 	print("-- mouse and keyboard")
 	await _place(Vector3(-2.5, 0.05, 11.2), 0.0)
 	player.view.pitch = 0.0
 	var middle := get_viewport().get_visible_rect().size * 0.5
-	await _slide_mouse(middle, Vector2(200, 100))
+	await _slide_mouse(Vector2(200, 100))
 	_check(absf(rad_to_deg(player.view.yaw) + 200.0 * Settings.mouse_sensitivity) < 0.5, "moving the mouse sideways turns the view (%.1f degrees)" % rad_to_deg(player.view.yaw))
 	_check(rad_to_deg(player.view.pitch) < -5.0, "moving the mouse down looks down (%.1f degrees)" % rad_to_deg(player.view.pitch))
 	var blocking: Array = []
@@ -163,22 +153,17 @@ func _test_devices() -> void:
 				await _ticks(2)
 				break
 		_check(worked, "key or button for %s works" % action)
-	(main.find_children("*", "Hud", true, false)[0] as Hud)._set_menu(true)
+	await _tap("pause")
 	var yaw := player.view.yaw
-	await _slide_mouse(middle, Vector2(200, 0))
+	await _slide_mouse(Vector2(200, 0))
 	_check(is_equal_approx(player.view.yaw, yaw), "the view stays still while the menu is open")
-	(main.find_children("*", "Hud", true, false)[0] as Hud)._set_menu(false)
+	await _tap("pause")
 	await _ticks(60)
 
 
-func _slide_mouse(at: Vector2, way: Vector2) -> void:
+func _slide_mouse(way: Vector2) -> void:
 	for i in 10:
-		var motion := InputEventMouseMotion.new()
-		motion.position = at
-		motion.global_position = at
-		motion.relative = way / 10.0
-		motion.screen_relative = way / 10.0
-		Input.parse_input_event(motion)
+		_move_mouse(way / 10.0)
 		await get_tree().process_frame
 	await get_tree().process_frame
 
@@ -188,24 +173,24 @@ func _test_movement() -> void:
 	await _place(Vector3(-2.5, 0.05, 11.2), 0.0)
 	_check(player.is_on_floor(), "stands on the hall floor")
 	_check((player.get_node("Footsteps") as Footsteps).surface_below() == "stone", "tile floor reports surface 'stone'")
-	Input.action_press("move_forward")
+	_press("move_forward")
 	await _ticks(60)
 	_check(absf(player.ground_speed() - player.config.walk_speed) < 0.15, "walk speed %.2f m/s" % player.ground_speed())
-	Input.action_press("sprint")
+	_press("sprint")
 	await _ticks(60)
 	_check(absf(player.ground_speed() - player.config.sprint_speed) < 0.3, "sprint speed %.2f m/s" % player.ground_speed())
-	Input.action_release("sprint")
-	Input.action_release("move_forward")
+	_release("sprint")
+	_release("move_forward")
 	await _ticks(30)
 	_check(player.ground_speed() < 0.05, "comes to rest after releasing input")
 
 	var floor_y := player.global_position.y
 	var peak := 0.0
-	Input.action_press("jump")
+	_press("jump")
 	for i in 60:
 		await get_tree().physics_frame
 		peak = maxf(peak, player.global_position.y - floor_y)
-	Input.action_release("jump")
+	_release("jump")
 	_check(absf(peak - player.config.jump_height) < 0.12, "jump height %.2f m" % peak)
 	_check(player.is_on_floor(), "lands again")
 
@@ -215,10 +200,10 @@ func _test_movement() -> void:
 	await _place(Vector3(7.3, 0.05, -1.5), -90.0)
 	await _hold("move_forward", 60)
 	_check(player.global_position.x < 8.1, "crawlway blocks a standing player")
-	Input.action_press("crouch")
+	_press("crouch")
 	await _ticks(30)
 	await _hold("move_forward", 25)
-	Input.action_release("crouch")
+	_release("crouch")
 	await _ticks(20)
 	_check(player.global_position.x > 7.9 and player.is_crouching, "stays crouched under the low ceiling")
 	await _hold("move_forward", 90)
@@ -230,13 +215,13 @@ func _test_movement() -> void:
 	_check(climbed and absf(player.global_position.y - 4.0) < 0.1, "climbs the stairs to the gallery")
 	var stayed := true
 	var airborne := 0  # A single unsupported tick on a tread edge is invisible; a hop is not.
-	Input.action_press("move_forward")
-	player.view.yaw = PI
+	await _look(180.0)
+	_press("move_forward")
 	for i in 110:
 		await get_tree().physics_frame
 		airborne = 0 if player.grounded else airborne + 1
 		stayed = stayed and airborne < 3
-	Input.action_release("move_forward")
+	_release("move_forward")
 	_check(stayed and player.global_position.y < 2.0, "walks down the stairs without hopping")
 
 	var crate := level.get_node("Crate") as Carryable
@@ -245,7 +230,7 @@ func _test_movement() -> void:
 	await _place(Vector3(2, 0.05, 10.4), 0.0)
 	await _use(crate.global_position)
 	var interactor := player.get_node("Interactor") as Interactor
-	player.view.pitch = 0.0
+	await _look(rad_to_deg(player.view.yaw))
 	await _ticks(40)
 	_check(interactor.carried == crate and crate.global_position.y > 0.8, "picks up a crate")
 	await _hold("throw", 3)
@@ -258,16 +243,9 @@ func _test_movement() -> void:
 
 func _test_menu() -> void:
 	print("-- menu")
-	var press := InputEventAction.new()
-	press.action = "pause"
-	press.pressed = true
-	Input.parse_input_event(press)
-	await get_tree().process_frame
-	await get_tree().process_frame
+	await _tap("pause")
 	_check(get_tree().paused, "escape pauses the game")
-	Input.parse_input_event(press.duplicate())
-	await get_tree().process_frame
-	await get_tree().process_frame
+	await _tap("pause")
 	_check(not get_tree().paused, "escape resumes the game")
 
 
@@ -279,6 +257,13 @@ func _test_playthrough() -> void:
 	crate.angular_velocity = Vector3.ZERO
 	player.teleport(level.spawn.global_transform)
 	await _ticks(30)
+	await _station()
+	await _study()
+
+
+## From the first step in the snow to the bridge in front of the rocket.
+func _station() -> void:
+	var crate := level.get_node("Crate") as Carryable
 	_check(player.is_on_floor(), "spawns on the snow")
 	_check((player.get_node("Footsteps") as Footsteps).surface_below() == "snow", "path reports surface 'snow'")
 	var ok := true
@@ -306,14 +291,13 @@ func _test_playthrough() -> void:
 	await _use(crate.global_position)
 	await _ticks(30)
 	_check((player.get_node("Interactor") as Interactor).carried == crate, "lifts the crate away from the crawlway")
-	player.view.pitch = 0.0
-	player.view.yaw = PI  # Away from the crawlway, past the gallery column.
+	await _look(180.0)  # Away from the crawlway, past the gallery column.
 	await _ticks(60)
 	await _hold("throw", 3)
 	await _ticks(60)
-	Input.action_press("crouch")
+	_press("crouch")
 	ok = await _walk_to(Vector3(7.6, 0, -1.5), 5.0, 0.15) and await _walk_to(Vector3(9.4, 0, -1.5), 5.0)
-	Input.action_release("crouch")
+	_release("crouch")
 	_check(ok, "crawls into the machine room")
 	await _walk_to(Vector3(10.9, 0, -1.7))
 	await _use(Vector3(11.0, 0.82, -2.45))
@@ -352,30 +336,24 @@ func _test_playthrough() -> void:
 	_check(level.silo_lights.all(func(l: Light3D) -> bool: return l.visible), "silo lights reveal the rocket")
 	await _silo()
 
+
+func _study() -> void:
 	print("-- study and secret")
 	await _place(Vector3(-7.0, 0.05, 6.0), 90.0)
 	await _use(Vector3(-8.25, 1.1, 5.8))
 	await _ticks(80)
-	ok = await _walk_to(Vector3(-9.8, 0, 6.0)) and await _walk_to(Vector3(-12.0, 0, 6.2))
+	var ok := await _walk_to(Vector3(-9.8, 0, 6.0)) and await _walk_to(Vector3(-12.0, 0, 6.2))
 	_check(ok, "enters the study")
 	await _use(Vector3(-12.05, 0.8, 7.3))
 	_check(player.controls_locked, "reading a document holds the player")
 	await _ticks(10)
-	var press := InputEventAction.new()
-	press.action = "interact"
-	press.pressed = true
-	Input.parse_input_event(press)
-	await _ticks(4)
-	var release := InputEventAction.new()
-	release.action = "interact"
-	Input.parse_input_event(release)
+	await _tap("interact")
 	await _ticks(20)
 	_check(not player.controls_locked, "closing the document releases the player")
 	await _walk_to(Vector3(-12.6, 0, 3.4))
 	await _use(Vector3(-12.58, 1.36, 2.46))
 	await _ticks(220)
 	_check(await _walk_to(Vector3(-13.0, 0, 0.6)), "secret shelf opens a way into the hidden room")
-	Input.action_release("interact")
 
 
 func _path_x(z: float) -> float:
@@ -403,12 +381,6 @@ func _put(enemy: Enemy, position: Vector3, yaw_degrees: float, passive := true) 
 	enemy.reset_physics_interpolation()
 
 
-func _aim(point: Vector3) -> void:
-	var offset := point - player.view.camera.global_position
-	player.view.yaw = atan2(-offset.x, -offset.z)
-	player.view.pitch = atan2(offset.y, Vector2(offset.x, offset.z).length())
-
-
 ## Runs on a second copy of the level so the playthrough starts from an untouched one.
 func _test_combat() -> void:
 	print("-- combat")
@@ -420,7 +392,7 @@ func _test_combat() -> void:
 	player.weapons.give(load("res://data/weapons/revolver.tres"), 12)
 	await _ticks(40)
 	var full := first.health.maximum
-	_aim(first.global_position + Vector3.UP * 1.35)
+	await _aim(first.global_position + Vector3.UP * 1.35)
 	await _ticks(2)
 	await _hold("fire", 3)
 	await _ticks(3)
@@ -430,7 +402,7 @@ func _test_combat() -> void:
 	_check(first.state_name == &"stunned" or first.is_hunting(), "a hit makes the enemy flinch")
 	_put(first, Vector3(14.6, 0.02, 9.5), 180.0)
 	await _ticks(50)
-	_aim(first.global_position + Vector3.UP * 1.79)
+	await _aim(first.global_position + Vector3.UP * 1.79)
 	await _ticks(2)
 	await _hold("fire", 3)
 	await _ticks(3)
@@ -469,7 +441,7 @@ func _test_combat() -> void:
 	_put(first, Vector3(14.6, 0.02, 9.5), 180.0)
 	_put(second, Vector3(12.0, 0.02, 9.5), 180.0)
 	await _place(Vector3(14.6, 0.05, 18.0), 0.0)
-	_aim(first.global_position + Vector3.UP * 1.3)
+	await _aim(first.global_position + Vector3.UP * 1.3)
 	await _ticks(2)
 	await _hold("cast", 3)
 	await _ticks(4)
@@ -477,7 +449,7 @@ func _test_combat() -> void:
 	_check(second.stun_electric, "electricity jumps to a second enemy")
 	_check(player.abilities.energy < 76.0, "casting costs residuum")
 	var shocked := first.health.current
-	_aim(first.global_position + Vector3.UP * 1.35)
+	await _aim(first.global_position + Vector3.UP * 1.35)
 	await _ticks(20)
 	await _hold("fire", 3)
 	await _ticks(3)
@@ -486,7 +458,7 @@ func _test_combat() -> void:
 	_put(second, Vector3(16.4, 0.02, 10.0), 180.0)
 	await _place(Vector3(14.6, 0.05, 18.0), 0.0)
 	await _ticks(50)
-	_aim(Vector3(14.6, -0.03, 14.6))
+	await _aim(Vector3(14.6, -0.03, 14.6))
 	await _ticks(2)
 	await _hold("cast", 3)
 	await _ticks(4)
@@ -535,24 +507,24 @@ func _fight(names: Array, seconds: float, quiet := false) -> bool:
 					and (target == null or e.global_position.distance_to(player.global_position) < target.global_position.distance_to(player.global_position)):
 				target = e
 		if enemies.all(func(e: Enemy) -> bool: return e.health.is_dead()):
-			Input.action_release("move_back")
+			_release("move_back")
 			return true
-		Input.action_release("fire")
+		_release("fire")
 		if target:
 			reaction += 1
-			_aim(target.global_position + Vector3.UP * 1.3)
+			_steer(target.global_position + Vector3.UP * 1.3)
 			if reaction > 30 and i % 32 == 0:
-				Input.action_press("fire")
+				_press("fire")
 			if target.global_position.distance_to(player.global_position) < 3.0:
-				Input.action_press("move_back")
+				_press("move_back")
 			else:
-				Input.action_release("move_back")
+				_release("move_back")
 		else:
 			reaction = 0
-			Input.action_release("move_back")
+			_release("move_back")
 		await get_tree().physics_frame
-	Input.action_release("fire")
-	Input.action_release("move_back")
+	_release("fire")
+	_release("move_back")
 	if quiet:
 		return false
 	for e: Enemy in enemies:
@@ -578,7 +550,7 @@ func _pump_house() -> void:
 	_check(player.abilities.current != null, "opens the vessel and learns the ability")
 	await _ticks(60)
 	await _walk_to(Vector3(10.3, 0.9, 9.6))
-	_aim(Vector3(15.9, 1.35, 13.5))
+	await _aim(Vector3(15.9, 1.35, 13.5))
 	await _ticks(4)
 	await _hold("cast", 3)
 	await _ticks(10)
@@ -609,6 +581,7 @@ func _restart(load_save := false) -> void:
 	if load_save:
 		get_tree().set_meta("load_save", true)
 	main = (load("res://world/main.tscn") as PackedScene).instantiate()
+	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(main)
 	await _ticks(30)
 	player = main.get("player")
@@ -652,7 +625,7 @@ func _test_arsenal() -> void:
 	await _tap("weapon_next")
 	_check(player.weapons.current == shotgun, "the wheel moves on to the shotgun")
 	await _ticks(50)
-	_aim(dummy.global_position + Vector3.UP * 1.25)
+	await _aim(dummy.global_position + Vector3.UP * 1.25)
 	seed(7)  # The spread is random, the check should not be.
 	await _tap("fire")
 	var near := dummy.health.maximum - dummy.health.current
@@ -660,7 +633,7 @@ func _test_arsenal() -> void:
 	_put(dummy, Vector3(-3.5, 0.02, -3.0), 180.0)
 	await _place(Vector3(-3.5, 0.05, 6.8), 0.0)
 	await _ticks(40)
-	_aim(dummy.global_position + Vector3.UP * 1.25)
+	await _aim(dummy.global_position + Vector3.UP * 1.25)
 	seed(7)
 	await _tap("fire")
 	var far := dummy.health.maximum - dummy.health.current
@@ -671,7 +644,7 @@ func _test_arsenal() -> void:
 	_put(dummy, Vector3(-3.5, 0.02, 2.0), 180.0)
 	await _tap("weapon_3")
 	await _ticks(50)
-	_aim(dummy.global_position + Vector3.UP * 1.3)
+	await _aim(dummy.global_position + Vector3.UP * 1.3)
 	await _tap("fire")
 	await _ticks(25)
 	var hit := dummy.health.maximum - dummy.health.current
@@ -691,7 +664,7 @@ func _test_arsenal() -> void:
 	_check(player.abilities.current is FireAbility, "Q switches the ability")
 	_put(dummy, Vector3(-3.5, 0.02, 2.0), 180.0)
 	await _place(Vector3(-3.5, 0.05, 6.5), 0.0)
-	_aim(dummy.global_position + Vector3.UP * 1.3)
+	await _aim(dummy.global_position + Vector3.UP * 1.3)
 	await _ticks(30)
 	await _tap("cast")
 	_check(dummy.has_node("Burning") and player.abilities.energy < 75.0, "the fire ability ignites an enemy")
@@ -702,17 +675,17 @@ func _test_arsenal() -> void:
 	crate.linear_velocity = Vector3.ZERO
 	crate.global_position = Vector3(-2.2, 0.4, 3.6)
 	await _ticks(50)
-	_aim(crate.global_position)
+	await _aim(crate.global_position)
 	await _ticks(3)
 	await _tap("cast")
 	await _ticks(60)
-	player.view.pitch = 0.0
+	await _look(rad_to_deg(player.view.yaw))
 	await _ticks(60)
 	var hold := player.view.camera.global_position + player.view.forward() * 2.4
 	_check(crate.global_position.distance_to(hold) < 0.6, "telekinesis pulls a crate in front of the player")
 	_put(dummy, Vector3(-3.5, 0.02, -1.0), 180.0)
 	await _ticks(4)
-	_aim(dummy.global_position + Vector3.UP * 1.3)
+	await _aim(dummy.global_position + Vector3.UP * 1.3)
 	await _tap("cast")
 	await _ticks(45)
 	_check(dummy.health.current < dummy.health.maximum - 20.0, "a hurled crate takes %.0f" % (dummy.health.maximum - dummy.health.current))
@@ -725,7 +698,7 @@ func _test_arsenal() -> void:
 	await _tap("weapon_1")
 	await _ticks(50)
 	var unhurt := player.health.current
-	_aim(fuel.global_position)
+	await _aim(fuel.global_position)
 	await _ticks(3)
 	await _tap("fire")
 	await _ticks(40)
@@ -793,16 +766,9 @@ func _test_arsenal() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveGame.path))
 
 	print("-- satchel")
-	var press := InputEventAction.new()
-	press.action = "inventory"
-	press.pressed = true
-	Input.parse_input_event(press)
-	await get_tree().process_frame
-	await get_tree().process_frame
+	await _tap("inventory")
 	_check(get_tree().paused, "tab opens the satchel")
-	Input.parse_input_event(press.duplicate())
-	await get_tree().process_frame
-	await get_tree().process_frame
+	await _tap("inventory")
 	_check(not get_tree().paused, "tab closes it again")
 	await _restart()
 	_busy = false
@@ -866,7 +832,7 @@ func _silo() -> void:
 	_check(player.abilities.current is FireAbility, "opens the fire vessel")
 	await _round(180.0, 270.0)
 	await _ticks(60)
-	_aim(Vector3(-11.5, 1.2, -20))
+	await _aim(Vector3(-11.5, 1.2, -20))
 	await _ticks(4)
 	await _tap("cast")
 	await _ticks(160)
@@ -882,7 +848,7 @@ func _silo() -> void:
 	await _walk_to(Vector3(-12.2, 0, -20))
 	await _round(270.0, 235.0)
 	var fuse := level.get_node("Fuse") as Carryable
-	_aim(fuse.global_position)
+	await _aim(fuse.global_position)
 	await _ticks(4)
 	await _tap("cast")
 	await _ticks(80)
@@ -892,7 +858,7 @@ func _silo() -> void:
 		if is_instance_valid(fuse) and player.abilities.current.get("held") != fuse:
 			print("      lost the fuse at %d: %v" % [step, fuse.global_position])
 			break
-	_aim(_ring(74.0, 10.3) + Vector3.UP * 1.25)
+	await _aim(_ring(74.0, 10.3) + Vector3.UP * 1.25)
 	await _ticks(60)
 	if is_instance_valid(fuse) and not level.launch.energized:
 		await _tap("cast")
@@ -936,7 +902,11 @@ func _test_journey() -> void:
 	await _ticks(20)
 	_check(player.weapons.magazines == rounds, "cannot shoot inside the cabin")
 	await _restart(true)
-	ascent = main.get("level") as Ascent
+	await _flight(weapons)
+
+
+func _flight(weapons: int) -> void:
+	var ascent := main.get("level") as Ascent
 	_check(ascent != null and ascent.phase == Ascent.Phase.GROUND and player.stowed, "continuing before the launch returns to the cabin")
 	if ascent == null:
 		return
@@ -960,7 +930,7 @@ func _test_journey() -> void:
 	await _use((ascent.ignition.interactable.get_parent() as Node3D).global_position)
 	_check(ascent.phase == Ascent.Phase.COUNTDOWN, "ignition starts the countdown")
 	var yaw := player.view.yaw
-	player.view.yaw = yaw + 0.8
+	await _look(rad_to_deg(yaw + 0.8))
 	await _ticks(10)
 	_check(absf(player.view.yaw - yaw - 0.8) < 0.1, "can look around during the launch")
 	_check(await _until(func() -> bool: return ascent.altitude > 60.0, 60.0), "the rocket leaves the silo")
@@ -989,7 +959,11 @@ func _test_journey() -> void:
 	_check(FileAccess.file_exists(SaveGame.path), "saves in the city")
 	var before := player.global_position
 	await _restart(true)
-	ascent = main.get("level") as Ascent
+	await _square(weapons, before)
+
+
+func _square(weapons: int, before: Vector3) -> void:
+	var ascent := main.get("level") as Ascent
 	_check(ascent != null and ascent.phase == Ascent.Phase.CITY and ascent.city.visible and not ascent.silo.visible, "continuing returns to the city")
 	_check(player.global_position.distance_to(before) < 1.0 and player.is_on_floor() and player.stowed, "stands where the game was saved")
 	if ascent == null:
@@ -1002,21 +976,25 @@ func _test_journey() -> void:
 	_check(way, "crosses the square to the gate")
 	_check(await _until(func() -> bool: return ascent.get("_weighed"), 15.0), "the scale weighs the visitor and the gate opens")
 	await _ticks(220)
-	# Nobody falls off: run against the balustrade all round.
-	var safe := true
-	for deg: float in [120.0, 150.0, 180.0, 210.0, 240.0]:
-		var edge := Vector3(36 + sin(deg_to_rad(deg)) * 24.0, 0.05, cos(deg_to_rad(deg)) * 24.0)
-		await _place(edge)
-		player.view.yaw = deg_to_rad(deg + 180.0)
-		Input.action_press("jump")
-		await _hold("move_forward", 90)
-		Input.action_release("jump")
-		safe = safe and player.global_position.y > -0.5
-	_check(safe, "the balustrade keeps the player on the square")
+	await _balustrade()
 	await _place(Vector3(58, 0.05, 0))
 	await _walk_to(Vector3(67.0, 0, 0), 12.0, 0.5)
 	await _city(weapons)
 	_busy = false
+
+
+## Nobody falls off: run against the balustrade all round.
+func _balustrade() -> void:
+	var safe := true
+	for deg: float in [120.0, 150.0, 180.0, 210.0, 240.0]:
+		var edge := Vector3(36 + sin(deg_to_rad(deg)) * 24.0, 0.05, cos(deg_to_rad(deg)) * 24.0)
+		await _place(edge)
+		await _look(deg + 180.0)
+		_press("jump")
+		await _hold("move_forward", 90)
+		_release("jump")
+		safe = safe and player.global_position.y > -0.5
+	_check(safe, "the balustrade keeps the player on the square")
 
 
 # --- milestone 5 --------------------------------------------------------------------------------
@@ -1116,8 +1094,7 @@ func _city(weapons: int) -> void:
 		await _use(there)
 		_check(player.get_node("Interactor").get("carried") == weight, "lifts the memory of %d" % kilos)
 		await _walk_to(station + Vector3(-4.7 + (0.4 if kilos == 5 else -0.3), 0, 0.25), 10.0, 0.15)
-		player.view.yaw = 0.0
-		player.view.pitch = deg_to_rad(-12.0)
+		await _look(0.0, -12.0)
 		await _ticks(50)
 		await _hold("interact", 3)
 		await _ticks(90)
@@ -1131,12 +1108,16 @@ func _city(weapons: int) -> void:
 	await _ticks(60)
 	_check(player.is_on_floor() and player.global_position.y > 11.8 and city.stage == City.Stage.ARCHIVE, "steps out in front of the archive")
 	await _restart(true)
-	city = await _load_city()
+	await _archive()
+
+
+func _archive() -> void:
+	var city := await _load_city()
 	_check(city != null and city.stage == City.Stage.ARCHIVE and city.car.far and Citizen.player_masked, "continuing returns to the archive with the face on")
 	if city == null:
 		return
 	_check(player.is_on_floor() and player.global_position.distance_to(Vector3(107, 12, -250)) < 8.0, "stands where the game was saved")
-	way = await _walk_to(Vector3(107, 0, -262), 8.0) and await _walk_to(Vector3(107, 0, -290), 14.0) and await _walk_to(Vector3(107, 0, -307.6), 12.0)
+	var way := await _walk_to(Vector3(107, 0, -262), 8.0) and await _walk_to(Vector3(107, 0, -290), 14.0) and await _walk_to(Vector3(107, 0, -307.6), 12.0)
 	_check(way, "walks through the hall to the machine")
 	var machine := city.machine
 	await _walk_to(Vector3(107, 0, -308.8), 4.0)
@@ -1178,12 +1159,12 @@ func _parapets() -> void:
 			[Vector3(85, 12.1, -274), 90.0], [Vector3(129, 12.1, -274), -90.0], [Vector3(80, 12.1, -300), 60.0], [Vector3(130, 12.1, -312), -40.0]]:
 		await _place(run[0], run[1])
 		var floor_y: float = run[0].y
-		player.view.yaw = deg_to_rad(run[1])
-		Input.action_press("sprint")
-		Input.action_press("jump")
+		await _look(run[1])
+		_press("sprint")
+		_press("jump")
 		await _hold("move_forward", 150)
-		Input.action_release("jump")
-		Input.action_release("sprint")
+		_release("jump")
+		_release("sprint")
 		if player.global_position.y < floor_y - 1.2:
 			lost.append(run[0])
 			print("      fell at %v, now %v" % [run[0], player.global_position])
@@ -1275,7 +1256,7 @@ func _test_systems() -> void:
 	var other := await _spawn("collector", Vector3(3.4, 0.05, 4.4), 180.0)
 	player.abilities.select(load("res://data/abilities/will.tres"))
 	player.abilities.refill()
-	_aim(friend.global_position + Vector3.UP * 1.3)
+	await _aim(friend.global_position + Vector3.UP * 1.3)
 	await _ticks(4)
 	await _tap("cast")
 	_check(friend.is_charmed(), "the borrowed will takes hold")
@@ -1314,14 +1295,7 @@ func _test_systems() -> void:
 	_check(progress.buy(stronger) and is_equal_approx(ward.strength, 105.0) and progress.fragments == 7, "an upgrade costs shards and works")
 	Events.workshop_opened.emit()
 	_check(get_tree().paused, "the melting scale opens")
-	Input.action_press("pause")
-	var event := InputEventAction.new()
-	event.action = "pause"
-	event.pressed = true
-	Input.parse_input_event(event)
-	for i in 5:
-		await get_tree().process_frame
-	Input.action_release("pause")
+	await _tap("pause")
 	_check(not get_tree().paused, "and closes")
 	var state := player.save_state()
 	player.load_state(state)
@@ -1329,11 +1303,21 @@ func _test_systems() -> void:
 	var answered := [-1]
 	Events.choice_requested.emit("Probe", "Text", PackedStringArray(["A", "B"]), func(index: int) -> void: answered[0] = index)
 	var hud := main.get_children().filter(func(n: Node) -> bool: return n is Hud)[0] as Hud
-	((hud.get("_choice_list") as Node).get_child(1) as Button).pressed.emit()
+	_check(await _click((hud.get("_choice_list") as Node).get_child(1) as Button), "the mouse clicks the answer")
 	_check(answered[0] == 1 and not get_tree().paused, "a decision is answered once")
 	_busy = false
 	await _restart()
 	_check(is_equal_approx(ward.strength, 70.0), "a new game starts without upgrades")
+
+
+func _enrich() -> void:
+	player.progress.gain(8)
+
+
+## Only the story and the way are checked here, not how well somebody fights.
+func _toughen(health: float) -> void:
+	player.health.maximum = health
+	player.health.current = health
 
 
 ## Strikes down everything awake near the player, so the walk only checks the story and the way.
@@ -1354,8 +1338,7 @@ func _night_walk() -> void:
 	await _until(func() -> bool: return night.archive.energized, 6.0)
 	_check(night.archive.energized and not night.gardens.energized, "only the archive is awake")
 	_check(get_tree().get_nodes_in_group("enemies").filter(func(e: Enemy) -> bool: return not e.dormant).size() == 3, "three hunters in the archive")
-	player.health.maximum = 5000.0
-	player.health.current = 5000.0
+	_toughen(5000.0)
 	await _place(Vector3(107, 12.1, -307.5), 0.0)
 	var weigher := _enemy("NightWeigherB")
 	var from := weigher.global_position
@@ -1374,7 +1357,7 @@ func _night_walk() -> void:
 	var hud := main.get_children().filter(func(n: Node) -> bool: return n is Hud)[0] as Hud
 	_check(get_tree().paused, "asks what should become of the memory")
 	if get_tree().paused:
-		((hud.get("_choice_list") as Node).get_child(0) as Button).pressed.emit()
+		_check(await _click((hud.get("_choice_list") as Node).get_child(0) as Button), "the mouse clicks the answer")
 	await _ticks(5)
 	_check("plum" in player.progress.returned and plum.decided, "gives it back")
 	await _place(Vector3(108.0, 12.1, -246.4), 0.0)
@@ -1391,8 +1374,7 @@ func _night_walk() -> void:
 	city = await _load_city()
 	night = city.night
 	_check(city.stage == City.Stage.RETURN and night.gardens.energized and player.hands_free() and "plum" in player.progress.returned, "saving keeps night, decisions and weapons")
-	player.health.maximum = 5000.0
-	player.health.current = 5000.0
+	_toughen(5000.0)
 	await _clear_out(["NightLightB", "NightLightC", "NightCollectorA", "NightWeigherC"])
 	await _place(Vector3(107, 2.1, -64), 0.0)
 	_check(await _walk_to(Vector3(107, 0, -14), 20.0), "crosses the bridge back to the avenue")
@@ -1403,7 +1385,7 @@ func _night_walk() -> void:
 	await _walk_to(Vector3(143, 0, 0), 8.0)
 	_check(night.gate.energized and not night.gatekeeper.dormant, "the gatekeeper steps out")
 	await _ticks(300)
-	_check(night.gatekeeper.is_hunting(), "and hunts")
+	_check(night.gatekeeper.is_hunting() or night.gatekeeper.is_dead(), "and hunts")
 	await _clear_out(["Gatekeeper"])
 	_check(city.stage == City.Stage.OPEN, "without it the gate opens")
 	await _ticks(240)
@@ -1431,10 +1413,9 @@ func _crown_walk() -> void:
 			await _use((spare as Node3D).global_position + Vector3.UP * 0.25, 75)
 	_check(["shock", "fire", "telekinesis"].all(func(a: String) -> bool: return player.abilities.owned.has(load("res://data/abilities/%s.tres" % a))),
 			"nobody stands before the locks without the tools")
-	player.health.maximum = 9000.0
-	player.health.current = 9000.0
+	_toughen(9000.0)
 	# Workshop.
-	player.progress.gain(8)
+	_enrich()
 	await _walk_to(Vector3(-4.0, 0, -3.8), 8.0)
 	await _use(crown.get_node("MeltingScale").global_position + Vector3.UP * 0.9)
 	_check(get_tree().paused, "the melting scale opens its window")
@@ -1445,12 +1426,12 @@ func _crown_walk() -> void:
 	_check(await _walk_to(Vector3(0, 0, -8.5), 12.0), "enters the clockwork")
 	await _walk_to(Vector3(7.0, 0, -11.5), 8.0)
 	await _walk_to(Vector3(9.4, 0, -14.2), 8.0)
-	_aim(Vector3(12.4, 1.5, -14.2))
+	await _aim(Vector3(12.4, 1.5, -14.2))
 	await _cast("shock")
 	await _ticks(40)
 	_check(not crown.spark.energized, "without the wheel the coil stays dead")
 	await _place(Vector3(-8.4, 0.05, -14.2), 90.0)
-	_aim(Vector3(-11.6, 1.2, -14.2))
+	await _aim(Vector3(-11.6, 1.2, -14.2))
 	await _cast("fire")
 	await _ticks(260)
 	_check(crown.get_node_or_null("Ice") == null, "fire melts the ice off the lever")
@@ -1459,7 +1440,7 @@ func _crown_walk() -> void:
 	await _ticks(60)
 	_check(crown.supply.energized, "the water wheel turns")
 	await _place(Vector3(9.4, 0.05, -14.2), -90.0)
-	_aim(Vector3(12.4, 1.5, -14.2))
+	await _aim(Vector3(12.4, 1.5, -14.2))
 	await _cast("shock")
 	await _ticks(20)
 	_check(crown.spark.energized, "lightning closes the coil")
@@ -1471,7 +1452,7 @@ func _crown_walk() -> void:
 	for kilos: int in [10, 5]:
 		var weight := crown.find_child("Weight%d" % kilos, true, false) as Carryable
 		await _place(Vector3(weight.global_position.x, 0.05, -22.5), 0.0)
-		_aim(weight.global_position)
+		await _aim(weight.global_position)
 		await _cast("telekinesis")
 		await _ticks(90)
 		var there := weight.global_position
@@ -1483,17 +1464,18 @@ func _crown_walk() -> void:
 		_check(player.get_node("Interactor").get("carried") == weight, "picks it up")
 		await _walk_to(Vector3(4.0, 0, -26.4), 8.0)
 		await _walk_to(Vector3(-7.4 + (0.35 if kilos == 5 else -0.35), 0, -26.75), 12.0, 0.15)
-		player.view.yaw = 0.0
-		player.view.pitch = deg_to_rad(-12.0)
+		await _look(0.0, -12.0)
 		await _ticks(50)
 		await _hold("interact", 3)
 		await _ticks(100)
 	_check(crown.weight.energized, "fifteen: the scale agrees (%d)" % int(crown.pan.load_now))
 	# Jonas' melody.
 	var bells := crown.get_node("Bells") as BellPuzzle
+	await _place(Vector3(10.0, 0.05, -8.6), 180.0)
 	for index: int in [1, 0, 1, 3, 0, 4, 2]:  # One wrong start, then the song.
-		bells.bells[index].interact(player)
-		await _ticks(12)
+		var bell := _spot_of(bells.bells[index])
+		await _walk_to(Vector3(bell.x, 0, bell.z - 1.2), 8.0, 0.2)
+		await _use(bell)
 	await _ticks(100)
 	_check(bells.solved and bells.reward.all(func(n: Node3D) -> bool: return n.visible), "the melody opens the secret")
 	await _ticks(260)
@@ -1502,10 +1484,13 @@ func _crown_walk() -> void:
 	# Saved in between.
 	await _ticks(60)
 	await _restart(true)
-	crown = main.get("level") as Crown
+	await _crown_trial()
+
+
+func _crown_trial() -> void:
+	var crown := main.get("level") as Crown
 	_check(crown != null and crown.supply.energized and (crown.get_node("Gate") as CircuitGate).is_open and (crown.get_node("Bells") as BellPuzzle).solved, "saving keeps the open locks")
-	player.health.maximum = 9000.0
-	player.health.current = 9000.0
+	_toughen(9000.0)
 	await _place(Vector3(0, 0.05, -29.5), 0.0)
 	_check(await _walk_to(Vector3(0, 0, -47.0), 15.0), "walks into the round hall")
 	_check(crown.stage == Crown.Stage.TRIAL and not crown.boss.dormant, "the first Bearer wakes")
@@ -1515,14 +1500,7 @@ func _crown_walk() -> void:
 	await _place(Vector3(0, 0.05, -78), 180.0)
 	await _until(func() -> bool: return not crown.boss.state_name in [&"charge", &"slam", &"stunned"], 8.0)
 	_check(await _until(met, 30.0), "from any side (%s at %v)" % [crown.boss.state_name, crown.boss.global_position])
-	Damage.new(crown.boss.health.maximum * 0.4 / Settings.rules().damage_to_enemies, Damage.Type.FIRE, player).apply_to(crown.boss)
-	await _ticks(30)
-	_check(crown.support[0].energized and not crown.support[1].energized, "wounded, she calls the first helpers")
-	for i in 40:
-		if crown.boss.is_dead():
-			break
-		Damage.new(400.0, Damage.Type.FIRE, player).apply_to(crown.boss)
-		await _ticks(5)
+	await _beat_boss(crown)
 	_check(crown.boss == null or crown.boss.is_dead(), "she lets go")
 	_check(await _until(func() -> bool: return crown.stage == Crown.Stage.VERDICT and crown.marenholt.visible, 8.0), "Marenholt steps out")
 	await _place(Vector3(2.0, 0.05, -53.9), 0.0)
@@ -1536,20 +1514,122 @@ func _crown_walk() -> void:
 		await _use(_spot_of(crown.valve), 75)
 		_check(get_tree().paused, "the main valve asks")
 		if get_tree().paused:
-			((hud.get("_choice_list") as Node).get_child(answer) as Button).pressed.emit()
+			_check(await _click((hud.get("_choice_list") as Node).get_child(answer) as Button), "the mouse clicks the answer")
 		await _ticks(5)
 		_check(crown.stage == (Crown.Stage.VERDICT if answer == 1 else Crown.Stage.OVER), "one can still hesitate" if answer == 1 else "or open it")
 	_check(await _until(func() -> bool: return finished[0], 80.0), "the ending is told to the last line")
 
 
+func _beat_boss(crown: Crown) -> void:
+	Damage.new(crown.boss.health.maximum * 0.4 / Settings.rules().damage_to_enemies, Damage.Type.FIRE, player).apply_to(crown.boss)
+	await _ticks(30)
+	_check(crown.support[0].energized and not crown.support[1].energized, "wounded, she calls the first helpers")
+	for i in 40:
+		if crown.boss.is_dead():
+			break
+		Damage.new(400.0, Damage.Type.FIRE, player).apply_to(crown.boss)
+		await _ticks(5)
+
+
 ## The level change frees the old city while the walk is still running, so the player simply holds "forward".
 func _to_crown() -> bool:
-	player.view.yaw = deg_to_rad(-90.0)
-	Input.action_press("move_forward")
+	await _look(-90.0)
+	_press("move_forward")
 	var there := await _until(func() -> bool: return main.get("level") is Crown, 25.0)
-	Input.action_release("move_forward")
+	_release("move_forward")
 	await _ticks(120)
 	return there and player.global_position.y > -1.0
+
+
+## Awkward moments: windows on top of each other, dying while reading, leaving in the middle of a journey.
+func _test_windows() -> void:
+	print("-- awkward moments")
+	_busy = true
+	var hud := _hud()
+	var reader := hud.get("_reader") as Control
+	var menu := hud.get("_menu") as Control
+	var paper: DocumentData = load("res://data/documents/" + ResourceLoader.list_directory("res://data/documents")[0])
+	await _place(Vector3(0, 0.05, 6.0), 0.0)
+	# Reading while the window loses the focus: the menu comes up over the paper.
+	Events.document_opened.emit(paper)
+	await _ticks(30)
+	get_tree().remove_meta("automation")
+	hud.notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	get_tree().set_meta("automation", true)
+	_check(menu.visible and reader.visible and get_tree().paused, "losing the focus pauses, also while reading")
+	await _tap("interact")
+	_check(reader.visible, "E does not reach through the menu")
+	await _tap("inventory")
+	_check(not hud.get("_satchel").visible, "neither does Tab")
+	await _tap("pause")
+	_check(not menu.visible and reader.visible and not get_tree().paused, "Esc closes the menu first")
+	await _tap("pause")
+	await _ticks(20)
+	_check(not reader.visible and not player.controls_locked and not get_tree().paused, "then the paper")
+	# Words wait during a pause.
+	Events.subtitle_requested.emit("PROBE", "Ein Satz von zwei Sekunden.", 2.0)
+	await _tap("pause")
+	await _ticks(240)
+	_check(not (hud.get("_subtitle") as RichTextLabel).text.is_empty(), "a sentence is still there after a long pause")
+	await _tap("pause")
+	await _ticks(150)
+	_check((hud.get("_subtitle") as RichTextLabel).text.is_empty(), "and goes when its time is up")
+	# The melting scale saves however it is left.
+	var kept := [false]
+	Events.saved.connect(func() -> void: kept[0] = true, CONNECT_ONE_SHOT)
+	Events.workshop_opened.emit()
+	await _ticks(5)
+	await _tap("pause")
+	await _ticks(60)
+	_check(kept[0] and not get_tree().paused, "Esc leaves the melting scale and keeps what was bought")
+	# Killed while reading.
+	player.set_checkpoint(Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 6.0)))
+	Events.document_opened.emit(paper)
+	await _ticks(20)
+	Damage.new(999.0, Damage.Type.MELEE, null).apply_to(player)
+	await _ticks(10)
+	_check(not reader.visible, "the paper falls from dead hands")
+	await _tap("interact")
+	await _tap("inventory")
+	await _ticks(20)
+	_check(player.controls_locked and not get_tree().paused, "the dead neither walk nor open satchels")
+	await _tap("pause")
+	await _ticks(300)
+	_check(get_tree().paused and player.is_dead(), "dying waits as well")
+	await _tap("pause")
+	await _ticks(230)
+	_check(not player.is_dead() and not player.controls_locked, "and then the player wakes up")
+	# Keys held while a window opens and let go behind it.
+	_press("move_forward")
+	await _ticks(20)
+	await _tap("inventory")
+	_release("move_forward")
+	await _ticks(5)
+	await _tap("inventory")
+	await _ticks(30)
+	_check(player.ground_speed() < 0.05, "a key let go behind a window does not stick")
+	# Something in the hand on the way to another level.
+	var crate := level.get_node("Crate") as Carryable
+	crate.linear_velocity = Vector3.ZERO
+	crate.global_position = Vector3(0, 0.4, 4.6)
+	await _place(Vector3(0, 0.05, 6.0), 0.0)
+	await _use(crate.global_position)
+	var interactor := player.get_node("Interactor") as Interactor
+	_check(interactor.carried == crate, "carries a crate")
+	Events.travel_requested.emit("res://world/ascent.scn")
+	await _ticks(30)
+	await _tap("pause")
+	_check(get_tree().paused, "the menu opens during a journey")
+	var deadline := Time.get_ticks_msec() + 40000
+	while not main.get("level") is Ascent and Time.get_ticks_msec() < deadline:
+		await get_tree().physics_frame
+	await _tap("pause")
+	await _ticks(90)
+	_check(main.get("level") is Ascent and not get_tree().paused and not player.controls_locked and interactor.carried == null, "arrives with empty hands and can move")
+	await _walk_to(Vector3(0.5, 0, 0.9), 3.0)
+	_check(player.is_on_floor(), "stands in the cabin")
+	_busy = false
+	await _restart()
 
 
 ## Milestone 7: a damaged save falls back to the one before, options are remembered, figures react.

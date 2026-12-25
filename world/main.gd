@@ -7,6 +7,7 @@ const FIRST_LEVEL := "res://world/weather_station.scn"
 
 var level: Node3D
 var _quality := Settings.quality
+var _coming := ""  ## The level that is being loaded in the background.
 var player: Player
 
 
@@ -40,6 +41,14 @@ func _ready() -> void:
 		hud.show_start_menu()
 
 
+## Whoever loads a save in the middle of a journey must not leave the background loading behind: two levels loading at once share
+## meshes and materials.
+func _exit_tree() -> void:
+	if not _coming.is_empty():
+		ResourceLoader.load_threaded_get(_coming)
+		_coming = ""
+
+
 func _enter(scene: PackedScene, data := {}) -> void:
 	level = scene.instantiate()
 	if not data.is_empty():
@@ -61,9 +70,13 @@ func _travel(path: String) -> void:
 	player.controls_locked = true
 	Events.fade_requested.emit(1.0, 0.9)
 	ResourceLoader.load_threaded_request(path)
+	_coming = path
 	await get_tree().create_timer(1.0).timeout
-	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	while is_inside_tree() and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
+	if not is_inside_tree():  # Somebody loaded a save on the way.
+		return
+	_coming = ""
 	var scene := ResourceLoader.load_threaded_get(path) as PackedScene
 	level.free()
 	_enter(scene)

@@ -3,7 +3,7 @@ extends Node
 
 signal changed
 
-const PATH := "user://settings.cfg"
+var path := "user://settings.cfg"
 
 var mouse_sensitivity := 0.12  ## Degrees per pixel.
 var pad_sensitivity := 150.0  ## Degrees per second at full deflection.
@@ -27,7 +27,7 @@ const BUSES := {"Music": "music_volume", "Ambience": "ambience_volume", "SFX": "
 
 func _ready() -> void:
 	var file := ConfigFile.new()
-	if file.load(PATH) == OK:
+	if file.load(path) == OK:
 		for key in _keys():
 			set(key, file.get_value("settings", key, get(key)))
 	apply()
@@ -55,7 +55,7 @@ func save() -> void:
 	var file := ConfigFile.new()
 	for key in _keys():
 		file.set_value("settings", key, get(key))
-	file.save(PATH)
+	file.save(path)
 
 
 func _keys() -> PackedStringArray:

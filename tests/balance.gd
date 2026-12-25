@@ -15,6 +15,7 @@ func _ready() -> void:
 	get_tree().set_meta("automation", true)
 	_busy = true
 	main = (load("res://world/main.tscn") as PackedScene).instantiate()
+	main.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(main)
 	for grade in 3:
 		Settings.difficulty = grade
