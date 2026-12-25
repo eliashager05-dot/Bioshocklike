@@ -85,6 +85,7 @@ func _restart(load_save := false) -> void:
 	_check(await _click_button("Letzten Speicherstand laden"), "loads through the pause menu")
 	await _meet()
 	_check(not get_tree().paused and _free(), "the game runs on after loading")
+	print("      paused ", get_tree().paused, ", mouse ", Input.mouse_mode, ", window in front ", get_window().has_focus())
 
 
 func _free() -> bool:
