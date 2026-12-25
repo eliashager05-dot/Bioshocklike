@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/foliage.gdshader" id="1_odwwk"]
+[ext_resource type="Texture2D" path="res://assets/textures/foliage_albedo.png" id="2_e63a5"]
+[ext_resource type="Texture2D" path="res://assets/textures/foliage_normal.png" id="3_iue2t"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_odwwk")
+shader_parameter/albedo_map = ExtResource("2_e63a5")
+shader_parameter/normal_map = ExtResource("3_iue2t")
+shader_parameter/through = null

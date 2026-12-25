@@ -26,24 +26,39 @@ func _own(node: Node) -> void:
 		if child.scene_file_path.is_empty():
 			_own(child)
 
+## Look of each family: worn edge colour, how much of it, dirt, bevel in metres, relief.
+const LOOK := {
+	"stone": [Color(0.55, 0.54, 0.52), 0.4, 0.7, 0.03, 1.2], "plaster": [Color(0.75, 0.7, 0.6), 0.25, 0.75, 0.015, 1.0],
+	"wood": [Color(0.42, 0.25, 0.13), 0.5, 0.35, 0.008, 1.0], "floorboards": [Color(0.42, 0.3, 0.18), 0.3, 0.35, 0.008, 1.0],
+	"iron": [Color(0.4, 0.37, 0.32), 0.55, 0.45, 0.008, 1.0], "brass": [Color(1.0, 0.86, 0.55), 0.6, 0.3, 0.006, 1.0],
+	"concrete": [Color(0.5, 0.48, 0.44), 0.35, 0.8, 0.03, 1.1], "ashlar": [Color(1.0, 0.95, 0.85), 0.35, 0.6, 0.03, 1.0],
+	"stucco": [Color(1.0, 0.96, 0.88), 0.4, 0.6, 0.022, 1.0], "mosaic": [Color(0.9, 0.86, 0.78), 0.2, 0.25, 0.012, 1.0],
+	"patina": [Color(0.85, 0.5, 0.28), 0.35, 0.35, 0.018, 1.0], "brick": [Color(0.75, 0.42, 0.3), 0.3, 0.6, 0.02, 1.4],
+	"flagstone": [Color(0.9, 0.8, 0.65), 0.2, 0.3, 0.02, 1.5], "hedge": [Color.WHITE, 0.0, 0.0, 0.0, 1.3], "snow": [Color.WHITE, 0.0, 0.0, 0.0, 1.0],
+	"grass": [Color.WHITE, 0.0, 0.0, 0.0, 1.0], "gravel": [Color.WHITE, 0.0, 0.1, 0.0, 1.4], "carpet": [Color.WHITE, 0.0, 0.15, 0.0, 1.0],
+	"wallpaper": [Color.WHITE, 0.0, 0.3, 0.0, 1.0], "damask": [Color.WHITE, 0.0, 0.2, 0.0, 1.0], "tiles": [Color(0.8, 0.76, 0.68), 0.15, 0.3, 0.008, 1.0],
+	"parquet": [Color(0.7, 0.48, 0.26), 0.2, 0.25, 0.006, 1.0], "rubble": [Color(1.0, 0.92, 0.78), 0.3, 0.6, 0.035, 1.2], "cobbles": [Color(0.8, 0.72, 0.6), 0.1, 0.35, 0.0, 1.4],
+	"parterre": [Color(0.8, 0.72, 0.6), 0.1, 0.3, 0.0, 1.2], "bark": [Color(0.4, 0.33, 0.26), 0.0, 0.2, 0.0, 1.5],
+	"brick_dark": [Color(0.75, 0.42, 0.3), 0.3, 0.6, 0.02, 1.3], "slate": [Color(0.5, 0.52, 0.56), 0.3, 0.4, 0.02, 1.4], "rooftile": [Color(0.8, 0.5, 0.36), 0.3, 0.4, 0.02, 1.4]}
+
+
 func _make_materials() -> void:
+	if not ResourceLoader.exists("res://assets/materials/cloud_noise.tres"):
+		var field := FastNoiseLite.new()
+		field.frequency = 0.008
+		field.fractal_octaves = 5
+		var texture := NoiseTexture2D.new()
+		texture.width = 1024
+		texture.height = 1024
+		texture.seamless = true
+		texture.noise = field
+		texture.generate_mipmaps = true
+		ResourceSaver.save(texture, "res://assets/materials/cloud_noise.tres")
 	for entry: Array in [["stone", 2.6], ["plaster", 3.2], ["wood", 1.5], ["floorboards", 1.7],
 			["tiles", 2.4], ["iron", 2.0], ["brass", 1.1], ["snow", 4.5], ["concrete", 3.4], ["wallpaper", 1.5],
-			["ashlar", 4.0], ["stucco", 3.0], ["mosaic", 4.4], ["patina", 4.0], ["grass", 2.2], ["gravel", 1.6],
-			["brick", 1.7], ["flagstone", 3.4], ["damask", 1.5], ["parquet", 2.6], ["carpet", 2.0]]:
-		for object_space: bool in [false, true]:
-			var m := ORMMaterial3D.new()
-			var base: String = "res://assets/textures/" + entry[0]
-			m.albedo_texture = load(base + "_albedo.png")
-			m.normal_enabled = true
-			m.normal_texture = load(base + "_normal.png")
-			m.orm_texture = load(base + "_orm.png")
-			m.uv1_triplanar = true
-			m.uv1_world_triplanar = not object_space
-			m.uv1_triplanar_sharpness = 8.0
-			m.uv1_scale = Vector3.ONE / float(entry[1])
-			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-			_store(entry[0] + ("_obj" if object_space else ""), m)
+			["ashlar", 2.6], ["stucco", 3.0], ["rubble", 2.4], ["cobbles", 1.9], ["parterre", 2.2], ["bark", 1.6], ["brick_dark", 1.3], ["mosaic", 4.4], ["patina", 4.0], ["grass", 2.2], ["gravel", 1.6],
+			["brick", 1.9], ["hedge", 1.4], ["slate", 2.6], ["rooftile", 2.8], ["flagstone", 2.6], ["damask", 1.5], ["parquet", 2.6], ["carpet", 2.0]]:
+		_surface(entry[0], entry[0], entry[1])
 	var mountain := ShaderMaterial.new()
 	mountain.shader = load("res://assets/shaders/mountain.gdshader")
 	for key: String in ["snow", "rock"]:
@@ -74,6 +89,30 @@ func _make_materials() -> void:
 		m.emission = lamp[1]
 		m.emission_energy_multiplier = 5.0
 		_store(lamp[0], m)
+
+
+## Textured material for built things, once fixed in the world and once for parts that move ("_obj").
+func _surface(key: String, base: String, metres: float, tint := Color.WHITE, more := {}) -> void:
+	var look: Array = LOOK[base]
+	for moving: bool in [false, true]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/surface.gdshader")
+		for map: String in ["albedo", "normal", "orm"]:
+			var photo := "res://assets/textures/photo/%s_%s.jpg" % [base, map]
+			m.set_shader_parameter(map + "_map", load(photo if ResourceLoader.exists(photo) else "res://assets/textures/%s_%s.png" % [base, map]))
+		m.set_shader_parameter("noise", load("res://assets/materials/cloud_noise.tres"))
+		m.set_shader_parameter("metres", metres)
+		m.set_shader_parameter("tint", tint)
+		m.set_shader_parameter("worn", look[0])
+		m.set_shader_parameter("wear", look[1])
+		m.set_shader_parameter("grime", look[2])
+		m.set_shader_parameter("bevel", look[3])
+		m.set_shader_parameter("relief", look[4])
+		m.set_shader_parameter("local_space", moving)
+		for name: String in more:
+			m.set_shader_parameter(name, more[name])
+		m.set_meta("base", base)
+		_store(key + ("_obj" if moving else ""), m)
 
 
 func _plain(key: String, color: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:
@@ -411,25 +450,9 @@ func _add_plain(node: Node, node_name: String, parent: Node) -> void:
 
 
 ## Tinted variant of a textured material, stored for static and moving geometry.
-func _tinted(key: String, base: String, color: Color, scale := 1.0, metallic := -1.0) -> void:
-	for suffix: String in ["", "_obj"]:
-		var m := (mats[base + suffix] as BaseMaterial3D).duplicate() as BaseMaterial3D
-		m.albedo_color = color
-		m.uv1_scale = m.uv1_scale / scale
-		if metallic >= 0.0 and m is ORMMaterial3D:
-			var plain := StandardMaterial3D.new()  # Same maps, but no metal: patina, glazed stone.
-			plain.albedo_color = color
-			plain.albedo_texture = m.albedo_texture
-			plain.normal_enabled = true
-			plain.normal_texture = m.normal_texture
-			plain.roughness = 0.55
-			plain.metallic = metallic
-			plain.uv1_triplanar = true
-			plain.uv1_world_triplanar = m.uv1_world_triplanar
-			plain.uv1_scale = m.uv1_scale
-			plain.texture_filter = m.texture_filter
-			m = plain
-		_store(key + suffix, m)
+func _tinted(key: String, base: String, color: Color, scale := 1.0, more := {}) -> void:
+	var source := mats[base] as ShaderMaterial
+	_surface(key, source.get_meta("base"), (source.get_shader_parameter("metres") as float) * scale, color, more)
 
 
 func _glowing(key: String, color: Color, energy: float) -> void:

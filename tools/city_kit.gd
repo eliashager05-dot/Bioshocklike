@@ -305,22 +305,29 @@ func airship(length: float, cloth: String) -> void:
 					fin * Vector3(face * 0.1, r * 1.05, length * 0.48), fin * Vector3(face * 0.1, r * 0.1, length * 0.49), fin.basis.x * face)
 
 
-## Leaf canopy: small leaves on a lumpy ball, shaded as one soft volume.
+## Leaf canopy: twigs on a lumpy ball, shaded as one soft volume.
 func foliage(center: Vector3, r: float, leaves: int) -> void:
+	var own := _own(center)
 	var lumps: Array[Vector3] = [Vector3.ZERO]
-	for i in 7:
-		lumps.append(Vector3(rng.randfn(), rng.randfn() * 0.7, rng.randfn()).normalized() * r * 0.5)
+	for i in 8:
+		lumps.append(Vector3(own.randfn(), own.randfn() * 0.75, own.randfn()).normalized() * r * own.randf_range(0.42, 0.6))
 	for lump in lumps:
-		k.sphere("hedge", center + lump, r * 0.44, 10)
-	for i in leaves * 2:
-		var lump := lumps[rng.randi() % lumps.size()]
-		var out := Vector3(rng.randfn(), rng.randfn(), rng.randfn()).normalized()
-		var p := center + lump + out * r * rng.randf_range(0.42, 0.66)
-		var side := out.cross(Vector3(rng.randfn(), rng.randfn(), rng.randfn())).normalized()
-		var tip := (out.cross(side) * 0.8 + out * 0.6).normalized()
-		var size := rng.randf_range(0.07, 0.13)
+		k.sphere("hedge", center + lump * 0.92, r * 0.36, 8)
+	var size := clampf(r * 0.62, 0.26, 0.8)
+	for i in maxi(26, int(leaves * 0.24)):
+		var lump := lumps[i % lumps.size()]
+		var out := Vector3(own.randfn(), own.randfn() + 0.25, own.randfn()).normalized()
+		var p := center + lump + out * r * own.randf_range(0.26, 0.42)
 		var n := (p - center).normalized()
-		var a := p - side * size * 0.5
-		var b := p + tip * size * 1.7
-		var c := p + side * size * 0.5
-		k.triangle("leaves", a, b, c, n, n, n)
+		var up := (out * 0.75 + Vector3(own.randfn(), own.randfn(), own.randfn()) * 0.4 + Vector3.UP * 0.2).normalized()
+		var side := up.cross(Vector3(own.randfn(), own.randfn(), own.randfn())).normalized()
+		var big := size * own.randf_range(0.8, 1.25)
+		var depth := clampf((p - center).length() / r, 0.4, 1.0)
+		k.card(p - up * big * 0.45, side * big, up * big, i % 2, n, Color(0.62, 0.62, 0.62) * depth * own.randf_range(0.85, 1.15), 1.0)
+
+
+## Randomness of its own for things that nobody can touch: the rest of the level stays where it is.
+func _own(p: Vector3) -> RandomNumberGenerator:
+	var own := RandomNumberGenerator.new()
+	own.seed = hash(p.snappedf(0.01))
+	return own

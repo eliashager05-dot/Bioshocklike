@@ -152,8 +152,19 @@ func _street() -> void:
 		for part: Vector2 in ([Vector2(69, 156)] if s > 0.0 else [Vector2(69, 98.3), Vector2(115.7, 156)]):
 			kit.block("marble", MeshKit.at(Vector3((part.x + part.y) * 0.5, 0.0, s * 7.5)), Vector3(part.y - part.x, 0.16, 3.2), "stone", 0.03)
 			kit.box("mosaic", MeshKit.at(Vector3((part.x + part.y) * 0.5, 0.081, s * 7.62)), Vector3(part.y - part.x - 0.4, 0.012, 2.5))
-	for z: float in [-5.85, 5.85]:  # Gutter along the kerb.
-		kit.box("stone", MeshKit.at(Vector3(112.4, 0.008, z)), Vector3(86, 0.02, 0.3))
+	for part: Array in [[69.0, 84.0, 1.0], [84.0, 99.0, 1.0], [99.0, 114.0, 1.0], [114.0, 129.0, 1.0], [129.0, 144.0, 1.0], [144.0, 156.0, 1.0], [69.0, 84.0, -1.0], [84.0, 98.3, -1.0], [115.7, 130.0, -1.0], [130.0, 143.0, -1.0], [143.0, 156.0, -1.0]]:
+		_kerb(part[0], part[1], (part[2] as float) * 5.86, part[2])
+	kit.chunk = "fine_street"
+	for x: float in [79.0, 96.5, 121.0, 134.0, 150.0]:
+		_manhole(Vector3(x, 0.01, -2.1 if int(x) % 2 else 1.6))
+	for x: float in [74.5, 90.0, 127.5, 141.0]:
+		_medallion(Vector3(x, 0.011, 0), 1.7)
+	kit.chunk = "street"
+	for i in 9:
+		var x := 69.5 + i * 9.5
+		_litter(Vector3(x, 0.02, -5.2), Vector3(x + 9.0, 0.02, -3.0), 13)
+		_litter(Vector3(x, 0.02, 3.0), Vector3(x + 9.0, 0.02, 5.2), 13, ["petals_yellow", "petals_white", "petals"])
+		_litter(Vector3(x, 0.012, -3.0), Vector3(x + 9.0, 0.012, 3.0), 8)
 	for i in 7:
 		for z: float in [-5.6, 5.6]:
 			var p := Vector3(74 + i * 12.6, 0, z)
@@ -230,13 +241,32 @@ func _plum_cart(p: Vector3) -> void:
 func _west_gate() -> void:
 	kit.chunk = "west_gate"
 	for s: float in [-1.0, 1.0]:
-		kit.block("marble", MeshKit.at(Vector3(66.3, 5.5, s * 13.2)), Vector3(3.6, 11.0, 19.0), "stone", 0.05)
-		kit.box("stone", MeshKit.at(Vector3(66.3, 0.5, s * 13.2)), Vector3(4.0, 1.0, 19.4), 0.04)
-		kit.box("marble", MeshKit.at(Vector3(66.3, 11.1, s * 13.2)), Vector3(4.4, 0.5, 19.8), 0.05)
+		kit.block("ashlar", MeshKit.at(Vector3(66.3, 5.5, s * 13.2)), Vector3(3.6, 11.0, 19.0), "stone", 0.05)
+		kit.moulding("rubble", MeshKit.at(Vector3(66.3, 0, s * 13.2)), 3.6, 19.0, [Vector2(0.2, 0.0), Vector2(0.2, 0.9), Vector2(0.12, 0.98), Vector2(0.12, 1.1), Vector2(0.0, 1.2)])
+		kit.moulding("trim", MeshKit.at(Vector3(66.3, 8.9, s * 13.2)), 3.6, 19.0, CityFacades.scaled(CityFacades.STRING, 0.2, 0.3))
+		kit.moulding("trim", MeshKit.at(Vector3(66.3, 10.5, s * 13.2)), 3.6, 19.0, CityFacades.scaled(CityFacades.CROWN, 0.55, 0.75))
+		var wall := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(68.1, 0, s * 13.2))
+		for z: float in [-8.0, 0.4]:
+			_arms(wall * MeshKit.at(Vector3(-s * z * 0.92 if z < 0.0 else s * 0.2, 9.85, 0.0)), 0.36)
+		for z in 7:
+			c.festoon(wall * MeshKit.at(Vector3((z - 3) * 2.6, 9.95, 0.03)), 1.5, 0.32, "gold")
+		c.sash(wall * MeshKit.at(Vector3(s * 0.2, 2.6, 0.02)), 1.6, 3.9, "arch", "trim", "", true)
+		c.sash(wall * MeshKit.at(Vector3(-s * 4.6, 2.6, 0.02)), 1.3, 3.4, "gable", "trim", "", true)
+		for z: float in [-8.9, -7.2, -2.6, 2.7]:
+			c.pilaster(wall * MeshKit.at(Vector3(-s * z, 1.15, 0.0)), 7.7, 0.62)
+		for i in 9:  # Vases along the top.
+			c.urn(Vector3(66.9, 11.3, s * (8.4 + i * 1.75)), 0.55)
 		for z: float in [4.4, 6.6, 8.6]:
 			kit.lathe("marble", MeshKit.at(Vector3(68.4, 1.0, s * z)), [Vector2(0.4, 0), Vector2(0.4, 0.3), Vector2(0.28, 0.5), Vector2(0.23, 8.6), Vector2(0.4, 9.0), Vector2(0.44, 9.4)], 18)
 		c.bell(Vector3(66.3, 11.3, s * 5.4), 2.0, 7.5)
 	kit.box("marble", MeshKit.at(Vector3(66.3, 9.6, 0)), Vector3(3.6, 3.2, 7.6))
+	var front := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(68.1, 0, 0))
+	kit.surround("trim", front, [Vector2(-3.75, 0), Vector2(-3.75, 7.95), Vector2(3.75, 7.95), Vector2(3.75, 0)], [Vector2(-0.02, 0.0), Vector2(-0.02, 0.12), Vector2(0.1, 0.16), Vector2(0.14, 0.26), Vector2(0.34, 0.26), Vector2(0.4, 0.16), Vector2(0.5, 0.12), Vector2(0.52, 0.0)])
+	kit.moulding("trim", MeshKit.at(Vector3(66.3, 10.5, 0)), 3.6, 7.6, CityFacades.scaled(CityFacades.CROWN, 0.6, 0.75), 2)
+	_arms(front * MeshKit.at(Vector3(0, 11.9, -0.2)), 0.85)
+	for s: float in [-1.0, 1.0]:
+		c.bracket(front * MeshKit.at(Vector3(s * 3.3, 10.6, 0)), 0.5, 1.1, 0.4)
+		c.festoon(front * MeshKit.at(Vector3(s * 2.3, 10.75, 0.05)), 1.7, 0.35, "gold")
 	c.bell(Vector3(66.3, 11.3, 0), 3.0, 12.0)
 	kit.block("walnut", MeshKit.at(Vector3(66.6, 4.0, 0)), Vector3(0.4, 8.0, 7.4), "wood")
 	for s: float in [-1.0, 1.0]:

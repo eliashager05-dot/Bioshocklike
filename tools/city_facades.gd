@@ -8,57 +8,106 @@ enum Style { BRICK, PALACE, GABLE, NOUVEAU }
 const STOREY := 4.0
 
 
-## Rectangular or arched sash window with surround, curtains, glazing bars. `xf` sits at the sill centre.
+const ARCHITRAVE: PackedVector2Array = [Vector2(-0.03, 0.02), Vector2(-0.03, 0.09), Vector2(0.03, 0.09), Vector2(0.05, 0.13), Vector2(0.11, 0.13), Vector2(0.13, 0.2), Vector2(0.19, 0.2), Vector2(0.21, 0.0)]
+const CROWN: PackedVector2Array = [Vector2(0, 0), Vector2(0.1, 0), Vector2(0.1, 0.1), Vector2(0.2, 0.14), Vector2(0.27, 0.22), Vector2(0.3, 0.3), Vector2(0.72, 0.32), Vector2(0.72, 0.5), Vector2(0.76, 0.52), Vector2(0.77, 0.62), Vector2(0.84, 0.74), Vector2(0.95, 0.84), Vector2(0.97, 0.92), Vector2(1.0, 0.92), Vector2(1.0, 1.0), Vector2(0.0, 1.06)]
+const STRING: PackedVector2Array = [Vector2(0, 0), Vector2(0.45, 0.14), Vector2(0.5, 0.36), Vector2(0.86, 0.46), Vector2(1.0, 0.62), Vector2(1.0, 0.8), Vector2(0.0, 1.0)]
+const SCROLL: PackedVector2Array = [Vector2(0, 0), Vector2(0.12, 0.0), Vector2(0.24, 0.07), Vector2(0.3, 0.2), Vector2(0.27, 0.36), Vector2(0.3, 0.52), Vector2(0.42, 0.64), Vector2(0.62, 0.7), Vector2(0.82, 0.68), Vector2(0.96, 0.75), Vector2(1.0, 0.88), Vector2(0.96, 1.0), Vector2(0, 1.0)]
+
+
+static func scaled(profile: PackedVector2Array, out: float, high: float) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	for p in profile:
+		result.append(Vector2(p.x * out, p.y * high))
+	return result
+
+
+## Scroll-shaped bracket; `xf` is the middle of its upper edge at the wall.
+func bracket(xf: Transform3D, reach: float, high: float, wide: float, mat := "trim") -> void:
+	var outline := PackedVector2Array()
+	for p in SCROLL:
+		outline.append(Vector2(p.x * reach, (p.y - 1.0) * high))
+	k.extrude(mat, xf, outline, wide)
+
+
+## Hanging garland of leaves and fruit between two rosettes. Only drawn close by.
+func festoon(xf: Transform3D, w: float, drop: float, mat := "trim") -> void:
+	var before := k.chunk
+	k.chunk = "fine_" + before.trim_prefix("fine_")
+	for i in 9:
+		var u := (i + 0.5) / 9.0
+		var p := Vector3((u - 0.5) * w, -drop * 4.0 * u * (1.0 - u), 0.04)
+		var r := 0.05 + 0.045 * sin(u * PI)
+		k.lathe(mat, xf * Transform3D(Basis(Vector3.BACK, (0.5 - u) * -1.9 + PI * 0.5), p).scaled_local(Vector3(1, 1, 0.7)), [Vector2(0.0, -w * 0.075), Vector2(r, -w * 0.02), Vector2(r * 0.9, w * 0.03), Vector2(0.0, w * 0.075)], 7)
+	for s: float in [-0.5, 0.5]:
+		k.lathe(mat, xf * MeshKit.at(Vector3(s * w, 0.0, 0), Vector3(90, 0, 0)), [Vector2(0.11, 0.0), Vector2(0.11, 0.05), Vector2(0.07, 0.05), Vector2(0.05, 0.09), Vector2(0, 0.1)], 8)
+		k.box(mat, xf * MeshKit.at(Vector3(s * w, -drop * 0.55, 0.03), Vector3(0, 0, s * 8.0)), Vector3(0.07, drop * 1.1, 0.04))
+	k.chunk = before
+
+
+## Sash window in a moulded surround, with somebody's room behind it. `xf` sits at the sill centre.
 func sash(xf: Transform3D, w: float, h: float, head := "flat", trim := "trim", shutters := "", flowers := false, lit := false) -> void:
-	var glass := "window_lit" if lit else "window_dark"
 	var arched := head == "arch"
 	var spring := h - w * 0.5 if arched else h
-	k.quad(glass, xf * Vector3(-w * 0.5, 0, 0.02), xf * Vector3(w * 0.5, 0, 0.02), xf * Vector3(w * 0.5, spring, 0.02), xf * Vector3(-w * 0.5, spring, 0.02), xf.basis.z)
+	var number := int(rng.randf() * 511.0)
+	k.glazing("glazing_lit" if lit or rng.randf() < 0.06 else "glazing", xf * MeshKit.at(Vector3(0, 0, 0.02)), w, h, number, arched)
+	var path := PackedVector2Array([Vector2(-w * 0.5, 0), Vector2(-w * 0.5, spring)])
 	if arched:
-		for i in 8:
-			var a := PI * i / 8.0
-			var b := PI * (i + 1) / 8.0
-			var p := Vector3(cos(a) * w * 0.5, spring + sin(a) * w * 0.5, 0.02)
-			var q := Vector3(cos(b) * w * 0.5, spring + sin(b) * w * 0.5, 0.02)
-			k.triangle(glass, xf * Vector3(0, spring, 0.02), xf * p, xf * q, xf.basis.z, xf.basis.z, xf.basis.z)
-			var turn := (a + b) * 0.5
-			k.box(trim, xf * Transform3D(Basis(Vector3.BACK, turn), Vector3(cos(turn) * (w * 0.5 + 0.08), spring + sin(turn) * (w * 0.5 + 0.08), 0.09)), Vector3(0.18, p.distance_to(q) * 1.25, 0.2))
-	# Curtains, drawn differently in every window.
-	var drawn := rng.randf_range(0.16, 0.4)
+		for i in range(1, 10):
+			var a := PI * (1.0 - i / 10.0)
+			path.append(Vector2(cos(a) * w * 0.5, spring + sin(a) * w * 0.5))
+	path.append_array([Vector2(w * 0.5, spring), Vector2(w * 0.5, 0)])
+	k.surround(trim, xf, path, ARCHITRAVE)
+	# Two sashes: the upper one in front, glazing bars, a rail where they meet.
+	var rail := spring * 0.5
+	k.box("cream_flat", xf * MeshKit.at(Vector3(0, rail, 0.06)), Vector3(w, 0.075, 0.07))
+	k.box("cream_flat", xf * MeshKit.at(Vector3(0, 0.05, 0.045)), Vector3(w, 0.1, 0.05))
+	k.box("cream_flat", xf * MeshKit.at(Vector3(0, spring + 0.0 if arched else h - 0.035, 0.05)), Vector3(w, 0.07, 0.06))
 	for s: float in [-1.0, 1.0]:
-		var edge := s * w * 0.5
-		var inner := s * w * (0.5 - drawn)
-		k.quad("curtain", xf * Vector3(edge, 0.04, 0.028), xf * Vector3(lerpf(edge, inner, 0.55), 0.04, 0.028), xf * Vector3(inner, spring, 0.028), xf * Vector3(edge, spring, 0.028), xf.basis.z)
-	if rng.randf() < 0.3:
-		k.quad("curtain", xf * Vector3(-w * 0.5, spring * 0.62, 0.032), xf * Vector3(w * 0.5, spring * 0.62, 0.032), xf * Vector3(w * 0.5, spring, 0.032), xf * Vector3(-w * 0.5, spring, 0.032), xf.basis.z)
-	# Frame and bars.
+		k.box("cream_flat", xf * MeshKit.at(Vector3(s * (w * 0.5 - 0.035), spring * 0.5, 0.045)), Vector3(0.07, spring, 0.05))
+	k.box("cream_flat", xf * MeshKit.at(Vector3(0, h * 0.5, 0.04)), Vector3(0.035, h, 0.035))
+	k.box("cream_flat", xf * MeshKit.at(Vector3(0, spring * 0.75, 0.042)), Vector3(w, 0.03, 0.035))
+	# Sill on two small brackets.
+	k.moulding(trim, xf * MeshKit.at(Vector3(0, -0.17, 0.05)), w + 0.42, 0.1, scaled(STRING, 0.14, 0.17), 11)
 	for s: float in [-1.0, 1.0]:
-		k.box(trim, xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.08), spring * 0.5, 0.09)), Vector3(0.18, spring, 0.2))
-	k.box("cream_flat", xf * MeshKit.at(Vector3(0, h * 0.5, 0.05)), Vector3(0.06, h, 0.05))
-	k.box("cream_flat", xf * MeshKit.at(Vector3(0, spring * 0.56, 0.055)), Vector3(w, 0.08, 0.06))
-	k.box(trim, xf * MeshKit.at(Vector3(0, -0.09, 0.14)), Vector3(w + 0.55, 0.16, 0.32))
+		bracket(xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.06), -0.16, 0.0)), 0.15, 0.3, 0.13, trim)
 	match head:
 		"flat":
-			k.box(trim, xf * MeshKit.at(Vector3(0, h + 0.16, 0.1)), Vector3(w + 0.5, 0.32, 0.22))
-			hip(trim, xf * MeshKit.at(Vector3(0, h + 0.02, 0.2), Vector3(0, 0, 0)), Vector2(0.24, 0.12), Vector2(0.38, 0.16), 0.42)
+			k.extrude(trim, xf * MeshKit.at(Vector3(0, h - 0.06, 0)), [Vector2(0, 0), Vector2(0.22, 0.0), Vector2(0.3, 0.38), Vector2(0.0, 0.38)], 0.26)
+			for s: float in [-1.0, 1.0]:
+				k.box(trim, xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.13), h + 0.1, 0.12)), Vector3(0.24, 0.26, 0.24))
+		"arch":
+			k.extrude(trim, xf * MeshKit.at(Vector3(0, h - 0.08, 0)), [Vector2(0, 0), Vector2(0.24, 0.0), Vector2(0.32, 0.42), Vector2(0.0, 0.42)], 0.28)
+			for s: float in [-1.0, 1.0]:
+				k.box(trim, xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.11), spring, 0.12)), Vector3(0.3, 0.14, 0.25))
 		"hood":
-			k.box(trim, xf * MeshKit.at(Vector3(0, h + 0.14, 0.1)), Vector3(w + 0.4, 0.28, 0.2))
-			k.box(trim, xf * MeshKit.at(Vector3(0, h + 0.35, 0.2)), Vector3(w + 0.8, 0.13, 0.42))
+			k.moulding(trim, xf * MeshKit.at(Vector3(0, h + 0.2, 0.05)), w + 0.46, 0.1, scaled(CROWN, 0.34, 0.3), 11)
 			for s: float in [-1.0, 1.0]:
-				k.box(trim, xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.24), h + 0.1, 0.17)), Vector3(0.14, 0.4, 0.3))
+				bracket(xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.13), h + 0.26, 0.0)), 0.3, 0.52, 0.15, trim)
 		"gable":
-			k.box(trim, xf * MeshKit.at(Vector3(0, h + 0.14, 0.1)), Vector3(w + 0.4, 0.28, 0.2))
+			k.moulding(trim, xf * MeshKit.at(Vector3(0, h + 0.2, 0.05)), w + 0.46, 0.1, scaled(CROWN, 0.3, 0.2), 11)
 			for s: float in [-1.0, 1.0]:
+				bracket(xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.13), h + 0.24, 0.0)), 0.28, 0.52, 0.15, trim)
 				var tilt := atan2(0.5, w * 0.5 + 0.35)
-				k.box(trim, xf * Transform3D(Basis(Vector3.BACK, -s * tilt), Vector3(s * (w * 0.25 + 0.18), h + 0.56, 0.2)), Vector3((w * 0.5 + 0.42) / cos(tilt), 0.12, 0.42))
-			k.triangle(trim, xf * Vector3(-w * 0.5 - 0.3, h + 0.28, 0.12), xf * Vector3(w * 0.5 + 0.3, h + 0.28, 0.12), xf * Vector3(0, h + 0.78, 0.12), xf.basis.z, xf.basis.z, xf.basis.z)
-			k.box(trim, xf * MeshKit.at(Vector3(0, h + 0.3, 0.2)), Vector3(w + 0.8, 0.09, 0.42))
+				var long := (w * 0.5 + 0.56) / cos(tilt)
+				var slope := xf * Transform3D(Basis(Vector3.BACK, -s * tilt), Vector3(s * (w * 0.25 + 0.22), h + 0.6, 0.05))
+				k.moulding(trim, slope, long, 0.1, scaled(CROWN, 0.3, 0.17), 1)
+				k.box(trim, slope * MeshKit.at(Vector3(0, 0.09, 0.1)), Vector3(long, 0.16, 0.3))
+			k.triangle(trim, xf * Vector3(-w * 0.5 - 0.3, h + 0.38, 0.12), xf * Vector3(w * 0.5 + 0.3, h + 0.38, 0.12), xf * Vector3(0, h + 0.86, 0.12), xf.basis.z, xf.basis.z, xf.basis.z)
+			k.lathe(trim, xf * MeshKit.at(Vector3(0, h + 0.54, 0.12), Vector3(90, 0, 0)), [Vector2(0.14, 0.0), Vector2(0.14, 0.05), Vector2(0.09, 0.05), Vector2(0.06, 0.1), Vector2(0, 0.11)], 10)
 	if shutters:
 		for s: float in [-1.0, 1.0]:
-			var leaf := xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.2 + w * 0.25), spring * 0.5, 0.06), Vector3(0, s * 7.0, 0))
-			k.box(shutters, leaf, Vector3(w * 0.48, spring, 0.06))
-			for i in 7:
-				k.box(shutters, leaf * MeshKit.at(Vector3(0, (i - 3) * spring * 0.125, 0.04), Vector3(28, 0, 0)), Vector3(w * 0.38, spring * 0.09, 0.02))
+			var wide := w * 0.46
+			var leaf := xf * MeshKit.at(Vector3(s * (w * 0.5 + 0.23 + wide * 0.5), spring * 0.5, 0.07), Vector3(0, s * 5.0, 0))
+			for x: float in [-1.0, 1.0]:
+				k.box(shutters, leaf * MeshKit.at(Vector3(x * (wide * 0.5 - 0.035), 0, 0)), Vector3(0.07, spring, 0.06))
+			for y: float in [-0.5, 0.0, 0.5]:
+				k.box(shutters, leaf * MeshKit.at(Vector3(0, y * (spring - 0.09), 0)), Vector3(wide, 0.09, 0.055))
+			for i in 14:
+				var y := (i - 6.5) * spring * 0.066
+				if absf(y) > 0.07:
+					var tilted := leaf * MeshKit.at(Vector3(0, y, 0.0), Vector3(34, 0, 0))
+					k.quad(shutters, tilted * Vector3(-wide * 0.44, -0.055, 0), tilted * Vector3(wide * 0.44, -0.055, 0), tilted * Vector3(wide * 0.44, 0.055, 0), tilted * Vector3(-wide * 0.44, 0.055, 0), tilted.basis.z)
+			k.quad("board", leaf * Vector3(-wide * 0.45, -spring * 0.48, -0.02), leaf * Vector3(wide * 0.45, -spring * 0.48, -0.02), leaf * Vector3(wide * 0.45, spring * 0.48, -0.02), leaf * Vector3(-wide * 0.45, spring * 0.48, -0.02), leaf.basis.z)
 	if flowers:
 		window_box(xf * MeshKit.at(Vector3(0, 0.0, 0.3)), w + 0.2)
 
@@ -68,35 +117,47 @@ func window_box(xf: Transform3D, w: float) -> void:
 	blooms(xf * Vector3(0, 0.22, 0), Vector2(w * 0.95, 0.24), int(w * 26), xf.basis, 0.2)
 
 
+const PETALS := {"petals": Color(0.8, 0.1, 0.12), "petals_white": Color(0.95, 0.92, 0.85), "petals_pink": Color(0.95, 0.45, 0.55),
+	"petals_yellow": Color(0.98, 0.68, 0.14), "violet": Color(0.45, 0.25, 0.75), "sailcloth": Color(0.95, 0.9, 0.78), "cream": Color(0.98, 0.85, 0.6), "plum": Color(0.45, 0.1, 0.3)}
+const BLOSSOM := {"petals": 8, "petals_white": 9, "petals_pink": 10, "petals_yellow": 13, "violet": 11, "sailcloth": 9, "cream": 8, "plum": 10}
+
+
 ## Dense cushion of leaves and blossoms; much cheaper than single stems.
 func blooms(center: Vector3, spread: Vector2, count: int, turn := Basis.IDENTITY, lift := 0.3, colors: Array = []) -> void:
+	var own := _own(center)
 	if colors.is_empty():
-		colors = [["petals", "petals_white"], ["petals_pink", "petals_white"], ["petals_yellow", "petals"], ["violet", "petals_white"]][rng.randi() % 4]
-	for i in count * 2:
-		var p := center + turn * Vector3(rng.randf_range(-0.5, 0.5) * spread.x, rng.randf_range(0.0, lift), rng.randf_range(-0.5, 0.5) * spread.y)
-		var a := rng.randf() * TAU
-		var size := rng.randf_range(0.055, 0.1)
-		var side := Vector3(cos(a), rng.randf_range(-0.3, 0.3), sin(a)) * size
-		var up := Vector3(-sin(a) * 0.5, 0.9, cos(a) * 0.5) * size
-		var n := (Vector3.UP + turn.z * 0.6).normalized()
-		k.triangle("leaves", p - side, p + side, p + up * 1.5, n, n, n)
-		k.triangle("leaves", p + side * 0.4, p - up * 0.6 + side, p + side * 1.6 + up * 0.4, n, n, n)
-		if i % 2 == 0:
-			var top := p + up * 1.1 + turn.z * 0.03
-			var flat := turn * Vector3(0.62, 0.0, 0.0) * size
-			var lean := (turn * Vector3(0, 0.55, -0.34)) * size
-			k.quad(colors[(i / 2) % colors.size()], top - flat, top - lean, top + flat, top + lean, n)
+		colors = [["petals", "petals_white"], ["petals_pink", "petals_white"], ["petals_yellow", "petals"], ["violet", "petals_white"]][own.randi() % 4]
+	var hedge: bool = colors[0] == "leaves"
+	var tall := clampf(lift * 1.25, 0.16, 0.42)
+	for i in maxi(3, int(count * (0.32 if hedge else 0.2))):
+		var p := center + turn * Vector3(own.randf_range(-0.5, 0.5) * spread.x, own.randf_range(-0.35, 0.15) * tall, own.randf_range(-0.5, 0.5) * spread.y)
+		var a := own.randf() * TAU
+		var side := Vector3(cos(a), 0, sin(a)) * tall * own.randf_range(0.95, 1.3)
+		var up := (Vector3.UP + turn.z * own.randf_range(0.0, 0.7) + Vector3(-sin(a), 0, cos(a)) * own.randf_range(-0.5, 0.5)).normalized() * tall
+		k.card(p, side, up, 3 if hedge else [6, 1, 0][i % 3], (Vector3.UP + turn.z * 0.6).normalized(), Color(0.62, 0.62, 0.62) * own.randf_range(0.75, 1.15), 0.5)
+	if hedge and colors.size() == 1:
+		return
+	for i in maxi(2, int(count * 0.26)):
+		var key: String = colors[i % colors.size()]
+		if key == "leaves":
+			continue
+		var size := own.randf_range(0.11, 0.17) * (1.25 if key in ["petals_yellow", "petals_pink"] else 1.0)
+		var p := center + turn * Vector3(own.randf_range(-0.5, 0.5) * spread.x, own.randf_range(0.45, 0.95) * tall, own.randf_range(-0.5, 0.5) * spread.y)
+		var out := (Vector3.UP * own.randf_range(0.5, 1.2) + turn.z * own.randf_range(0.3, 1.0) + turn.x * own.randf_range(-0.6, 0.6)).normalized()
+		var side := out.cross(Vector3(own.randfn(), 0.2, own.randfn())).normalized() * size
+		var up := out.cross(side).normalized() * size
+		k.card(p - up * 0.5, side, up, BLOSSOM.get(key, 10), (out + Vector3.UP).normalized(), (PETALS.get(key, Color.WHITE) as Color) * own.randf_range(0.8, 1.1), 0.7)
 
 
 ## Balcony on brackets with a wrought railing.
 func balcony(xf: Transform3D, w: float, reach := 1.1, flowers := true, stone := false) -> void:
-	k.box("trim", xf * MeshKit.at(Vector3(0, -0.09, reach * 0.5)), Vector3(w, 0.18, reach))
-	k.box("trim", xf * MeshKit.at(Vector3(0, -0.24, reach * 0.45)), Vector3(w - 0.2, 0.14, reach * 0.9))
+	k.box("trim", xf * MeshKit.at(Vector3(0, -0.04, reach * 0.5)), Vector3(w, 0.08, reach))
+	k.moulding("trim", xf * MeshKit.at(Vector3(0, -0.3, reach * 0.45)), w - 0.3, reach * 0.9 - 0.15, scaled(CROWN, 0.16, 0.27), 11)
+	k.box("trim", xf * MeshKit.at(Vector3(0, -0.2, reach * 0.45)), Vector3(w - 0.3, 0.2, reach * 0.88))
 	for s: float in [-0.38, 0.0, 0.38]:
 		if s == 0.0 and w < 3.5:
 			continue
-		for step in 3:
-			k.box("trim", xf * MeshKit.at(Vector3(s * w, -0.42 - step * 0.2, reach * (0.34 - step * 0.1))), Vector3(0.24, 0.22, reach * (0.68 - step * 0.2)))
+		bracket(xf * MeshKit.at(Vector3(s * w, -0.28, 0)), reach * 0.8, 0.85, 0.26)
 	var rim: Array[Vector3] = [Vector3(-w * 0.5 + 0.06, 0, 0.0), Vector3(-w * 0.5 + 0.06, 0, reach - 0.07), Vector3(w * 0.5 - 0.06, 0, reach - 0.07), Vector3(w * 0.5 - 0.06, 0, 0.0)]
 	for i in 3:
 		var a := rim[i]
@@ -119,17 +180,27 @@ func balcony(xf: Transform3D, w: float, reach := 1.1, flowers := true, stone := 
 			window_box(xf * MeshKit.at(Vector3(s * w, 0.72, reach + 0.06)), w * 0.36)
 
 
-## Cornice with dentils and brackets, wrapping the front and both flanks.
+## Classical cornice: architrave, frieze with ornament, dentils, scroll brackets, a projecting crown.
 func crown_cornice(xf: Transform3D, w: float, d: float, y: float, mat: String, deep := 0.8, brackets := true) -> void:
-	for step: Array in [[-0.55, 0.3, 0.12], [-0.12, 0.26, 0.55], [0.12, 0.16, 1.0]]:
-		k.box(mat, xf * MeshKit.at(Vector3(0, y + step[0], -d * 0.5)), Vector3(w + deep * step[2] * 2.0, step[1], d + deep * step[2] * 2.0))
+	var middle := xf * MeshKit.at(Vector3(0, y, -d * 0.5))
+	k.moulding(mat, middle * MeshKit.at(Vector3(0, -1.05, 0)), w, d, scaled(STRING, deep * 0.22, 0.2))
+	k.moulding(mat, middle * MeshKit.at(Vector3(0, -0.4, 0)), w, d, scaled(CROWN, deep, 0.62))
+	k.box(mat, middle * MeshKit.at(Vector3(0, 0.2, 0)), Vector3(w + deep * 1.96, 0.05, d + deep * 1.96))
+	var before := k.chunk
+	k.chunk = "fine_" + before.trim_prefix("fine_")
+	var teeth := int(w / 0.21)
+	for i in teeth:  # Dentils under the crown.
+		k.box(mat, xf * MeshKit.at(Vector3(((i + 0.5) / teeth - 0.5) * w, y - 0.44, deep * 0.12)), Vector3(0.12, 0.15, deep * 0.24))
+	k.chunk = before
 	if not brackets:
 		return
-	var count := int(w / 0.62)
+	var count := maxi(4, int(w / 1.15))
 	for i in count + 1:
 		var x := (float(i) / count - 0.5) * (w - 0.3)
-		var big := i % 4 == 0
-		k.box(mat, xf * MeshKit.at(Vector3(x, y - (0.5 if big else 0.32), deep * 0.3)), Vector3(0.24 if big else 0.2, 0.75 if big else 0.22, deep * (0.72 if big else 0.55)))
+		bracket(xf * MeshKit.at(Vector3(x, y - 0.2, 0)), deep * 0.68, 0.72, 0.2, mat)
+		if i < count:
+			var step := (w - 0.3) / count
+			k.lathe(mat, xf * MeshKit.at(Vector3(x + step * 0.5, y - 0.68, 0.0), Vector3(90, 0, 0)), [Vector2(0.15, 0.0), Vector2(0.15, 0.05), Vector2(0.1, 0.06), Vector2(0.07, 0.11), Vector2(0, 0.12)], 8)
 
 
 func dormer(xf: Transform3D, w := 1.5, h := 1.7, roof := "copper") -> void:
@@ -194,11 +265,11 @@ func town_house(xf: Transform3D, w: float, d: float, floors: int, style: Style, 
 	for f in range(first, floors):
 		for b in bays:
 			pane(back * MeshKit.at(Vector3((b - 1.5) * pitch, start + f * STOREY + 0.95, 0.03)), 1.2, 2.1, false)
-	k.box("trim", xf * MeshKit.at(Vector3(0, start + first * STOREY + 0.05, -d * 0.5)), Vector3(w + 0.5, 0.3, d + 0.5))
+	k.moulding("trim", xf * MeshKit.at(Vector3(0, start + first * STOREY - 0.15, -d * 0.5)), w, d, scaled(CROWN, 0.34, 0.4))
 	for f in range(first, floors):
 		var y := start + f * STOREY + 0.95
 		if f > first:
-			k.box("trim", xf * MeshKit.at(Vector3(0, y - 0.75, -d * 0.5)), Vector3(w + 0.22, 0.16, d + 0.22))
+			k.moulding("trim", xf * MeshKit.at(Vector3(0, y - 0.86, -d * 0.5)), w, d, scaled(STRING, 0.15, 0.24))
 		for b in bays:
 			var x := (b - 1.5) * pitch
 			var at := xf * MeshKit.at(Vector3(x, y, 0))
@@ -232,11 +303,9 @@ func town_house(xf: Transform3D, w: float, d: float, floors: int, style: Style, 
 			for b in bays + 1:
 				var x := (b - 2.0) * (pitch - 0.1)
 				var from := start + first * STOREY + 0.3
-				k.box("trim", xf * MeshKit.at(Vector3(x, (from + h) * 0.5 - 0.3, 0.1)), Vector3(0.5, h - from - 0.8, 0.26))
-				k.box("trim", xf * MeshKit.at(Vector3(x, from + 0.25, 0.14)), Vector3(0.66, 0.5, 0.36))
-				k.box("trim", xf * MeshKit.at(Vector3(x, h - 0.95, 0.16)), Vector3(0.72, 0.16, 0.44))
-				for s: float in [-1.0, 1.0]:  # Scrolls of the capital.
-					k.cylinder("trim", xf * MeshKit.at(Vector3(x + s * 0.27, h - 1.12, 0.22), Vector3(90, 0, 0)), 0.13, 0.2, 10)
+				pilaster(xf * MeshKit.at(Vector3(x, from, 0)), h - 0.85 - from)
+				if b < bays:
+					festoon(xf * MeshKit.at(Vector3(x + pitch * 0.5, start + (first + 1) * STOREY + 0.52, 0.02)), 1.5, 0.3)
 			balcony(xf * MeshKit.at(Vector3(0, start + first * STOREY + 0.55, 0)), pitch * 2.0 + 0.8, 1.15, true, true)
 			crown_cornice(xf, w, d, h + 0.25, "trim", 0.85)
 			_mansard(xf, w, d, h + 0.45, 3.0, 3)
@@ -245,7 +314,7 @@ func town_house(xf: Transform3D, w: float, d: float, floors: int, style: Style, 
 			balcony(xf * MeshKit.at(Vector3(-pitch, start + (first + 1) * STOREY + 0.62, 0)), pitch * 1.5, 1.0)
 			balcony(xf * MeshKit.at(Vector3(pitch, start + first * STOREY + 0.62, 0)), pitch * 1.5, 1.0)
 			crown_cornice(xf, w, d, h + 0.2, "trim", 0.55, false)
-			hip("copper", xf * MeshKit.at(Vector3(0, h + 0.35, -d * 0.5)), Vector2(w, d), Vector2(w * 0.5, 0.6), 3.2)
+			hip("rooftile", xf * MeshKit.at(Vector3(0, h + 0.35, -d * 0.5)), Vector2(w, d), Vector2(w * 0.5, 0.6), 3.2)
 			var step_h := 1.05
 			for i in 5:  # Stepped gable with a round window.
 				var width := w * (0.86 - i * 0.17)
@@ -274,7 +343,7 @@ func town_house(xf: Transform3D, w: float, d: float, floors: int, style: Style, 
 			for s: float in [-1.0, 1.0]:
 				balcony(xf * MeshKit.at(Vector3(s * pitch * 1.5, start + (floors - 1) * STOREY + 0.62, 0)), pitch * 0.85, 0.8)
 			crown_cornice(xf, w, d, h + 0.2, "gold", 0.6, false)
-			_mansard(xf, w, d, h + 0.4, 2.6, 2)
+			_mansard(xf, w, d, h + 0.4, 2.6, 2, "copper")
 			var corner := xf * Vector3(w * 0.5 - 1.5, h + 0.3, -1.4)  # Corner turret with an onion.
 			k.lathe(wall, MeshKit.at(corner), [Vector2(1.55, 0), Vector2(1.5, 3.2)], 16)
 			k.lathe("trim", MeshKit.at(corner), [Vector2(1.5, 3.0), Vector2(1.85, 3.25), Vector2(1.85, 3.45), Vector2(1.2, 3.5)], 16)
@@ -283,15 +352,39 @@ func town_house(xf: Transform3D, w: float, d: float, floors: int, style: Style, 
 			bell(corner + Vector3.UP * 3.45, 1.5, 4.6)
 
 
-func _quoins(xf: Transform3D, w: float, from: float, to: float) -> void:
+## Fluted pilaster on a moulded base, with a capital of leaves and scrolls.
+func pilaster(xf: Transform3D, h: float, wide := 0.5, mat := "trim") -> void:
+	k.box(mat, xf * MeshKit.at(Vector3(0, 0.22, 0.13)), Vector3(wide + 0.2, 0.44, 0.34))
+	k.moulding(mat, xf * MeshKit.at(Vector3(0, 0.44, 0.08)), wide + 0.1, 0.24, [Vector2(0.08, 0.0), Vector2(0.09, 0.05), Vector2(0.06, 0.09), Vector2(0.03, 0.11), Vector2(0.05, 0.15), Vector2(0.0, 0.2)], 11)
+	var top := h - 0.55
+	k.box(mat, xf * MeshKit.at(Vector3(0, (0.44 + top) * 0.5, 0.075)), Vector3(wide, top - 0.44, 0.19))
+	for i in 4:
+		k.lathe(mat, xf * MeshKit.at(Vector3((i - 1.5) * wide * 0.23, 0.72, 0.165)), [Vector2(wide * 0.082, 0), Vector2(wide * 0.082, top - 0.86)], 5, false, -90.0, 90.0)
+	k.moulding(mat, xf * MeshKit.at(Vector3(0, top - 0.05, 0.075)), wide, 0.19, [Vector2(0, 0), Vector2(0.04, 0.02), Vector2(0.04, 0.06), Vector2(0, 0.08)], 11)
+	for row in 2:  # Two rows of curling leaves.
+		var leaves := 3 if row == 0 else 4
+		for i in leaves:
+			var x := (i - (leaves - 1) * 0.5) * wide / leaves * 1.02
+			var foot := top + 0.02 + row * 0.15
+			k.extrude(mat, xf * MeshKit.at(Vector3(x, foot, 0.12)), [Vector2(0, 0), Vector2(0.07, 0.0), Vector2(0.09, 0.14), Vector2(0.17, 0.22), Vector2(0.15, 0.27), Vector2(0.06, 0.24), Vector2(0, 0.2)], wide / leaves * 0.72)
+	for s: float in [-1.0, 1.0]:
+		k.lathe(mat, xf * MeshKit.at(Vector3(s * wide * 0.5, top + 0.4, 0.1), Vector3(90, 0, 0)), [Vector2(0.0, 0.13), Vector2(0.04, 0.17), Vector2(0.05, 0.12), Vector2(0.11, 0.14), Vector2(0.12, 0.0)], 10)
+	k.box(mat, xf * MeshKit.at(Vector3(0, top + 0.5, 0.14)), Vector3(wide + 0.3, 0.1, 0.4))
+
+
+func _quoins(
+xf: Transform3D, w: float, from: float, to: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		for i in int((to - from) / 0.62):
-			k.box("trim", xf * MeshKit.at(Vector3(s * (w * 0.5 - (0.3 if i % 2 else 0.2)), from + 0.4 + i * 0.62, 0.0)), Vector3(0.7 if i % 2 else 0.5, 0.52, 0.22))
+			k.box("trim", xf * MeshKit.at(Vector3(s * (w * 0.5 - (0.3 if i % 2 else 0.2)), from + 0.4 + i * 0.62, 0.0)), Vector3(0.7 if i % 2 else 0.5, 0.56, 0.22))
 
 
-func _mansard(xf: Transform3D, w: float, d: float, y: float, h: float, dormers: int) -> void:
-	hip("copper", xf * MeshKit.at(Vector3(0, y, -d * 0.5)), Vector2(w + 0.1, d + 0.1), Vector2(w - 2.4, d - 2.4), h)
-	k.box("trim", xf * MeshKit.at(Vector3(0, y + h + 0.05, -d * 0.5)), Vector3(w - 2.1, 0.18, d - 2.1))
+func _mansard(xf: Transform3D, w: float, d: float, y: float, h: float, dormers: int, roof := "slate") -> void:
+	hip(roof, xf * MeshKit.at(Vector3(0, y, -d * 0.5)), Vector2(w + 0.1, d + 0.1), Vector2(w - 2.4, d - 2.4), h)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.tube("copper", [xf * Vector3(sx * (w * 0.5 + 0.05), y, -d * 0.5 + sz * (d * 0.5 + 0.05)), xf * Vector3(sx * (w * 0.5 - 1.2), y + h, -d * 0.5 + sz * (d * 0.5 - 1.2))], 0.09, 6)
+	k.moulding("copper", xf * MeshKit.at(Vector3(0, y + h - 0.12, -d * 0.5)), w - 2.4, d - 2.4, scaled(CROWN, 0.22, 0.3))
 	var crest := int((w - 2.4) / 0.45)
 	for i in crest:
 		k.lathe("gold", xf * MeshKit.at(Vector3((i + 0.5) / crest * (w - 2.4) - (w - 2.4) * 0.5, y + h + 0.1, -1.25)), [Vector2(0.03, 0), Vector2(0.06, 0.25), Vector2(0.0, 0.55)], 5)
@@ -303,7 +396,8 @@ func _mansard(xf: Transform3D, w: float, d: float, y: float, h: float, dormers: 
 
 func chimney(xf: Transform3D, wall: String) -> void:
 	k.box(wall, xf * MeshKit.at(Vector3(0, 1.5, 0)), Vector3(1.3, 3.0, 0.75))
-	k.box("trim", xf * MeshKit.at(Vector3(0, 3.0, 0)), Vector3(1.55, 0.2, 1.0))
+	k.moulding("trim", xf * MeshKit.at(Vector3(0, 2.7, 0)), 1.3, 0.75, scaled(CROWN, 0.18, 0.36))
+	k.box("trim", xf * MeshKit.at(Vector3(0, 3.02, 0)), Vector3(1.6, 0.06, 1.05))
 	for x: float in [-0.36, 0.0, 0.36]:
 		k.cylinder("ochre", xf * MeshKit.at(Vector3(x, 3.4, 0)), 0.13, 0.7, 8)
 

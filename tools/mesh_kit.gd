@@ -14,6 +14,10 @@ var chunk := "misc"
 var solid_root: Node3D  ## Where collision goes; defaults to root.
 
 var _tools: Dictionary[String, SurfaceTool] = {}
+const NOWHERE: PackedVector2Array = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+var _spots := NOWHERE  ## Position of the next triangle's corners on their face.
+var _half := Vector2.ZERO
+var seamless := false  ## Pieces of a larger surface: no worn edges where they meet.
 var _bodies: Dictionary[String, StaticBody3D] = {}
 
 
@@ -36,7 +40,7 @@ func flush() -> void:
 		tool.optimize_indices_for_cache()  # meshoptimizer, via SurfaceTool.
 		var instance := MeshInstance3D.new()
 		instance.name = ("%s_%s" % [pair[0], pair[1]]).to_pascal_case()
-		instance.mesh = tool.commit()
+		instance.mesh = _with_levels(tool) if not moving and "fine" not in pair[0] and pair[1] != "foliage" else tool.commit()
 		instance.set_surface_override_material(0, material(pair[1]))
 		if pair[1].ends_with("glass"):
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -46,6 +50,17 @@ func flush() -> void:
 			instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(instance, true)
 	_tools.clear()
+
+
+## Large pieces carry simpler versions of themselves; the engine picks one by size on screen.
+func _with_levels(tool: SurfaceTool) -> Mesh:
+	var arrays := tool.commit_to_arrays()
+	if (arrays[Mesh.ARRAY_INDEX] as PackedInt32Array).size() < 6000:
+		return tool.commit()
+	var source := ImporterMesh.new()
+	source.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	source.generate_lods(60.0, 25.0, [])
+	return source.get_mesh()
 
 
 func material(key: String) -> Material:
@@ -68,15 +83,27 @@ func triangle(mat: String, a: Vector3, b: Vector3, c: Vector3, na: Vector3, nb: 
 		return
 	var tool := _tool(mat)
 	var flipped := cross.dot(na + nb + nc) < 0.0
-	for v: Array in ([[a, na], [c, nc], [b, nb]] if flipped else [[a, na], [b, nb], [c, nc]]):
+	for v: Array in ([[a, na, 0], [c, nc, 2], [b, nb, 1]] if flipped else [[a, na, 0], [b, nb, 1], [c, nc, 2]]):
 		tool.set_normal(v[1])
+		tool.set_uv(_spots[v[2]])
+		tool.set_uv2(_half)
 		tool.add_vertex(v[0])
 
 
-func quad(mat: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3) -> void:
+## `spots` are the positions of the corners on the face, `half` is half its size, both in metres.
+func quad(mat: String, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, spots: PackedVector2Array = [], half := Vector2.ZERO) -> void:
 	var n := normal.normalized()
+	if spots.is_empty():
+		triangle(mat, a, b, c, n, n, n)
+		triangle(mat, a, c, d, n, n, n)
+		return
+	_half = half
+	_spots = [spots[0], spots[1], spots[2]]
 	triangle(mat, a, b, c, n, n, n)
+	_spots = [spots[0], spots[2], spots[3]]
 	triangle(mat, a, c, d, n, n, n)
+	_spots = NOWHERE
+	_half = Vector2.ZERO
 
 
 func box(mat: String, xf: Transform3D, size: Vector3, bevel := 0.0) -> void:
@@ -92,15 +119,17 @@ func box(mat: String, xf: Transform3D, size: Vector3, bevel := 0.0) -> void:
 		var v := (axis + 2) % 3
 		for s: float in [-1.0, 1.0]:
 			var points: Array[Vector3] = []
+			var spots := PackedVector2Array()
 			for uv: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				var signs := Vector3.ZERO
 				signs[axis] = s
 				signs[u] = uv.x
 				signs[v] = uv.y
 				points.append(corner.call(signs, axis))
+				spots.append(Vector2(uv.x * h[u], uv.y * h[v]))
 			var n := Vector3.ZERO
 			n[axis] = s
-			quad(mat, points[0], points[1], points[2], points[3], xf.basis * n)
+			quad(mat, points[0], points[1], points[2], points[3], xf.basis * n, spots, Vector2.ZERO if seamless else Vector2(h[u], h[v]))
 			if b <= 0.0:
 				continue
 			for t: float in [-1.0, 1.0]:  # Bevel strip between this axis and the next one.
@@ -203,6 +232,111 @@ func tube(mat: String, points: PackedVector3Array, radius: float, segments := 10
 			sphere(mat, a, radius * 1.02, segments)
 
 
+
+## Sweeps a profile of (outward, height) points around a rectangle of w x d, with mitred corners: cornices, plinths, ledges.
+func moulding(mat: String, xf: Transform3D, w: float, d: float, profile: PackedVector2Array, sides := 15) -> void:
+	for i in profile.size() - 1:
+		var p := profile[i]
+		var q := profile[i + 1]
+		if p.distance_squared_to(q) < 1e-8:
+			continue
+		for side in 4:
+			if not sides & (1 << side):
+				continue
+			var turn := xf * Transform3D(Basis(Vector3.UP, side * PI * 0.5), Vector3.ZERO)
+			var half := (w if side % 2 == 0 else d) * 0.5
+			var out := (d if side % 2 == 0 else w) * 0.5
+			var n := turn.basis * Vector3(0, p.x - q.x, q.y - p.y)
+			quad(mat, turn * Vector3(-half - p.x, p.y, out + p.x), turn * Vector3(half + p.x, p.y, out + p.x),
+					turn * Vector3(half + q.x, q.y, out + q.x), turn * Vector3(-half - q.x, q.y, out + q.x), n)
+
+
+## Sweeps a profile of (away from the path, off the wall) points along a path in the XY plane of `xf`: window surrounds.
+func surround(mat: String, xf: Transform3D, path: PackedVector2Array, profile: PackedVector2Array) -> void:
+	var outs := PackedVector2Array()
+	for i in path.size():
+		var before := (path[i] - path[maxi(i - 1, 0)]).normalized()
+		var after := (path[mini(i + 1, path.size() - 1)] - path[i]).normalized()
+		if i == 0:
+			before = after
+		elif i == path.size() - 1:
+			after = before
+		var middle := (before + after).normalized()
+		outs.append(Vector2(-middle.y, middle.x) / maxf(middle.dot(after), 0.3))
+	for i in path.size() - 1:
+		var flat := (path[i + 1] - path[i]).normalized()
+		var side := Vector2(-flat.y, flat.x)
+		for j in profile.size() - 1:
+			var p := profile[j]
+			var q := profile[j + 1]
+			var lean := Vector2(p.y - q.y, q.x - p.x)
+			var n := Vector3(side.x * lean.x, side.y * lean.x, lean.y)
+			var at_point := func(k: int, r: Vector2) -> Vector3:
+				var flat_point := path[k] + outs[k] * r.x
+				return xf * Vector3(flat_point.x, flat_point.y, r.y)
+			quad(mat, at_point.call(i, p), at_point.call(i + 1, p), at_point.call(i + 1, q), at_point.call(i, q), xf.basis * n)
+
+
+
+## Picture from the leaf atlas (tools/generate_foliage.gd). `foot` is the middle of its lower edge, `side` its full
+## width, `up` its full height; `n` is the direction the whole plant faces there, so that a crown is lit as one volume.
+func card(foot: Vector3, side: Vector3, up: Vector3, cell: int, n: Vector3, tint := Color(0.62, 0.62, 0.62), sway := 1.0) -> void:
+	var tool := _tool("foliage")
+	var corner := Vector2(cell % 4, cell / 4) * 0.25
+	for v: Array in [[-0.5, 0.0], [0.5, 1.0], [0.5, 0.0], [-0.5, 0.0], [-0.5, 1.0], [0.5, 1.0]]:
+		tool.set_normal((n + side.normalized() * (v[0] as float) * 0.7 + up.normalized() * ((v[1] as float) - 0.5) * 0.5).normalized())
+		tool.set_uv(corner + Vector2(0.5 + v[0], 1.0 - v[1]) * 0.246 + Vector2(0.002, 0.002))
+		tool.set_uv2(Vector2.ZERO)
+		tool.set_color(Color(tint, clampf(sway * (0.35 + 0.65 * v[1]), 0.0, 1.0)))
+		tool.add_vertex(foot + side * v[0] + up * v[1])
+
+
+## Piece of a palm frond between two points of its spine, `u`..`v` along the picture, one wing reaching to `wing`.
+func frond(a: Vector3, b: Vector3, wing: Vector3, u: float, v: float, n: Vector3) -> void:
+	var tool := _tool("foliage")
+	var corner := Vector2(0.25, 0.25)
+	for w: Array in [[a, 0.0, u], [b + wing, 1.0, v], [a + wing, 1.0, u], [a, 0.0, u], [b, 0.0, v], [b + wing, 1.0, v]]:
+		tool.set_normal(n)
+		tool.set_uv(corner + Vector2(0.5 + (w[1] as float) * 0.5, 1.0 - (w[2] as float) * 0.97) * 0.246 + Vector2(0.002, 0.002))
+		tool.set_uv2(Vector2.ZERO)
+		tool.set_color(Color(0.6, 0.62, 0.55, 0.3 + (w[2] as float) * 0.7))
+		tool.add_vertex(w[0])
+
+
+## Solid slab with the outline given as (z, y) points, `w` wide along X: brackets, consoles, stair strings.
+func extrude(mat: String, xf: Transform3D, outline: PackedVector2Array, w: float) -> void:
+	var order := Geometry2D.triangulate_polygon(outline)
+	for s: float in [-0.5, 0.5]:
+		var n := xf.basis.x * s
+		for i in range(0, order.size(), 3):
+			triangle(mat, xf * Vector3(s * w, outline[order[i]].y, outline[order[i]].x), xf * Vector3(s * w, outline[order[i + 1]].y, outline[order[i + 1]].x),
+					xf * Vector3(s * w, outline[order[i + 2]].y, outline[order[i + 2]].x), n, n, n)
+	var turn := -1.0 if Geometry2D.is_polygon_clockwise(outline) else 1.0
+	for i in outline.size():
+		var p := outline[i]
+		var q := outline[(i + 1) % outline.size()]
+		var n := Vector3(0, -(q.x - p.x), q.y - p.y) * turn
+		quad(mat, xf * Vector3(-w * 0.5, p.y, p.x), xf * Vector3(w * 0.5, p.y, p.x), xf * Vector3(w * 0.5, q.y, q.x), xf * Vector3(-w * 0.5, q.y, q.x), xf.basis * n)
+
+
+## Pane for the glazing shader. `xf` sits at the middle of the sill and faces +Z; `number` picks curtains and room.
+func glazing(mat: String, xf: Transform3D, w: float, h: float, number: int, arched := false) -> void:
+	var outline := PackedVector2Array([Vector2(-w * 0.5, 0), Vector2(w * 0.5, 0)])
+	if arched:
+		for i in 11:
+			var a := PI * i / 10.0
+			outline.append(Vector2(cos(a) * w * 0.5, h - w * 0.5 + sin(a) * w * 0.5))
+	else:
+		outline.append_array([Vector2(w * 0.5, h), Vector2(-w * 0.5, h)])
+	_half = Vector2(w * 0.5 + 8.0 * (number % 512), h)
+	for i in range(1, outline.size() - 1):
+		_spots = [outline[0], outline[i], outline[i + 1]]
+		var n := xf.basis.z.normalized()
+		triangle(mat, xf * Vector3(outline[0].x, outline[0].y, 0), xf * Vector3(outline[i].x, outline[i].y, 0), xf * Vector3(outline[i + 1].x, outline[i + 1].y, 0), n, n, n)
+	_spots = NOWHERE
+	_half = Vector2.ZERO
+
+
 # --- collision ----------------------------------------------------------------------------------
 
 func solid(surface: String, xf: Transform3D, size: Vector3) -> void:
@@ -235,6 +369,7 @@ func block(mat: String, xf: Transform3D, size: Vector3, surface := "stone", beve
 ## Two-skin wall centred on `line`, with rectangular openings given as Rect2(along, y, width, height).
 func wall(axis: String, line: float, from: float, to: float, y0: float, y1: float, mat_minus: String,
 		mat_plus: String, openings: Array[Rect2] = [], thickness := 0.5) -> void:
+	seamless = true
 	var us: Array[float] = [from, to]
 	for o in openings:
 		us.append_array([o.position.x, o.end.x])
@@ -263,6 +398,7 @@ func wall(axis: String, line: float, from: float, to: float, y0: float, y1: floa
 				box(mat_minus if side < 0.0 else mat_plus, at(center), size)
 			solid("stone", at(_on_wall(axis, middle, (span.x + span.y) * 0.5, line)),
 					_wall_size(axis, width, height, thickness))
+	seamless = false
 
 
 ## Moulded casing around an opening, slightly proud of both wall faces.

@@ -1,17 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/mosaic_albedo.png" id="1_rx2ap"]
-[ext_resource type="Texture2D" path="res://assets/textures/mosaic_normal.png" id="2_n7qya"]
-[ext_resource type="Texture2D" path="res://assets/textures/mosaic_orm.png" id="3_vm7p8"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_vm7p8"]
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_albedo.png" id="2_jkbaq"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_xmv4f"]
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_normal.png" id="4_m6qdx"]
+[ext_resource type="Texture2D" path="res://assets/textures/mosaic_orm.png" id="5_u1unh"]
 
 [resource]
-albedo_color = Color(1, 0.97, 0.92, 1)
-albedo_texture = ExtResource("1_rx2ap")
-orm_texture = ExtResource("3_vm7p8")
-normal_enabled = true
-normal_texture = ExtResource("2_n7qya")
-uv1_scale = Vector3(0.22727272, 0.22727272, 0.22727272)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-uv1_world_triplanar = true
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_vm7p8")
+shader_parameter/albedo_map = ExtResource("2_jkbaq")
+shader_parameter/normal_map = ExtResource("4_m6qdx")
+shader_parameter/orm_map = ExtResource("5_u1unh")
+shader_parameter/noise = ExtResource("3_xmv4f")
+shader_parameter/tint = Color(1, 0.97, 0.92, 1)
+shader_parameter/metres = 4.4
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.012
+shader_parameter/worn = Color(0.9, 0.86, 0.78, 1)
+shader_parameter/wear = 0.2
+shader_parameter/dirt = null
+shader_parameter/grime = 0.25
+shader_parameter/drift = null
+shader_parameter/local_space = false
+metadata/base = "mosaic"

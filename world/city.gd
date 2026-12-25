@@ -20,8 +20,8 @@ const BELL_SECONDS := 9.0
 const BELL_EVERY := 170.0
 ## Air of the districts: fog colour, fog density, ambient light, sun.
 const MOODS := {
-	"avenue": [Color(0.86, 0.8, 0.76), 0.00016, 0.75, 3.6],
-	"gardens": [Color(0.84, 0.82, 0.68), 0.0004, 0.78, 3.4],
+	"avenue": [Color(0.84, 0.76, 0.76), 0.0002, 0.7, 4.0],
+	"gardens": [Color(0.86, 0.79, 0.66), 0.0004, 0.72, 3.8],
 	"archive": [Color(0.6, 0.52, 0.72), 0.0006, 0.5, 1.8],
 }
 

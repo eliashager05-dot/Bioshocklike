@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_gmvq2"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/rubble_albedo.jpg" id="2_0wex5"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_1fcms"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/rubble_normal.jpg" id="4_yhf65"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/rubble_orm.jpg" id="5_n4q4t"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_gmvq2")
+shader_parameter/albedo_map = ExtResource("2_0wex5")
+shader_parameter/normal_map = ExtResource("4_yhf65")
+shader_parameter/orm_map = ExtResource("5_n4q4t")
+shader_parameter/noise = ExtResource("3_1fcms")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 2.4
+shader_parameter/paint = null
+shader_parameter/relief = 1.2
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.035
+shader_parameter/worn = Color(1, 0.92, 0.78, 1)
+shader_parameter/wear = 0.3
+shader_parameter/dirt = null
+shader_parameter/grime = 0.6
+shader_parameter/drift = null
+shader_parameter/local_space = false
+metadata/base = "rubble"

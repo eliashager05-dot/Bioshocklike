@@ -1,15 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/flagstone_albedo.png" id="1_yf0qw"]
-[ext_resource type="Texture2D" path="res://assets/textures/flagstone_normal.png" id="2_s0rfc"]
-[ext_resource type="Texture2D" path="res://assets/textures/flagstone_orm.png" id="3_w2q8f"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_w2q8f"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/flagstone_albedo.jpg" id="2_obob6"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_sfc0b"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/flagstone_normal.jpg" id="4_na84k"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/flagstone_orm.jpg" id="5_fa45u"]
 
 [resource]
-albedo_texture = ExtResource("1_yf0qw")
-orm_texture = ExtResource("3_w2q8f")
-normal_enabled = true
-normal_texture = ExtResource("2_s0rfc")
-uv1_scale = Vector3(0.29411763, 0.29411763, 0.29411763)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_w2q8f")
+shader_parameter/albedo_map = ExtResource("2_obob6")
+shader_parameter/normal_map = ExtResource("4_na84k")
+shader_parameter/orm_map = ExtResource("5_fa45u")
+shader_parameter/noise = ExtResource("3_sfc0b")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 2.6
+shader_parameter/paint = null
+shader_parameter/relief = 1.5
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.02
+shader_parameter/worn = Color(0.9, 0.8, 0.65, 1)
+shader_parameter/wear = 0.2
+shader_parameter/dirt = null
+shader_parameter/grime = 0.3
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "flagstone"

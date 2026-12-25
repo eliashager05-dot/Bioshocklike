@@ -7,8 +7,8 @@ const SCALE := [0.67, 0.85, 1.0]  ## Share of the window resolution that is real
 const FOG := [48, 72, 96]
 const SHADOW_ATLAS := [2048, 4096, 4096]
 const SUN_SHADOW := [2048, 4096, 4096]
-const FEATURES := ["ssil_enabled", "ssr_enabled", "ssao_enabled", "volumetric_fog_enabled"]
-const FROM := [2, 1, 1, 0]  ## Lowest level at which each feature stays on.
+const FEATURES := ["sdfgi_enabled", "ssil_enabled", "ssr_enabled", "ssao_enabled", "volumetric_fog_enabled"]
+const FROM := [2, 2, 1, 1, 0]  ## Lowest level at which each feature stays on.
 
 
 static func apply(level: Node, index: int) -> void:

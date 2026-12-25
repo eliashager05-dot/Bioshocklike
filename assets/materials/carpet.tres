@@ -1,16 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/carpet_albedo.png" id="1_y1x40"]
-[ext_resource type="Texture2D" path="res://assets/textures/carpet_normal.png" id="2_j6pjd"]
-[ext_resource type="Texture2D" path="res://assets/textures/carpet_orm.png" id="3_d377d"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_d377d"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_albedo.png" id="2_yfwgc"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_72w41"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_normal.png" id="4_4opo5"]
+[ext_resource type="Texture2D" path="res://assets/textures/carpet_orm.png" id="5_dyqou"]
 
 [resource]
-albedo_texture = ExtResource("1_y1x40")
-orm_texture = ExtResource("3_d377d")
-normal_enabled = true
-normal_texture = ExtResource("2_j6pjd")
-uv1_scale = Vector3(0.5, 0.5, 0.5)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-uv1_world_triplanar = true
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_d377d")
+shader_parameter/albedo_map = ExtResource("2_yfwgc")
+shader_parameter/normal_map = ExtResource("4_4opo5")
+shader_parameter/orm_map = ExtResource("5_dyqou")
+shader_parameter/noise = ExtResource("3_72w41")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 2.0
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.0
+shader_parameter/worn = Color(1, 1, 1, 1)
+shader_parameter/wear = 0.0
+shader_parameter/dirt = null
+shader_parameter/grime = 0.15
+shader_parameter/drift = null
+shader_parameter/local_space = false
+metadata/base = "carpet"

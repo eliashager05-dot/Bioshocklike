@@ -23,7 +23,6 @@ func load_district_materials() -> void:
 	_plain("soil", Color(0.05, 0.033, 0.022), 0.95)
 	_plain("violet", Color(0.34, 0.2, 0.55), 0.8)
 	_plain("patina_dark", Color(0.02, 0.05, 0.045), 0.6)
-	_tinted("bark", "wood", Color(0.55, 0.42, 0.34), 1.2)
 	_tinted("night_marble", "stone", Color(0.3, 0.29, 0.38), 1.6)
 	_tinted("night_floor", "tiles", Color(0.42, 0.4, 0.52), 1.4)
 	_glowing("blossom", Color(0.72, 0.55, 1.0), 0.3)
@@ -171,16 +170,15 @@ func _flower_bed(p: Vector3, length: float, colors: Array, yaw := 0.0) -> void:
 func _ivy(xf: Transform3D, size: Vector2, seed_value: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	for i in int(size.x * size.y * 60):
+	for i in int(size.x * size.y * 13) + 4:
 		var u := rng.randf_range(-0.5, 0.5)
-		var v := pow(rng.randf(), 1.4)
-		if v > 0.6 + 0.4 * sin(u * 9.0 + seed_value) * cos(u * 23.0):
+		var v := pow(rng.randf(), 1.3)
+		if v > 0.66 + 0.34 * sin(u * 9.0 + seed_value) * cos(u * 23.0):
 			continue
-		var p := Vector3(u * size.x, v * size.y, rng.randf_range(0.04, 0.17))
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(0.09, 0.17)
-		var n := (xf.basis * Vector3(rng.randf_range(-0.5, 0.5), 0.5, 1.0)).normalized()
-		kit.triangle("leaves", xf * (p + Vector3(cos(a) * r, sin(a) * r, 0.05)), xf * (p + Vector3(cos(a + 2.1) * r, sin(a + 2.1) * r, 0)), xf * (p + Vector3(cos(a + 4.2) * r, sin(a + 4.2) * r, 0)), n, n, n)
+		var big := rng.randf_range(0.36, 0.62)
+		var turn := Basis(Vector3.BACK, rng.randf_range(-0.7, 0.7)) * Basis(Vector3.UP, rng.randf_range(-0.45, 0.45)) * Basis(Vector3.RIGHT, rng.randf_range(-0.1, 0.35))
+		var foot := Vector3(u * size.x, v * size.y - big * 0.4, rng.randf_range(0.05, 0.16))
+		kit.card(xf * foot, xf.basis * turn.x * big, xf.basis * turn.y * big, 2, (xf.basis * Vector3(rng.randf_range(-0.4, 0.4), 0.45, 1.0)).normalized(), Color(0.62, 0.62, 0.62) * rng.randf_range(0.7, 1.15), 0.35)
 
 
 func _hanging_basket(p: Vector3, drop := 0.8) -> void:

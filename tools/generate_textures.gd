@@ -42,6 +42,8 @@ func _ready() -> void:
 	_bake("damask", _damask, 1.5)
 	_bake("parquet", _parquet, 2.5)
 	_bake("carpet", _carpet, 2.0)
+	_bake("slate", _slate, 5.0)
+	_bake("rooftile", _rooftile, 6.0)
 	get_tree().quit()
 
 
@@ -499,3 +501,41 @@ func _carpet(x: int, y: int) -> void:
 		color = Color(0.05, 0.07, 0.16) if absf(p.x) + absf(p.y) > 204.0 else Color(0.66, 0.46, 0.2)
 	color *= (0.62 + fuzz * 0.62) * (0.8 + _n("medium", x, y) * 0.35)
 	_put(x, y, color, fuzz * 0.6, 0.8 + fuzz * 0.2, 0.96)
+
+
+## Roof slates with rounded ends in overlapping rows; `hue` decides between slate and fired clay.
+func _scales(x: int, y: int, base: Color, other: Color, gloss: float) -> void:
+	const HIGH := 64
+	const WIDE := 64
+	var best := -1.0
+	var tone := 0.0
+	var lift := 0.0
+	for r: int in [1, 0]:
+		var row: int = y / HIGH - r
+		var cx := x + (WIDE / 2 if posmod(row, 2) else 0)
+		var column := posmod(cx / WIDE, 16)
+		var lx := (cx % WIDE) - WIDE * 0.5
+		var ly := float(y - row * HIGH)
+		var limit := HIGH * 1.32 - (WIDE * 0.5 - sqrt(maxf(WIDE * WIDE * 0.25 - lx * lx, 0.0))) * 0.75
+		if ly < limit and absf(lx) < WIDE * 0.5 - 1.0:
+			best = minf(limit - ly, WIDE * 0.5 - absf(lx))
+			tone = _rand(posmod(row, 16), column)
+			lift = ly / (HIGH * 1.32)
+			break
+	var fine := _n("fine", x, y)
+	var streak := _noises["medium"][((y >> 2) & 1023) * SIZE + ((x * 2) & 1023)] / 255.0
+	var body := smoothstep(0.0, 3.5, best)
+	var color := base.lerp(other, tone) * (0.72 + fine * 0.3 + streak * 0.25)
+	if tone > 0.93:
+		color = color.lerp(Color(0.5, 0.42, 0.34), 0.35)
+	color = color.lerp(Color(0.3, 0.33, 0.2), smoothstep(0.62, 0.85, _n("large", x, y)) * 0.35)
+	color *= 0.25 + 0.75 * body
+	_put(x, y, color, body * (0.25 + lift * 0.6) + tone * 0.06 + fine * 0.05, 0.4 + 0.6 * body, gloss + fine * 0.2)
+
+
+func _slate(x: int, y: int) -> void:
+	_scales(x, y, Color(0.2, 0.23, 0.29), Color(0.34, 0.35, 0.4), 0.46)
+
+
+func _rooftile(x: int, y: int) -> void:
+	_scales(x, y, Color(0.45, 0.17, 0.1), Color(0.62, 0.3, 0.18), 0.62)

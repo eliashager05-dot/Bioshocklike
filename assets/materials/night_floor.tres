@@ -1,17 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/tiles_albedo.png" id="1_rxcnn"]
-[ext_resource type="Texture2D" path="res://assets/textures/tiles_normal.png" id="2_mb16k"]
-[ext_resource type="Texture2D" path="res://assets/textures/tiles_orm.png" id="3_r5gk2"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_r5gk2"]
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_albedo.png" id="2_drd6p"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_iejrv"]
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_normal.png" id="4_vrukd"]
+[ext_resource type="Texture2D" path="res://assets/textures/tiles_orm.png" id="5_7xye3"]
 
 [resource]
-albedo_color = Color(0.42, 0.4, 0.52, 1)
-albedo_texture = ExtResource("1_rxcnn")
-orm_texture = ExtResource("3_r5gk2")
-normal_enabled = true
-normal_texture = ExtResource("2_mb16k")
-uv1_scale = Vector3(0.29761904, 0.29761904, 0.29761904)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-uv1_world_triplanar = true
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_r5gk2")
+shader_parameter/albedo_map = ExtResource("2_drd6p")
+shader_parameter/normal_map = ExtResource("4_vrukd")
+shader_parameter/orm_map = ExtResource("5_7xye3")
+shader_parameter/noise = ExtResource("3_iejrv")
+shader_parameter/tint = Color(0.42, 0.4, 0.52, 1)
+shader_parameter/metres = 3.36
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.008
+shader_parameter/worn = Color(0.8, 0.76, 0.68, 1)
+shader_parameter/wear = 0.15
+shader_parameter/dirt = null
+shader_parameter/grime = 0.3
+shader_parameter/drift = null
+shader_parameter/local_space = false
+metadata/base = "tiles"

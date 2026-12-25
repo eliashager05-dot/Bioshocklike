@@ -19,7 +19,7 @@ func _ready() -> void:
 	_environment()
 	moon.visible = false
 	bolt.visible = false
-	sun.light_energy = 3.6
+	sun.light_energy = 4.0
 	city.sun = sun
 	city.environment = world_environment
 	var e := world_environment.environment
@@ -29,6 +29,13 @@ func _ready() -> void:
 	e.fog_sky_affect = 0.1
 	e.ambient_light_energy = 0.75
 	e.volumetric_fog_enabled = false
+	e.sdfgi_enabled = true  # Light that bounces between the house fronts.
+	e.sdfgi_cascades = 5
+	e.sdfgi_min_cell_size = 0.35
+	e.sdfgi_use_occlusion = false
+	e.sdfgi_energy = 2.4
+	e.tonemap_exposure = 1.5
+	e.sdfgi_bounce_feedback = 0.4
 	_skyline()
 	_cloud_sea()
 	_avenue()

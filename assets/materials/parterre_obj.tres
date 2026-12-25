@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_5ifyt"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/parterre_albedo.jpg" id="2_01i3l"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_jp1rs"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/parterre_normal.jpg" id="4_xttgj"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/parterre_orm.jpg" id="5_uxfix"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_5ifyt")
+shader_parameter/albedo_map = ExtResource("2_01i3l")
+shader_parameter/normal_map = ExtResource("4_xttgj")
+shader_parameter/orm_map = ExtResource("5_uxfix")
+shader_parameter/noise = ExtResource("3_jp1rs")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 2.2
+shader_parameter/paint = null
+shader_parameter/relief = 1.2
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.0
+shader_parameter/worn = Color(0.8, 0.72, 0.6, 1)
+shader_parameter/wear = 0.1
+shader_parameter/dirt = null
+shader_parameter/grime = 0.3
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "parterre"

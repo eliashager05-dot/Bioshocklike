@@ -1,16 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/stucco_albedo.png" id="1_aiqm2"]
-[ext_resource type="Texture2D" path="res://assets/textures/stucco_normal.png" id="2_ewpn0"]
-[ext_resource type="Texture2D" path="res://assets/textures/stucco_orm.png" id="3_hl2m6"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_hl2m6"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/stucco_albedo.jpg" id="2_87lt5"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_3visu"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/stucco_normal.jpg" id="4_8cy4r"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/stucco_orm.jpg" id="5_h4xpq"]
 
 [resource]
-albedo_color = Color(0.62, 0.12, 0.1, 1)
-albedo_texture = ExtResource("1_aiqm2")
-orm_texture = ExtResource("3_hl2m6")
-normal_enabled = true
-normal_texture = ExtResource("2_ewpn0")
-uv1_scale = Vector3(0.33333334, 0.33333334, 0.33333334)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_hl2m6")
+shader_parameter/albedo_map = ExtResource("2_87lt5")
+shader_parameter/normal_map = ExtResource("4_8cy4r")
+shader_parameter/orm_map = ExtResource("5_h4xpq")
+shader_parameter/noise = ExtResource("3_3visu")
+shader_parameter/tint = Color(0.62, 0.12, 0.1, 1)
+shader_parameter/metres = 3.0
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.022
+shader_parameter/worn = Color(1, 0.96, 0.88, 1)
+shader_parameter/wear = 0.4
+shader_parameter/dirt = null
+shader_parameter/grime = 0.6
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "stucco"

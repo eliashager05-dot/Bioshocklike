@@ -1,5 +1,5 @@
 class_name CityParlours
-extends CityHeights
+extends CityTrim
 ## Furnishing of the rooms along the avenue: mahogany, wallpaper, drapes, lamps, counters. Rooms are 12.6 m wide
 ## and reach from 9.5 to 18.5 m beside the middle of the street; `side` is -1 (north) or +1 (south).
 

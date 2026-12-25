@@ -1,15 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/brick_albedo.png" id="1_x3lvj"]
-[ext_resource type="Texture2D" path="res://assets/textures/brick_normal.png" id="2_413xw"]
-[ext_resource type="Texture2D" path="res://assets/textures/brick_orm.png" id="3_i3k2k"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_i3k2k"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/brick_albedo.jpg" id="2_e8122"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_ldaqb"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/brick_normal.jpg" id="4_n856h"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/brick_orm.jpg" id="5_7vndi"]
 
 [resource]
-albedo_texture = ExtResource("1_x3lvj")
-orm_texture = ExtResource("3_i3k2k")
-normal_enabled = true
-normal_texture = ExtResource("2_413xw")
-uv1_scale = Vector3(0.58823526, 0.58823526, 0.58823526)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_i3k2k")
+shader_parameter/albedo_map = ExtResource("2_e8122")
+shader_parameter/normal_map = ExtResource("4_n856h")
+shader_parameter/orm_map = ExtResource("5_7vndi")
+shader_parameter/noise = ExtResource("3_ldaqb")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 1.9
+shader_parameter/paint = null
+shader_parameter/relief = 1.4
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.02
+shader_parameter/worn = Color(0.75, 0.42, 0.3, 1)
+shader_parameter/wear = 0.3
+shader_parameter/dirt = null
+shader_parameter/grime = 0.6
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "brick"

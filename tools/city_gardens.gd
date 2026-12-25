@@ -50,12 +50,11 @@ func _lawns() -> void:
 			kit.solid("grass", Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), G + _polar(deg, 25.0, 0.01)), Vector3(deg_to_rad((sector.y - sector.x) / steps) * 29.0, 0.1, 16.0))
 		for i in int((sector.y - sector.x) * 34.0):  # Tufts and daisies.
 			var p := G + _polar(rng.randf_range(sector.x + 0.5, sector.y - 0.5), sqrt(rng.randf_range(17.4 * 17.4, 32.6 * 32.6)), 0.05)
-			for b in 3:
-				var out := _polar(rng.randf() * 360.0, 0.07, rng.randf_range(0.1, 0.22))
-				var side := out.cross(Vector3.UP).normalized() * 0.012
-				kit.triangle("leaves", p - side, p + side, p + out, Vector3.UP, Vector3.UP, Vector3.UP)
-			if i % 14 == 0:
-				kit.sphere("sailcloth" if i % 28 else "petals", p + Vector3.UP * 0.16, 0.028, 6)
+			var side := _polar(rng.randf() * 360.0, rng.randf_range(0.3, 0.5), 0.0)
+			kit.card(p, side, Vector3.UP * rng.randf_range(0.12, 0.24), 4, Vector3.UP, Color(0.6, 0.66, 0.5), 0.5)
+			if i % 9 == 0:
+				var way := _polar(rng.randf() * 360.0, 0.09, 0.03)
+				kit.card(p + Vector3.UP * 0.17 - way * 0.5, way.cross(Vector3.UP).normalized() * 0.09, way, 9, Vector3.UP, CityFacades.PETALS["petals_white" if i % 18 else "petals_yellow"], 0.4)
 
 
 ## Arched bridge the player can walk on.
@@ -101,19 +100,10 @@ func _palm(base: Vector3, h: float, seed_value: int) -> void:
 		for i in 9:
 			var u := i / 8.0
 			spine.append(crown + out * reach * u + Vector3.UP * (lift * sin(u * 2.2) * reach * 0.6 - u * u * u * reach * 0.75))
-		kit.tube("hedge", spine, 0.016, 4)
-		for i in 8:
-			for part in 2:
-				var u := (i + part * 0.5) / 8.0
-				if u < 0.08:
-					continue
-				var at := spine[i].lerp(spine[i + 1], part * 0.5)
-				var way := (spine[i + 1] - spine[i]).normalized()
-				var length := reach * 0.3 * sin(PI * clampf(u * 0.92 + 0.08, 0.0, 1.0)) + 0.08
-				for s: float in [-1.0, 1.0]:
-					var tip := at + side * s * length + way * length * 0.55 + Vector3.DOWN * length * 0.35
-					var n := (Vector3.UP + side * s * 0.4).normalized()
-					kit.triangle("leaves", at - way * 0.05, at + way * 0.07, tip, n, n, n)
+		for i in 8:  # The frond: two wings of the picture, drooping to both sides.
+			for s: float in [-1.0, 1.0]:
+				var n := (Vector3.UP + side * s * 0.4).normalized()
+				kit.frond(spine[i], spine[i + 1], side * s * reach * 0.42 + Vector3.DOWN * reach * 0.13, i / 8.0, (i + 1) / 8.0, n)
 
 
 func _flowers(center: Vector3, spread: Vector2, count: int, colors: Array, seed_value: int) -> void:
@@ -122,18 +112,13 @@ func _flowers(center: Vector3, spread: Vector2, count: int, colors: Array, seed_
 	for i in count:
 		var p := center + Vector3(rng.randf_range(-0.5, 0.5) * spread.x, 0, rng.randf_range(-0.5, 0.5) * spread.y)
 		var h := rng.randf_range(0.25, 0.65)
-		kit.tube("hedge", [p, p + Vector3.UP * h], 0.01, 3)
-		var mat: String = colors[rng.randi() % colors.size()]
-		for k in 5:
-			var out := _polar(k * 72.0 + i * 20.0, 0.09, 0.03)
-			var side := out.cross(Vector3.UP).normalized() * 0.055
-			var top := p + Vector3.UP * h
-			var n := (Vector3.UP + out * 4.0).normalized()
-			kit.quad(mat, top, top + out * 0.6 + side, top + out * 1.5, top + out * 0.6 - side, n)
-		kit.sphere("gold", p + Vector3.UP * (h + 0.012), 0.015, 5)
-		for k in 3:
-			var out := _polar(k * 120.0 + i * 47.0, 0.14, h * 0.35)
-			kit.triangle("leaves", p + Vector3.UP * 0.05, p + out + Vector3(0.02, 0.05, 0), p + out * 1.1, Vector3.UP, Vector3.UP, Vector3.UP)
+		var key: String = colors[rng.randi() % colors.size()]
+		var side := _polar(i * 47.0, 1.0, 0.0)
+		kit.card(p, side * h * 0.8, Vector3.UP * h, 6, Vector3.UP, Color(0.6, 0.6, 0.6), 0.8)
+		var out := (Vector3.UP + _polar(i * 71.0, 0.5, 0.0)).normalized()
+		var wide := out.cross(side).normalized() * rng.randf_range(0.16, 0.24)
+		var up := out.cross(wide)
+		kit.card(p + Vector3.UP * h * 0.95 - up * 0.5, wide, up, CityFacades.BLOSSOM.get(key, 10), out, CityFacades.PETALS.get(key, Color.WHITE), 0.8)
 
 
 # --- palm house ---------------------------------------------------------------------------------

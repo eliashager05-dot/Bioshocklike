@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_4x4ts"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/cobbles_albedo.jpg" id="2_pptkg"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_b3sqb"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/cobbles_normal.jpg" id="4_0wf4h"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/cobbles_orm.jpg" id="5_33pmd"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_4x4ts")
+shader_parameter/albedo_map = ExtResource("2_pptkg")
+shader_parameter/normal_map = ExtResource("4_0wf4h")
+shader_parameter/orm_map = ExtResource("5_33pmd")
+shader_parameter/noise = ExtResource("3_b3sqb")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 1.9
+shader_parameter/paint = null
+shader_parameter/relief = 1.4
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.0
+shader_parameter/worn = Color(0.8, 0.72, 0.6, 1)
+shader_parameter/wear = 0.1
+shader_parameter/dirt = null
+shader_parameter/grime = 0.35
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "cobbles"

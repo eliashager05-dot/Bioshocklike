@@ -1,0 +1,29 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_ns3e0"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/rooftile_albedo.jpg" id="2_v4uf5"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_bjfwc"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/rooftile_normal.jpg" id="4_rj62q"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/rooftile_orm.jpg" id="5_0vfng"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ns3e0")
+shader_parameter/albedo_map = ExtResource("2_v4uf5")
+shader_parameter/normal_map = ExtResource("4_rj62q")
+shader_parameter/orm_map = ExtResource("5_0vfng")
+shader_parameter/noise = ExtResource("3_bjfwc")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 2.8
+shader_parameter/paint = null
+shader_parameter/relief = 1.4
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.02
+shader_parameter/worn = Color(0.8, 0.5, 0.36, 1)
+shader_parameter/wear = 0.3
+shader_parameter/dirt = null
+shader_parameter/grime = 0.4
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "rooftile"

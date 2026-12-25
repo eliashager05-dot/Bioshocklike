@@ -1,15 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/plaster_albedo.png" id="1_s12xw"]
-[ext_resource type="Texture2D" path="res://assets/textures/plaster_normal.png" id="2_ndnyx"]
-[ext_resource type="Texture2D" path="res://assets/textures/plaster_orm.png" id="3_sy4ec"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_sy4ec"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_albedo.png" id="2_agypg"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_tyiey"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_normal.png" id="4_c7i1j"]
+[ext_resource type="Texture2D" path="res://assets/textures/plaster_orm.png" id="5_p753w"]
 
 [resource]
-albedo_texture = ExtResource("1_s12xw")
-orm_texture = ExtResource("3_sy4ec")
-normal_enabled = true
-normal_texture = ExtResource("2_ndnyx")
-uv1_scale = Vector3(0.3125, 0.3125, 0.3125)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_sy4ec")
+shader_parameter/albedo_map = ExtResource("2_agypg")
+shader_parameter/normal_map = ExtResource("4_c7i1j")
+shader_parameter/orm_map = ExtResource("5_p753w")
+shader_parameter/noise = ExtResource("3_tyiey")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 3.2
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.015
+shader_parameter/worn = Color(0.75, 0.7, 0.6, 1)
+shader_parameter/wear = 0.25
+shader_parameter/dirt = null
+shader_parameter/grime = 0.75
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "plaster"

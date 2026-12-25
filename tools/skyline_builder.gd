@@ -20,17 +20,6 @@ func _all_materials() -> void:
 	_make_materials()
 	_model_materials()
 	_city_materials()
-	if not ResourceLoader.exists(CLOUD_NOISE):
-		var field := FastNoiseLite.new()
-		field.frequency = 0.008
-		field.fractal_octaves = 5
-		var texture := NoiseTexture2D.new()
-		texture.width = 1024
-		texture.height = 1024
-		texture.seamless = true
-		texture.noise = field
-		texture.generate_mipmaps = true
-		ResourceSaver.save(texture, CLOUD_NOISE)
 	cloud_texture = load(CLOUD_NOISE)
 
 
@@ -108,7 +97,12 @@ func _city_materials() -> void:
 	_tinted("walnut", "wood", Color(1.25, 0.95, 0.75), 1.0)
 	_tinted("sailcloth", "stucco", Color(1.0, 0.88, 0.7))
 	_tinted("sail_red", "stucco", Color(0.62, 0.12, 0.1))
-	_plain("hedge", Color(0.13, 0.25, 0.06), 0.85)
+	_tinted("hedge", "hedge", Color(0.72, 0.8, 0.62))
+	var plants := ShaderMaterial.new()
+	plants.shader = load("res://assets/shaders/foliage.gdshader")
+	plants.set_shader_parameter("albedo_map", load("res://assets/textures/foliage_albedo.png"))
+	plants.set_shader_parameter("normal_map", load("res://assets/textures/foliage_normal.png"))
+	_store("foliage", plants)
 	var leaves := _plain("leaves", Color(0.24, 0.42, 0.09), 0.7)
 	leaves.cull_mode = BaseMaterial3D.CULL_DISABLED
 	leaves.backlight_enabled = true
@@ -126,12 +120,18 @@ func _city_materials() -> void:
 	_plain("petals_yellow", Color(0.95, 0.6, 0.1), 0.8)
 	_plain("petals_white", Color(0.95, 0.9, 0.82), 0.8)
 	_plain("petals_pink", Color(0.95, 0.42, 0.5), 0.8)
-	_plain("shutter", Color(0.05, 0.2, 0.17), 0.55)
+	_tinted("shutter", "wood", Color(0.1, 0.32, 0.27), 0.8, {paint = 0.92, shine = -0.05})
 	_plain("curtain", Color(0.86, 0.8, 0.68), 0.9)
-	_plain("board", Color(0.075, 0.03, 0.022), 0.5)
-	_plain("board_green", Color(0.03, 0.1, 0.075), 0.5)
-	_plain("board_blue", Color(0.03, 0.06, 0.13), 0.5)
-	_plain("cream_flat", Color(0.66, 0.57, 0.42), 0.8)
+	_tinted("board", "wood", Color(0.3, 0.13, 0.1), 0.9, {paint = 0.85, shine = -0.12})
+	_tinted("board_green", "wood", Color(0.1, 0.27, 0.21), 0.9, {paint = 0.92, shine = -0.12})
+	_tinted("board_blue", "wood", Color(0.1, 0.19, 0.32), 0.9, {paint = 0.92, shine = -0.12})
+	_tinted("cream_flat", "wood", Color(0.86, 0.79, 0.66), 0.9, {paint = 0.95, shine = -0.05, worn = Color(0.5, 0.4, 0.28)})
+	var panes := ShaderMaterial.new()
+	panes.shader = load("res://assets/shaders/glazing.gdshader")
+	_store("glazing", panes)
+	var evening := panes.duplicate() as ShaderMaterial
+	evening.set_shader_parameter("lit", 1.0)
+	_store("glazing_lit", evening)
 	_plain("velvet", Color(0.12, 0.07, 0.32), 0.95)
 	_glowing("bulbs", Color(1.0, 0.72, 0.38), 3.2)
 	_glowing("shop_glow", Color(1.0, 0.6, 0.27), 0.42)
@@ -145,10 +145,12 @@ func _polar(deg: float, r: float, y: float) -> Vector3:
 	return Vector3(sin(deg_to_rad(deg)) * r, y, cos(deg_to_rad(deg)) * r)
 
 
+
 func _environment() -> void:
 	var sky_material := ShaderMaterial.new()
 	sky_material.shader = load("res://assets/shaders/ascent_sky.gdshader")
 	sky_material.set_shader_parameter("cloud_noise", cloud_texture)
+	sky_material.set_shader_parameter("cloud_body", load("res://assets/textures/cloud_body.png"))
 	sky_material.set_shader_parameter("sun_direction", SUN)
 	sky_material.set_shader_parameter("moon_direction", MOON)
 	var e := Environment.new()
@@ -194,7 +196,7 @@ func _environment() -> void:
 		light.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 		return _add(light, node_name, Transform3D(Basis.looking_at(-from), Vector3.ZERO)) as DirectionalLight3D
 	moon = directional.call("Moon", Color(0.62, 0.75, 1.0), MOON, 120.0)
-	sun = directional.call("Sun", Color(1.0, 0.85, 0.66), SUN, 320.0)
+	sun = directional.call("Sun", Color(1.0, 0.8, 0.57), SUN, 320.0)
 	sun.light_angular_distance = 0.6
 	bolt = directional.call("Bolt", Color(0.75, 0.83, 1.0), Vector3(0.2, 0.7, -0.6), 40.0)
 	bolt.shadow_enabled = false

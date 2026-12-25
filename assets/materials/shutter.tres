@@ -1,5 +1,29 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_28417"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_albedo.png" id="2_lmpn2"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_oy32n"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_normal.png" id="4_c7g63"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_orm.png" id="5_ugrfj"]
 
 [resource]
-albedo_color = Color(0.05, 0.2, 0.17, 1)
-roughness = 0.55
+render_priority = 0
+shader = ExtResource("1_28417")
+shader_parameter/albedo_map = ExtResource("2_lmpn2")
+shader_parameter/normal_map = ExtResource("4_c7g63")
+shader_parameter/orm_map = ExtResource("5_ugrfj")
+shader_parameter/noise = ExtResource("3_oy32n")
+shader_parameter/tint = Color(0.1, 0.32, 0.27, 1)
+shader_parameter/metres = 1.2000000000000002
+shader_parameter/paint = 0.92
+shader_parameter/relief = 1.0
+shader_parameter/shine = -0.05
+shader_parameter/metal = null
+shader_parameter/bevel = 0.008
+shader_parameter/worn = Color(0.42, 0.25, 0.13, 1)
+shader_parameter/wear = 0.5
+shader_parameter/dirt = null
+shader_parameter/grime = 0.35
+shader_parameter/drift = null
+shader_parameter/local_space = false
+metadata/base = "wood"

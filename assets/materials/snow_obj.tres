@@ -1,15 +1,29 @@
-[gd_resource type="ORMMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/textures/snow_albedo.png" id="1_c285m"]
-[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.png" id="2_pq2ku"]
-[ext_resource type="Texture2D" path="res://assets/textures/snow_orm.png" id="3_xuo7i"]
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_xuo7i"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_albedo.png" id="2_vo6aw"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_71yrw"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.png" id="4_wvaa7"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_orm.png" id="5_t6vrm"]
 
 [resource]
-albedo_texture = ExtResource("1_c285m")
-orm_texture = ExtResource("3_xuo7i")
-normal_enabled = true
-normal_texture = ExtResource("2_pq2ku")
-uv1_scale = Vector3(0.22222222, 0.22222222, 0.22222222)
-uv1_triplanar = true
-uv1_triplanar_sharpness = 8.0
-texture_filter = 5
+render_priority = 0
+shader = ExtResource("1_xuo7i")
+shader_parameter/albedo_map = ExtResource("2_vo6aw")
+shader_parameter/normal_map = ExtResource("4_wvaa7")
+shader_parameter/orm_map = ExtResource("5_t6vrm")
+shader_parameter/noise = ExtResource("3_71yrw")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/metres = 4.5
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.0
+shader_parameter/worn = Color(1, 1, 1, 1)
+shader_parameter/wear = 0.0
+shader_parameter/dirt = null
+shader_parameter/grime = 0.0
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "snow"
