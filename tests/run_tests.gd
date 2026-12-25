@@ -50,12 +50,18 @@ func _ready() -> void:
 		print("\n%d checks, %d failed" % [checks, failures])
 		get_tree().quit(failures)
 		return
+	if "devices" in OS.get_cmdline_user_args():
+		await _test_devices()
+		print("\n%d checks, %d failed" % [checks, failures])
+		get_tree().quit(failures)
+		return
 	if "systems" in OS.get_cmdline_user_args():
 		await _test_systems()
 		await _test_robustness()
 		print("\n%d checks, %d failed" % [checks, failures])
 		get_tree().quit(failures)
 		return
+	await _test_devices()
 	await _test_movement()
 	await _test_menu()
 	await _test_combat()
@@ -124,6 +130,57 @@ func _use(target: Vector3, ticks := 3) -> void:
 	await _ticks(6)
 	await _hold("interact", ticks)
 	await _ticks(3)
+
+
+## Everything else presses actions directly; this sends what mouse and keyboard really send, through the overlay.
+func _test_devices() -> void:
+	print("-- mouse and keyboard")
+	await _place(Vector3(-2.5, 0.05, 11.2), 0.0)
+	player.view.pitch = 0.0
+	var middle := get_viewport().get_visible_rect().size * 0.5
+	await _slide_mouse(middle, Vector2(200, 100))
+	_check(absf(rad_to_deg(player.view.yaw) + 200.0 * Settings.mouse_sensitivity) < 0.5, "moving the mouse sideways turns the view (%.1f degrees)" % rad_to_deg(player.view.yaw))
+	_check(rad_to_deg(player.view.pitch) < -5.0, "moving the mouse down looks down (%.1f degrees)" % rad_to_deg(player.view.pitch))
+	var blocking: Array = []
+	for control: Control in main.find_children("*", "Control", true, false):
+		if control.is_visible_in_tree() and control.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+			blocking.append(control)
+	_check(blocking.is_empty(), "nothing on the overlay takes the mouse while playing %s" % [blocking])
+	for action: String in ["move_forward", "move_back", "move_left", "move_right", "jump", "sprint", "crouch", "interact", "fire", "cast", "reload"]:
+		var worked := false
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventKey or event is InputEventMouseButton:
+				var press := event.duplicate() as InputEvent
+				press.set("pressed", true)
+				if press is InputEventMouseButton:
+					press.position = middle
+				Input.parse_input_event(press)
+				await _ticks(2)
+				worked = Input.is_action_pressed(action)
+				var release := press.duplicate() as InputEvent
+				release.set("pressed", false)
+				Input.parse_input_event(release)
+				await _ticks(2)
+				break
+		_check(worked, "key or button for %s works" % action)
+	(main.find_children("*", "Hud", true, false)[0] as Hud)._set_menu(true)
+	var yaw := player.view.yaw
+	await _slide_mouse(middle, Vector2(200, 0))
+	_check(is_equal_approx(player.view.yaw, yaw), "the view stays still while the menu is open")
+	(main.find_children("*", "Hud", true, false)[0] as Hud)._set_menu(false)
+	await _ticks(60)
+
+
+func _slide_mouse(at: Vector2, way: Vector2) -> void:
+	for i in 10:
+		var motion := InputEventMouseMotion.new()
+		motion.position = at
+		motion.global_position = at
+		motion.relative = way / 10.0
+		motion.screen_relative = way / 10.0
+		Input.parse_input_event(motion)
+		await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func _test_movement() -> void:

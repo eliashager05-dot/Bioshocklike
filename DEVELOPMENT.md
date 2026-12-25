@@ -205,6 +205,11 @@ Vorgabe von Elias: Umgebung, Licht und Materialien deutlich aufwerten, Aufbau, W
 
 Quelle der fotografierten Materialien: Poly Haven (CC0). Pflanzen, Wolken und alle übrigen Texturen sind selbst erzeugt.
 
+## Fehlerbehebung: Mausblick (0.11.1)
+
+Der Zielpunkt der Anzeige (`Hud._dot`) lag unter der festgehaltenen Maus und verschluckte jede Bewegung. Anzeigen nehmen jetzt keine Maus mehr an, und
+`PlayerView` liest Mausbewegungen vor der Oberfläche. `_test_devices` schickt echte Maus- und Tastenereignisse durch das Spiel (`run_tests.tscn -- devices`).
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.

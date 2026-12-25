@@ -37,11 +37,14 @@ func _ready() -> void:
 	_follow(0.0)
 
 
+## Before the overlay, so that nothing on the screen can keep the mouse from the player. Menus pause the game and with it this node.
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and not player.controls_locked and (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED or DisplayServer.get_name() == "headless"):
+		_look((event as InputEventMouseMotion).screen_relative * Settings.mouse_sensitivity)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if not player.controls_locked:
-			_look((event as InputEventMouseMotion).screen_relative * Settings.mouse_sensitivity)
-	elif event.is_action_pressed("lamp") and not player.controls_locked:
+	if event.is_action_pressed("lamp") and not player.controls_locked:
 		lamp.visible = not lamp.visible
 		Sfx.play_ui("switch", -10.0)
 

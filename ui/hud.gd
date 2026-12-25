@@ -238,6 +238,7 @@ func _set_menu(open: bool) -> void:
 
 func _build_overlay() -> void:
 	_dot = Panel.new()
+	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Sits where the captured mouse is and would swallow every movement.
 	var dot_style := StyleBoxFlat.new()
 	dot_style.bg_color = Color.WHITE
 	dot_style.set_corner_radius_all(3)
@@ -247,6 +248,7 @@ func _build_overlay() -> void:
 	_prompt = _label(24, Color.WHITE, true)
 	_place(_prompt, Vector2(0.5, 0.5), Rect2(-500, 48, 1000, 36))
 	_hold = ProgressBar.new()
+	_hold.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hold.max_value = 1.0
 	_hold.show_percentage = false
 	_hold.visible = false
@@ -361,6 +363,7 @@ func _build_combat() -> void:
 
 func _bar(parent: Control, y: float, width: float, color: Color) -> ProgressBar:
 	var bar := ProgressBar.new()
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bar.show_percentage = false
 	bar.max_value = 1.0
 	bar.value = 1.0
