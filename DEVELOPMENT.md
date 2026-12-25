@@ -1,6 +1,6 @@
 # Entwicklungsstand
 
-**Arbeitstitel des Projekts:** Vesperine. Die Stadt im Spiel heißt seit 0.13.0 **Aurelia**. **Aktuell:** Version 0.14.0, Menüs im eigenen Stil (25.12.2026).
+**Titel des Spiels:** Aetherfall (Entscheidung von Elias, 25.12.2026; Arbeitstitel vorher: Vesperine). Die Stadt im Spiel heißt seit 0.13.0 **Aurelia**. **Aktuell:** Version 0.14.1, neuer Name (25.12.2026).
 
 ## Befehle
 
@@ -20,7 +20,7 @@ Spielen: Doppelklick auf `Spielen.cmd`. Alles andere über `tools\dev.ps1`:
 | `... dev.ps1 faces` | Gesichter neu erzeugen (braucht MPFB und MakeHuman System Assets in Blender) |
 | `... dev.ps1 menu` | Bilder und Schrift der Menüs neu erzeugen (`assets/textures/ui`, `assets/fonts`) |
 | `... dev.ps1 level` | Level neu erzeugen (überschreibt `skyline.scn`, `weather_station.scn`, `ascent.scn`, `city.scn` und `crown.scn`) |
-| `... dev.ps1 pack` | Spieldaten als `build/vesperine.pck` |
+| `... dev.ps1 pack` | Spieldaten als `build/aetherfall.pck` |
 | `... dev.ps1 export` | Eigenständige EXE (braucht die Godot-Export-Templates) |
 
 ## Die Idee
@@ -92,13 +92,13 @@ E benutzen, F Lampe.
 - **Start:** Kuppel öffnet sich zur Winternacht, Alarm, Halteklammern, Schub mit Wackeln und Feuerschein, Berge, Schneetreiben,
   Gewitterwolken mit Blitzen.
 - **Gewicht überschritten:** Mitten im Sturm ist die Rakete zu schwer. Sie steigt erst weiter, wenn die Figur selbst etwas ablegt.
-- **Vesperine:** Durchbruch in den ewigen Abend, 46 Sekunden Anflug mit Kronenturm, sieben Stadtteilen, Brücken, Luftschiffen,
+- **Aurelia:** Durchbruch in den ewigen Abend, 46 Sekunden Anflug mit Kronenturm, sieben Stadtteilen, Brücken, Luftschiffen,
   Seilbahnen, der Großen Waage und einem Wolkenmeer.
 - **Bezirk Ankunft:** begehbarer Platz mit Arkaden, Denkmal, Abgabestelle, Torwaage, ansprechbaren Bewohnern und zwei Schriftstücken.
   Kein Kampf, Waffen bleiben eingesteckt.
 - **Station:** zwei Beobachtungsfenster vom Leitstand in den Schacht, Rakete mit sichtbarem Kabinenfenster.
 - **Speichern über Levelgrenzen:** Fortsetzen landet im richtigen Level.
-- 137 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zur Torwaage in Vesperine.
+- 137 automatische Prüfungen. Das Testskript spielt vom Schneepfad bis zur Torwaage in Aurelia.
 - Bildzeit in 1920x1080 auf der RTX 2080: 4 bis 11 ms an 30 festen Blickpunkten der Reise
 
 ## Meilenstein 5: fertig
@@ -177,7 +177,7 @@ Vorgabe: sonnige, dicht geschmückte Himmelsstadt mit warmen Innenräumen, aber 
 
 ## Figuren und zweiter Durchgang: fertig (0.9.0)
 
-Vorgabe von Elias: Referenzbilder für Figuren als Maßstab für Qualität und Stil, wichtige Figuren zuerst. Vesperine behält eigene Gesichter und Kleidung.
+Vorgabe von Elias: Referenzbilder für Figuren als Maßstab für Qualität und Stil, wichtige Figuren zuerst. Aetherfall behält eigene Gesichter und Kleidung.
 
 - **Gesichter:** 16 eigene Köpfe, sieben davon für wichtige Figuren (Marenholt, Lobwein, Pflaumenfrau, Quint, der Weinende, Empfangsdame, Beamter).
   Sie blinzeln, sehen den Spieler an, bewegen die Lippen passend zum Untertitel und zeigen eine Stimmung.
@@ -317,6 +317,11 @@ Wunsch von Elias mit einem Bild als Richtung für Stimmung und Qualität. Übern
 - **Code:** `ui/menu_board.gd` (Tafel), `menu_entry.gd` (Zeile zum Anklicken), `menu_slider.gd`, `menu_stepper.gd` (Wort zwischen zwei Pfeilen).
 - **Neu in der Bedienung:** Einstellungen sind eine eigene Seite, erreichbar aus Start- und Pausenmenü. Jede Zeile erklärt sich oben auf dem Papier. Alle Menüs gehen auch mit Pfeiltasten und Eingabe; Entscheidungen der Geschichte sind nie vorausgewählt.
 - **Prüfen:** `tests/capture_ui.tscn -- menus` nimmt alle Menüs auf (Bilder 22 bis 28).
+
+## Neuer Name (0.14.1)
+
+Das Spiel heißt Aetherfall: Titelschild, Fenster, Export. Die Stadt heißt weiter Aurelia. Spielstand und Einstellungen liegen absichtlich weiter unter
+`%APPDATA%\Godot\app_userdata\Vesperine` (`custom_user_dir_name` in `project.godot`), damit vorhandene Spielstände gelten. Den Ordnernamen nicht ändern.
 
 ## Bekannte Punkte
 

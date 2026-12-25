@@ -491,7 +491,7 @@ func _build_reader() -> void:
 
 
 func _build_menu() -> void:
-	_menu = MenuBoard.new("AURELIA", "", "[Esc] Weiterspielen", true)
+	_menu = MenuBoard.new("AETHERFALL", "", "[Esc] Weiterspielen", true)
 	add_child(_menu)
 	var box := _menu.column
 	box.add_theme_constant_override("separation", 4)
@@ -620,7 +620,7 @@ func _toggle_satchel() -> void:
 
 
 func show_start_menu() -> void:
-	_start = MenuBoard.new("AURELIA", "Eine Stadt, die alles trägt, was du vergessen willst.", "", true)
+	_start = MenuBoard.new("AETHERFALL", "Eine Stadt, die alles trägt, was du vergessen willst.", "", true)
 	add_child(_start)
 	_start.column.add_theme_constant_override("separation", 12)
 	if SaveGame.exists():

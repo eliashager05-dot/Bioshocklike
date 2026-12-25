@@ -1,4 +1,4 @@
-"""Builds, rigs and animates the residents of Vesperine. They wear smooth porcelain "evening faces".
+"""Builds, rigs and animates the residents of Aurelia. They wear smooth porcelain "evening faces".
 Run: blender -b --factory-startup -P tools/blender/citizen.py -- assets/models [--kind KIND] [--preview dir]
 KIND: woman (gown and flower hat), lady (walking suit), woman_sit (gown on a chair), man (morning coat), worker (apron and cap), boy (cap, for the monument)"""
 import math

@@ -31,8 +31,8 @@ switch ($Task) {
         & $godot --headless --path . --import
         & $godot --headless --path . -s tools/build_faces.gd
     }
-    "pack"    { & $godot --headless --path . --export-pack "Windows Desktop" build/vesperine.pck }
-    "export"  { & $godot --headless --path . --export-release "Windows Desktop" build/Vesperine.exe }
+    "pack"    { & $godot --headless --path . --export-pack "Windows Desktop" build/aetherfall.pck }
+    "export"  { & $godot --headless --path . --export-release "Windows Desktop" build/Aetherfall.exe }
     default   { Write-Error "Unknown task: $Task"; exit 2 }
 }
 exit $LASTEXITCODE

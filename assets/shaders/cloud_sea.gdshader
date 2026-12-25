@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 
-// The sea of clouds under Vesperine: a displaced plane, shaded as a soft volume lit by a low sun.
+// The sea of clouds under Aurelia: a displaced plane, shaded as a soft volume lit by a low sun.
 
 uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
 uniform vec2 drift = vec2(0.0);

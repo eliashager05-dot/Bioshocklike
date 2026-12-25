@@ -1,4 +1,4 @@
-"""Sculpts the faces of Vesperine: head, eyes, hair and expressions of one person per file.
+"""Sculpts the faces of Aurelia: head, eyes, hair and expressions of one person per file.
 Needs the free Blender extension MPFB (extensions.blender.org) with the pack "MakeHuman System Assets" (both CC0 for what they produce).
 Run: blender -b -P tools/blender/face.py -- assets/models/faces [--only name,name] [--preview dir]
 The head sits in the rest pose of the common skeleton (humanoid.py), so any face fits any citizen."""

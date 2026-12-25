@@ -27,7 +27,9 @@ const PAD_AXES := {
 
 func _init() -> void:
 	var s := {
-		"application/config/name": "Vesperine",
+		"application/config/name": "Aetherfall",
+		"application/config/use_custom_user_dir": true,  # Saves stay where they were before the game got its name.
+		"application/config/custom_user_dir_name": "Godot/app_userdata/Vesperine",
 		"application/config/version": "0.3.0",
 		"application/run/main_scene": "res://world/main.tscn",
 		"display/window/size/viewport_width": 1920,
