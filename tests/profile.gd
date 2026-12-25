@@ -1,6 +1,7 @@
 extends Node
 ## Frame times while a lot is going on: eight awake enemies, shots, fire, lightning, explosions, shields.
 ## Run windowed: godot --path . --resolution 1920x1080 --disable-vsync res://tests/profile.tscn [-- quality=0|1|2]
+## "-- walk" runs through the day city instead, turning the head like a player does, and names the places of the long frames.
 
 const PLACES := [
 	["res://world/weather_station.scn", "station", Vector3(0, 0.1, 9), 0.0],
@@ -27,6 +28,10 @@ func _ready() -> void:
 		if argument.begins_with("quality="):
 			Settings.quality = int(argument.trim_prefix("quality="))
 			Settings.apply()
+	if "walk" in OS.get_cmdline_user_args():
+		await _walk()
+		get_tree().quit()
+		return
 	for place: Array in PLACES:
 		await _measure(place)
 	get_tree().quit()
@@ -100,6 +105,39 @@ func _measure(place: Array) -> void:
 				Fx.shock_ring(player.global_position + ahead * Vector3(-1.0, 0.05, -5.0), 4.0, 0.5, Color(1.0, 0.6, 0.3))
 			await _seconds(0.1)
 		_report(place[1] + (", fight 1" if run == 0 else ", fight 2"))
+
+
+const WAY: Array[Vector3] = [Vector3(71.5, 0.1, 0.5), Vector3(97, 0.1, 3.5), Vector3(107, 0.1, -10), Vector3(107, 0.1, -24), Vector3(107, 2.1, -50), Vector3(107, 2.1, -66), Vector3(100, 2.1, -80), Vector3(107, 2.1, -92), Vector3(107, 2.1, -118)]
+
+
+func _walk() -> void:
+	get_tree().set_meta("start_level", "res://world/city.scn")
+	main = (load("res://world/main.tscn") as PackedScene).instantiate()
+	add_child(main)
+	player = main.get("player")
+	await _seconds(1.0)
+	for round in 2:
+		player.teleport(Transform3D(Basis.IDENTITY, WAY[0]))
+		await _seconds(1.0)
+		for i in WAY.size() - 1:
+			_begin()
+			var from := WAY[i]
+			var long := from.distance_to(WAY[i + 1])
+			var gone := 0.0
+			var spots: Array = []
+			while gone < long:
+				await get_tree().process_frame
+				gone += get_process_delta_time() * 5.0
+				var at := from.lerp(WAY[i + 1], minf(gone / long, 1.0))
+				player.global_position = at
+				player.reset_physics_interpolation()
+				var way := WAY[i + 1] - from
+				player.view.yaw = atan2(-way.x, -way.z) + sin(gone * 0.45) * 1.1
+				if not _times.is_empty() and _times[-1] > 20.0:
+					spots.append("%.0f ms %v" % [_times[-1], at.snappedf(1.0)])
+			_report("round %d, leg %d" % [round + 1, i + 1])
+			if not spots.is_empty():
+				print("      ", spots.slice(0, 12))
 
 
 func _begin() -> void:

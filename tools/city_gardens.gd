@@ -171,6 +171,10 @@ func _palm_house() -> void:
 			kit.solid("stone", Transform3D(Basis(Vector3.UP, deg_to_rad(deg)), G + _polar(deg, 10.6, 0.6)), Vector3(deg_to_rad(step) * 10.6 * 1.05, 1.2, 4.4))
 			_palm(G + _polar(deg, 11.0 - 0.9 * (i % 2), 0.3), 3.6 + 2.6 * absf(sin(deg)), int(deg))
 			_flowers(G + _polar(deg, 9.3, 0.3), Vector2(2.0, 1.6), 22, ["petals", "sailcloth", "violet"] if i % 2 else ["cream", "petals"], int(deg) + 5)
+			kit.chunk = "fine_palm%d" % (int(deg) / 45)
+			for p: Vector3 in [Vector3(9.4, 0.6, 26), Vector3(10.6, -0.5, 40), Vector3(11.8, 0.45, 40)]:  # What grows in the shade.
+				c.blooms(G + _polar(deg + step * p.y * 0.5, p.x, 0.31), Vector2(1.7, 1.2), int(p.z), Basis.IDENTITY, 0.34, ["leaves", "violet"] if i % 2 else ["leaves"])
+			kit.chunk = "palm_house"
 	_memory_tree()
 	_paper(G + Vector3(-3.4, 0.86, 6.9), 160.0, "gardener_note")
 	kit.lathe("copper", MeshKit.at(G + Vector3(-3.4, 0, 6.9)), [Vector2(0.3, 0), Vector2(0.24, 0.08), Vector2(0.05, 0.16), Vector2(0.05, 0.8), Vector2(0.3, 0.84), Vector2(0, 0.85)], 18)
@@ -204,7 +208,19 @@ func _memory_tree() -> void:
 		ends.append(points[9])
 	for i in 7:  # Roots over the edge of the bed.
 		var a := TAU * i / 7.0 + 0.3
-		kit.tube("bark", [G + Vector3(sin(a) * 0.6, 0.9, cos(a) * 0.6), G + Vector3(sin(a + 0.3) * 1.7, 0.62, cos(a + 0.3) * 1.7), G + Vector3(sin(a + 0.15) * 2.9, 0.52, cos(a + 0.15) * 2.9)], 0.11, 6)
+		var root := PackedVector3Array()
+		for n in 11:
+			var u := n / 10.0
+			var turn := a + 0.32 * sin(u * 4.4 + i) * u
+			root.append(G + Vector3(sin(turn), 0, cos(turn)) * lerpf(0.5, 2.95, u) + Vector3.UP * (0.47 + 0.75 * pow(1.0 - u, 3.0) + 0.06 * sin(u * 9.0 + i * 2.0) - 0.16 * u))
+		for n in 10:
+			var thick := lerpf(0.2, 0.05, n / 9.0)
+			kit.tube("bark", [root[n], root[n + 1]], thick, 9)
+			kit.sphere("bark", root[n + 1], thick, 9)
+	kit.chunk = "fine_tree_bed"
+	for i in 14:
+		c.blooms(G + _polar(i * 25.7 + 8.0, 1.5 + 0.95 * (i % 2), 0.42), Vector2(1.0, 0.9), 26, Basis.IDENTITY, 0.24, ["leaves", "petals_white"] if i % 3 else ["leaves", "violet"])
+	kit.chunk = "palm_house"
 	for p in ends:
 		c.foliage(p + Vector3.UP * 0.35, 1.15, 1100)
 	# Vessels in the branches, each with a name tag nobody reads.
@@ -270,6 +286,9 @@ func _grove() -> void:
 	for i in spots.size():
 		var p: Vector3 = G + spots[i]
 		kit.lathe("marble", MeshKit.at(p), [Vector2(1.5, 0), Vector2(1.5, 0.3), Vector2(1.3, 0.34), Vector2(1.25, 0.22), Vector2(0, 0.3)], 24)
+		kit.lathe("soil", MeshKit.at(p), [Vector2(1.28, 0.25), Vector2(0.6, 0.33), Vector2(0, 0.38)], 24)
+		kit.lathe("bark", MeshKit.at(p), [Vector2(0.4, 0.28), Vector2(0.27, 0.42), Vector2(0.19, 0.75)], 10)
+		c.blooms(p + Vector3.UP * 0.3, Vector2(1.9, 1.9), 60, Basis.IDENTITY, 0.2, ["leaves", "violet"] if i % 2 else ["leaves", "petals_white"])
 		kit.tube("bark", [p, p + Vector3(0.1, 1.3, 0.05), p + Vector3(-0.05, 2.7, 0.0)], 0.17, 8)
 		c.foliage(p + Vector3.UP * 3.9, 1.7, 1100)
 		kit.solid("wood", MeshKit.at(p + Vector3.UP * 1.3), Vector3(0.6, 2.6, 0.6))
@@ -450,7 +469,7 @@ func _rose_walk() -> void:
 func _sleeping_head(p: Vector3) -> void:
 	kit.chunk = "sleeping_head"
 	var tilt := Transform3D(Basis(Vector3.UP, deg_to_rad(-52.0)) * Basis(Vector3.RIGHT, deg_to_rad(-38.0)), p + Vector3.UP * 1.75)
-	_face(kit, tilt, 25.0, 2.5, 40)
+	_sculpted_head(tilt * MeshKit.at(Vector3(0, -0.25, -0.15), Vector3(0, 180, 0)), "woman_a", 23.0)
 	for i in 90:  # Grass and ivy have grown into hair.
 		var a := deg_to_rad(-100.0 + 200.0 * fmod(i * 0.618, 1.0))
 		var r := lerpf(0.68, 1.0, fmod(i * 0.377, 1.0))
@@ -468,6 +487,42 @@ func _sleeping_head(p: Vector3) -> void:
 	kit.box("walnut", plate * MeshKit.at(Vector3(0, 0.4, -0.05)), Vector3(0.08, 0.8, 0.06))
 	kit.box("board_green", plate * MeshKit.at(Vector3(0, 0.85, 0), Vector3(-20, 0, 0)), Vector3(1.1, 0.5, 0.05), 0.01)
 	_small_sign("DIE SCHLAFENDE\nWecken verboten", plate * MeshKit.at(Vector3(0, 0.85, 0.03), Vector3(-20, 0, 0)), 0.11, Color(1.0, 0.84, 0.5))
+
+
+## Head of one of the citizens as a sculpture: eyes shut, glazed white. `xf` is the middle of the head, looking along -Z.
+func _sculpted_head(xf: Transform3D, who: String, size: float) -> void:
+	var source := (load("res://assets/models/faces/%s.glb" % who) as PackedScene).instantiate()
+	var mesh := (source.find_child("Face", true, false) as MeshInstance3D).mesh as ArrayMesh
+	var middle := Vector3(0, 1.712, 0.0)
+	var weights := {&"blink": 1.0, &"smile": 0.25}
+	for surface in mesh.get_surface_count():
+		var part := mesh.surface_get_material(surface).resource_name
+		if not (part.begins_with("face_skin") or part.begins_with("face_brows")):
+			continue
+		var arrays := mesh.surface_get_arrays(surface)
+		var spots := (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).duplicate()
+		var normals := (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array).duplicate()
+		var shapes := mesh.surface_get_blend_shape_arrays(surface)
+		for shape in mesh.get_blend_shape_count():
+			var weight: float = weights.get(mesh.get_blend_shape_name(shape), 0.0)
+			if weight == 0.0:
+				continue
+			var moved: PackedVector3Array = shapes[shape][Mesh.ARRAY_VERTEX]
+			var turned: PackedVector3Array = shapes[shape][Mesh.ARRAY_NORMAL]
+			var own := 1.0 if mesh.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_NORMALIZED else 0.0
+			for i in spots.size():
+				spots[i] += (moved[i] - own * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)[i]) * weight
+				normals[i] += (turned[i] - own * (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)[i]) * weight
+		var order: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i in range(0, order.size(), 3):
+			var a := order[i]
+			var b := order[i + 1]
+			var d := order[i + 2]
+			if spots[a].z > 0.075:  # The back of the head lies in the ground.
+				continue
+			kit.triangle("statue" if part.begins_with("face_skin") else "copper", xf * ((spots[a] - middle) * size), xf * ((spots[b] - middle) * size), xf * ((spots[d] - middle) * size),
+					(xf.basis * normals[a]).normalized(), (xf.basis * normals[b]).normalized(), (xf.basis * normals[d]).normalized())
+	source.free()
 
 
 ## Floral clock: twelve hours in bloom, the hands grown over.

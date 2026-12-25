@@ -140,6 +140,9 @@ keine geworfenen Gegenstände)
 - **Fotos statt Rechenbild:** Liegt `assets/textures/photo/<name>_albedo.jpg` vor, nimmt `_surface()` dieses. Import mit `tools/import_photos.gd`.
 - **Fenster:** `glazing.gdshader` zeichnet Zimmer und Vorhänge aus einer Nummer je Fenster, `City.light_windows()` schaltet das Licht. `shop_back.gdshader` zeichnet Regale.
 - **Fernsicht:** `facade.gdshader` malt ganze Hausfronten auf glatte Wände. `MeshKit.distant` spart Kanten an dünnen Teilen.
+- **Bilder an den Wänden:** `tools/paint_pictures.tscn -- <Ordner mit Ansichten>` rendert Figuren und filtert sie mit `tools/art.gdshader` zu Ölbild oder Foto nach `assets/textures/art`. Danach `--import`, dann die Level backen. `_picture()` und `_frame()` hängen sie per Namen auf.
+- **Glasgefäße:** `_glass_glow()` legt Materialien mit `vessel.gdshader` an.
+- **Unfertige Stellen suchen:** `tests/capture_tour.tscn -- level=city count=36 seed=1 [close] [night]` besucht zufällige begehbare Punkte, `at=x,y,z,tx,ty,tz;…` feste Ansichten.
 - **Pflanzen:** `kit.card()`, `frond()` und `bough()` setzen Bilder aus `tools/generate_foliage.gd` als Karten mit `foliage.gdshader`.
 - **Zufall:** Schmuck würfelt mit `c._own(ort)`. Der gemeinsame Zufallsgenerator bestimmt Orte mit Kollision und darf nicht öfter oder seltener gezogen werden.
   Nach jedem Backen `tests/layout_check.tscn` laufen lassen.

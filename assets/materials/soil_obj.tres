@@ -1,0 +1,30 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_ni2ij"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/stucco_albedo.jpg" id="2_8niwj"]
+[ext_resource type="Texture2D" path="res://assets/materials/cloud_noise.tres" id="3_a7oye"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/stucco_normal.jpg" id="4_twoxk"]
+[ext_resource type="Texture2D" path="res://assets/textures/photo/stucco_orm.jpg" id="5_ayyph"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ni2ij")
+shader_parameter/albedo_map = ExtResource("2_8niwj")
+shader_parameter/normal_map = ExtResource("4_twoxk")
+shader_parameter/orm_map = ExtResource("5_ayyph")
+shader_parameter/noise = ExtResource("3_a7oye")
+shader_parameter/tint = Color(0.18, 0.115, 0.072, 1)
+shader_parameter/metres = 0.6
+shader_parameter/paint = null
+shader_parameter/relief = 1.0
+shader_parameter/fine = 1.0
+shader_parameter/shine = null
+shader_parameter/metal = null
+shader_parameter/bevel = 0.022
+shader_parameter/worn = Color(1, 0.96, 0.88, 1)
+shader_parameter/wear = 0.4
+shader_parameter/dirt = null
+shader_parameter/grime = 0.6
+shader_parameter/drift = null
+shader_parameter/local_space = true
+metadata/base = "stucco"

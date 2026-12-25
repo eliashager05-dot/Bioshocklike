@@ -276,22 +276,57 @@ func _terrain() -> void:
 	shape.map_data = heights
 	kit.solid_shape("snow", MeshKit.at(Vector3(0, 0, ORIGIN_Z)), shape)
 
-	kit.chunk = "mountains"
-	for ring: Array in [[240.0, 60.0, 5], [420.0, 130.0, 21]]:
-		for s in 90:
-			var p: Array[Vector3] = []
-			for k in 2:
-				var a := TAU * (s + k) / 90.0
-				var n := absf(_noise.get_noise_2d(cos(a) * 60.0 + ring[2] * 9.0, sin(a) * 60.0))
-				var d := Vector3(sin(a), 0, cos(a))
-				p.append(d * ring[0] + Vector3.DOWN * 40.0)
-				p.append(d * (ring[0] + 50.0) + Vector3.UP * (ring[1] * (0.35 + n * 1.5)))
-			var normal := (Vector3.UP * 0.7 - p[0].normalized()).normalized()
-			kit.quad("mountain", p[0], p[2], p[3], p[1], normal)
+	_far_range()
 
 	station.spawn = _add(Marker3D.new(), "Spawn", Transform3D(
 			Basis.looking_at(Vector3(path_x(62.0) - path_x(72.0), 0, -10)),
 			Vector3(path_x(72.0), ground(path_x(72.0), 72.0) + 0.1, 72.0))) as Marker3D
+
+
+## The range beyond the valley: a ring of ridges with gullies, only to be looked at.
+func _far_range() -> void:
+	const AROUND := 540
+	const OUT := 60
+	var ridges := FastNoiseLite.new()
+	ridges.seed = 12
+	ridges.frequency = 0.0026
+	ridges.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	ridges.fractal_octaves = 5
+	ridges.fractal_gain = 0.36
+	ridges.domain_warp_enabled = true
+	ridges.domain_warp_amplitude = 34.0
+	ridges.domain_warp_frequency = 0.007
+	var height := func(x: float, z: float) -> float:
+		var r := Vector2(x, z).length()
+		var crest := ridges.get_noise_2d(x, z) * 0.5 + 0.5
+		var high := lerpf(40.0, 175.0, smoothstep(190.0, 430.0, r))
+		return lerpf(-30.0, 6.0, smoothstep(108.0, 145.0, r)) + pow(crest, 1.5) * high * smoothstep(135.0, 260.0, r) - 60.0 * smoothstep(500.0, 540.0, r)
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	for j in OUT + 1:
+		var r := lerpf(108.0, 540.0, j / float(OUT))
+		for i in AROUND + 1:
+			var a := TAU * (i % AROUND) / AROUND
+			var x := sin(a) * r
+			var z := cos(a) * r
+			vertices.append(Vector3(x, height.call(x, z), z))
+			normals.append(Vector3(height.call(x - 3.0, z) - height.call(x + 3.0, z), 6.0, height.call(x, z - 3.0) - height.call(x, z + 3.0)).normalized())
+			if i < AROUND and j < OUT:
+				var q := j * (AROUND + 1) + i
+				indices.append_array([q, q + 1, q + AROUND + 1, q + 1, q + AROUND + 2, q + AROUND + 1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var far := MeshInstance3D.new()
+	far.mesh = mesh
+	far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	far.set_surface_override_material(0, mats["mountain"])
+	_add(far, "FarRange")
 
 
 func _path_lanterns() -> void:

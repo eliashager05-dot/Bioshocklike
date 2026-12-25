@@ -114,6 +114,20 @@ func _foyer() -> void:
 ## Waiting room of the last lift: mahogany, velvet, and the gallery of everybody who came up before.
 func _foyer_dressing() -> void:
 	kit.chunk = "foyer_dressing"
+	# Coffered ceiling with bosses where the beams meet, a rosette over every lamp.
+	for z: float in [-4.6, -0.8, 3.0, 6.8]:
+		kit.box("mahogany", MeshKit.at(Vector3(0, 6.35, z)), Vector3(13.4, 0.22, 0.34), 0.03)
+		kit.box("gold", MeshKit.at(Vector3(0, 6.235, z)), Vector3(13.2, 0.012, 0.05))
+	for x: float in [-3.4, 3.4]:
+		kit.box("mahogany", MeshKit.at(Vector3(x, 6.36, 1.0)), Vector3(0.3, 0.2, 13.4), 0.03)
+		kit.box("gold", MeshKit.at(Vector3(x, 6.255, 1.0)), Vector3(0.05, 0.012, 13.2))
+		for z: float in [-4.6, -0.8, 3.0, 6.8]:
+			kit.lathe("gold", MeshKit.at(Vector3(x, 6.24, z), Vector3(180, 0, 0)), [Vector2(0.24, 0), Vector2(0.23, 0.03), Vector2(0.15, 0.05), Vector2(0.13, 0.1), Vector2(0.05, 0.14), Vector2(0, 0.2)], 20)
+	for rosette: Vector2 in [Vector2(-2.8, 0.5), Vector2(3.4, 0.5), Vector2(0.3, 1.0)]:
+		var up := MeshKit.at(Vector3(0, 6.45 if rosette.y > 0.6 else 6.24, rosette.x), Vector3(180, 0, 0)).scaled_local(Vector3(rosette.y, 1, rosette.y))
+		kit.lathe("dressed", up, [Vector2(1.0, 0), Vector2(0.98, 0.04), Vector2(0.86, 0.06), Vector2(0.82, 0.03), Vector2(0.6, 0.04), Vector2(0.4, 0.09), Vector2(0.22, 0.1), Vector2(0.16, 0.16), Vector2(0, 0.2)], 40)
+		for i in 16:
+			kit.lathe("gold", up * MeshKit.at(_polar(i * 22.5, 0.7, 0.03), Vector3(0, i * 22.5, 0)), [Vector2(0.075, 0), Vector2(0.055, 0.03), Vector2(0, 0.045)], 8)
 	for s: float in [-1.0, 1.0]:
 		var wall := s * 6.7
 		kit.panelling(Z, wall, -s, -5.7, 7.7, [], 1.1, "mahogany")
@@ -136,7 +150,7 @@ func _foyer_dressing() -> void:
 		var place := MeshKit.at(Vector3(s * 6.62, 2.75, [-4.6, -0.8, 3.0, 6.8][i / 2 % 4]), Vector3(0, -s * 90.0, 0))
 		if i >= 8:
 			place = MeshKit.at(Vector3([-4.6, 4.6, 4.6][i - 8], 2.75, 7.68 if i == 10 else -5.68), Vector3(0, 180.0 if i == 10 else 0.0, 0))
-		_picture(place, 0.95, 1.3, "portrait" if i < 10 else "")
+		_picture(place, 0.95, 1.3, "visit_%d" % i if i < 10 else "")
 		kit.box("gold", place * MeshKit.at(Vector3(0, -0.92, 0.03)), Vector3(0.7, 0.2, 0.03), 0.01)
 		_small_sign("%d. Besuch" % (i + 1) if i < 10 else "11. Besuch\nBitte stillhalten", place * MeshKit.at(Vector3(0, -0.92, 0.05)), 0.09 if i < 10 else 0.065, Color(0.12, 0.06, 0.02))
 	_chandelier(Vector3(0, 4.9, 0.3), 6.5, 1.3)
@@ -451,7 +465,7 @@ func _round_hall() -> void:
 	kit.lathe("gold", MeshKit.at(HC), [Vector2(1.7, 9.9), Vector2(1.9, 10.3), Vector2(1.1, 11.4), Vector2(0.3, 12.2), Vector2(0.2, 15.0)], 36)
 	for i in 10:
 		var deg := i * 36.0
-		kit.tube("gold", [HC + _polar(deg, 1.9, 1.9), HC + _polar(deg, 2.75, 4.2), HC + _polar(deg, 2.9, 6.2), HC + _polar(deg, 2.4, 8.8), HC + _polar(deg, 1.5, 10.3)], 0.07, 8)
+		kit.tube("gold", [HC + _polar(deg, 1.45, 2.0), HC + _polar(deg, 2.0, 2.8), HC + _polar(deg, 2.42, 3.6), HC + _polar(deg, 2.68, 4.8), HC + _polar(deg, 2.73, 6.0), HC + _polar(deg, 2.62, 7.4), HC + _polar(deg, 2.32, 8.6), HC + _polar(deg, 1.9, 9.5), HC + _polar(deg, 1.45, 10.2)], 0.07, 8)
 	for i in 6:
 		var deg := i * 60.0 + 30.0
 		kit.tube("copper", [HC + _polar(deg, 1.2, 11.2), HC + _polar(deg, 6.0, 15.5), HC + _polar(deg, 13.0, 14.6), HC + _polar(deg, HR - 0.3, 12.2)], 0.2, 8)

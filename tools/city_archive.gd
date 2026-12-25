@@ -177,9 +177,9 @@ func _archive_shell() -> void:
 func _make_vessel(glow: String) -> ArrayMesh:
 	var holder := Node3D.new()
 	var k := kit.part(holder)
-	k.lathe("gold", Transform3D.IDENTITY, [Vector2(0.09, 0), Vector2(0.1, 0.03), Vector2(0.06, 0.05)], 8)
-	k.lathe(glow, Transform3D.IDENTITY, [Vector2(0.06, 0.05), Vector2(0.115, 0.13), Vector2(0.11, 0.26), Vector2(0.05, 0.34)], 9)
-	k.lathe("gold", Transform3D.IDENTITY, [Vector2(0.085, 0.32), Vector2(0.05, 0.38), Vector2(0.0, 0.44)], 7)
+	k.lathe("gold", Transform3D.IDENTITY, [Vector2(0.09, 0), Vector2(0.1, 0.03), Vector2(0.06, 0.05)], 14)
+	k.lathe(glow, Transform3D.IDENTITY, [Vector2(0.06, 0.05), Vector2(0.115, 0.13), Vector2(0.11, 0.26), Vector2(0.05, 0.34)], 16)
+	k.lathe("gold", Transform3D.IDENTITY, [Vector2(0.085, 0.32), Vector2(0.05, 0.38), Vector2(0.0, 0.44)], 14)
 	k.flush()
 	var mesh := ArrayMesh.new()
 	for part: MeshInstance3D in holder.get_children():

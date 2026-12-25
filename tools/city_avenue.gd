@@ -184,7 +184,13 @@ func _street() -> void:
 
 func _tub_tree(p: Vector3) -> void:
 	kit.lathe("marble", MeshKit.at(p), [Vector2(0.75, 0), Vector2(0.9, 0.6), Vector2(0.95, 0.7), Vector2(0.78, 0.7), Vector2(0.72, 0.58), Vector2(0, 0.58)], 20)
-	kit.tube("walnut", [p + Vector3.UP * 0.5, p + Vector3.UP * 2.5], 0.07, 8)
+	kit.lathe("soil", MeshKit.at(p), [Vector2(0.75, 0.62), Vector2(0.4, 0.67), Vector2(0, 0.7)], 20)
+	kit.tube("bark", [p + Vector3.UP * 0.5, p + Vector3(0.03, 1.2, -0.02), p + Vector3(-0.02, 1.9, 0.02), p + Vector3.UP * 2.5], 0.075, 9)
+	kit.lathe("bark", MeshKit.at(p), [Vector2(0.15, 0.62), Vector2(0.1, 0.74), Vector2(0.076, 0.95)], 9)
+	var before := kit.chunk
+	kit.chunk = "fine_tub%d" % int(p.x / 12.0)
+	c.blooms(p + Vector3.UP * 0.66, Vector2(1.1, 1.1), 34, Basis.IDENTITY, 0.16, ["leaves", "petals_white"])
+	kit.chunk = before
 	c.foliage(p + Vector3.UP * 3.2, 1.0, 650)
 	kit.solid("stone", MeshKit.at(p + Vector3.UP * 1.2), Vector3(1.5, 2.4, 1.5))
 
@@ -654,12 +660,7 @@ func _house_nine() -> void:
 	_paper(Vector3(HX - 2.75, 0.81, 12.75), 200.0, "house_nine")
 	for i in 5:  # Portraits: every third face has been cut out.
 		var p := Vector3(HX - 5.0 + i * 1.15, 2.2 + 0.15 * (i % 2), 15.44)
-		kit.box("gold", MeshKit.at(p), Vector3(0.62, 0.8, 0.05), 0.015)
-		kit.box("book_c", MeshKit.at(p + Vector3(0, 0, -0.026)), Vector3(0.5, 0.68, 0.01))
-		kit.box("linen_flat", MeshKit.at(p + Vector3(-0.1, -0.16, -0.032)), Vector3(0.17, 0.3, 0.005))
-		kit.cylinder("porcelain", MeshKit.at(p + Vector3(-0.1, 0.07, -0.034), Vector3(90, 0, 0)), 0.062, 0.006, 20)
-		kit.box("cloth_wine", MeshKit.at(p + Vector3(0.12, -0.2, -0.032)), Vector3(0.13, 0.22, 0.005))
-		kit.cylinder("black", MeshKit.at(p + Vector3(0.12, -0.02, -0.034), Vector3(90, 0, 0)), 0.066, 0.006, 20)
+		_picture(MeshKit.at(p + Vector3(0, 0, 0.03), Vector3(0, 180, 0)), 0.5, 0.68, "family_%d" % (i % 3))
 	kit.tube("walnut", [Vector3(HX + 5.4, 0.05, 10.3), Vector3(HX + 5.4, 1.9, 10.3)], 0.03, 8)
 	kit.lathe("cloth_wine", MeshKit.at(Vector3(HX + 5.4, 0.55, 10.3)), [Vector2(0.3, 0), Vector2(0.24, 0.7), Vector2(0.2, 1.05), Vector2(0.06, 1.2)], 18)
 	kit.box("cloth_red", MeshKit.at(Vector3(HX - 2.4, 0.06, 12.4)), Vector3(3.6, 0.02, 3.0))

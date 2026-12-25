@@ -124,18 +124,12 @@ func _lit_board(xf: Transform3D, size: Vector2, lines: Array, ground := "board",
 
 
 func _picture(xf: Transform3D, w: float, h: float, art := "") -> void:
-	kit.box("gold", xf * MeshKit.at(Vector3(0, 0, 0.025)), Vector3(w + 0.12, h + 0.12, 0.05), 0.02)
-	kit.box("board", xf * MeshKit.at(Vector3(0, 0, 0.045)), Vector3(w + 0.03, h + 0.03, 0.02))
-	kit.box("paper" if art != "sea" else "bluegrey", xf * MeshKit.at(Vector3(0, 0, 0.056)), Vector3(w, h, 0.006))
-	match art:
-		"portrait":  # Sitters without features.
-			kit.cylinder("board", (xf * MeshKit.at(Vector3(0, -h * 0.34, 0.06), Vector3(90, 0, 0))), w * 0.3, 0.004, 20)
-			kit.cylinder("porcelain", (xf * MeshKit.at(Vector3(0, h * 0.08, 0.062), Vector3(90, 0, 0))), w * 0.15, 0.004, 18)
-			kit.box("board", xf * MeshKit.at(Vector3(0, h * 0.24, 0.063)), Vector3(w * 0.4, h * 0.05, 0.004))
-		"sea":
-			kit.box("board_blue", xf * MeshKit.at(Vector3(0, -h * 0.28, 0.06)), Vector3(w, h * 0.42, 0.004))
-			kit.cylinder("petals_yellow", xf * MeshKit.at(Vector3(w * 0.2, h * 0.12, 0.06), Vector3(90, 0, 0)), h * 0.1, 0.004, 16)
-			kit.box("cream_flat", xf * MeshKit.at(Vector3(-w * 0.15, -h * 0.1, 0.064), Vector3(0, 0, 18)), Vector3(w * 0.05, h * 0.3, 0.003))
+	kit.box("board", xf * MeshKit.at(Vector3(0, 0, 0.012)), Vector3(w + 0.06, h + 0.06, 0.024))
+	_picture_frame(xf, w, h, "gold", 0.1, 0.075)
+	if art.is_empty():
+		kit.box("paper", xf * MeshKit.at(Vector3(0, 0, 0.026)), Vector3(w, h, 0.006))
+	else:
+		_art(xf * MeshKit.at(Vector3(0, 0, 0.028)), w, h, art)
 
 
 ## Upholstered treatment chair with a footrest, facing +Z.
@@ -269,7 +263,7 @@ func _cafe_parlour(x: float) -> void:
 	var east := x + 6.17
 	_poster(MeshKit.at(Vector3(east, 2.6, 11.2), Vector3(0, -90, 0)), Vector2(1.15, 1.6), "LEICHT IST RECHT", "Die Waage lügt nicht. Sie vergisst nur.", "sail_red", Color(1.0, 0.86, 0.55), "scale")
 	_poster(MeshKit.at(Vector3(east, 2.6, 16.8), Vector3(0, -90, 0)), Vector2(1.15, 1.6), "LÄCHELN GENÜGT", "Gesichter nach Maß, gleich gegenüber", "board_green", Color(1.0, 0.86, 0.55), "face")
-	_picture(MeshKit.at(Vector3(east, 2.75, 14.0), Vector3(0, -90, 0)), 1.5, 0.95, "sea")
+	_picture(MeshKit.at(Vector3(east, 2.75, 14.0), Vector3(0, -90, 0)), 1.5, 0.95, "clouds")
 	for p: Vector3 in [Vector3(x - 5.6, 0.05, 10.2), Vector3(x + 5.6, 0.05, 17.6), Vector3(x + 5.6, 0.05, 10.2)]:
 		c.urn(p, 0.85)
 		for i in 9:  # Potted palm.

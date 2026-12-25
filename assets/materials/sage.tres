@@ -17,6 +17,7 @@ shader_parameter/tint = Color(0.52, 0.66, 0.55, 1)
 shader_parameter/metres = 3.0
 shader_parameter/paint = null
 shader_parameter/relief = 1.0
+shader_parameter/fine = 1.0
 shader_parameter/shine = null
 shader_parameter/metal = null
 shader_parameter/bevel = 0.022

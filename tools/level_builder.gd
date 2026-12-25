@@ -41,6 +41,8 @@ const LOOK := {
 	"parterre": [Color(0.8, 0.72, 0.6), 0.1, 0.3, 0.0, 1.2], "bark": [Color(0.4, 0.33, 0.26), 0.0, 0.2, 0.0, 1.5],
 	"brick_dark": [Color(0.75, 0.42, 0.3), 0.3, 0.6, 0.02, 1.3], "slate": [Color(0.5, 0.52, 0.56), 0.3, 0.4, 0.02, 1.4], "rooftile": [Color(0.8, 0.5, 0.36), 0.3, 0.4, 0.02, 1.4]}
 
+const FINE: PackedStringArray = ["stucco", "plaster", "concrete"]  ## Even surfaces: no pattern that a finer layer could disturb.
+
 
 func _make_materials() -> void:
 	if not ResourceLoader.exists("res://assets/materials/cloud_noise.tres"):
@@ -117,6 +119,8 @@ func _surface(key: String, base: String, metres: float, tint := Color.WHITE, mor
 		m.set_shader_parameter("bevel", look[3])
 		m.set_shader_parameter("relief", look[4])
 		m.set_shader_parameter("local_space", moving)
+		if base in FINE:
+			m.set_shader_parameter("fine", 1.0)
 		for name: String in more:
 			m.set_shader_parameter(name, more[name])
 		m.set_meta("base", base)
@@ -468,6 +472,39 @@ func _glowing(key: String, color: Color, energy: float) -> void:
 	m.emission_enabled = true
 	m.emission = color
 	m.emission_energy_multiplier = energy
+	_store(key, m)
+
+
+## A picture from tools/paint_pictures.gd, cropped to w x h. `xf` is its middle, facing +Z.
+func _art(xf: Transform3D, w: float, h: float, name: String) -> void:
+	var key := "art_" + name
+	var texture := load("res://assets/textures/art/%s.jpg" % name) as Texture2D
+	if not mats.has(key):
+		var m := _plain(key, Color.WHITE, 0.55)
+		m.albedo_texture = texture
+		_store(key, m)
+	var crop := Vector2(minf(w / h * texture.get_height() / texture.get_width(), 1.0), minf(h / w * texture.get_width() / texture.get_height(), 1.0)) * 0.5
+	kit.quad(key, xf * Vector3(-w * 0.5, -h * 0.5, 0), xf * Vector3(w * 0.5, -h * 0.5, 0), xf * Vector3(w * 0.5, h * 0.5, 0), xf * Vector3(-w * 0.5, h * 0.5, 0), xf.basis.z,
+			[Vector2(0.5 - crop.x, 0.5 + crop.y), Vector2(0.5 + crop.x, 0.5 + crop.y), Vector2(0.5 + crop.x, 0.5 - crop.y), Vector2(0.5 - crop.x, 0.5 - crop.y)])
+
+
+## Moulded picture frame around w x h with mitred corners. `xf` is the middle of the picture at the wall.
+func _picture_frame(xf: Transform3D, w: float, h: float, mat: String, wide := 0.09, deep := 0.06) -> void:
+	var path := PackedVector2Array([Vector2(0, -h * 0.5), Vector2(-w * 0.5, -h * 0.5), Vector2(-w * 0.5, h * 0.5), Vector2(w * 0.5, h * 0.5), Vector2(w * 0.5, -h * 0.5), Vector2(0, -h * 0.5)])
+	var profile := PackedVector2Array()
+	for p: Vector2 in [Vector2(-0.02, 0.3), Vector2(0.0, 0.42), Vector2(0.1, 0.5), Vector2(0.16, 0.42), Vector2(0.32, 0.5), Vector2(0.52, 0.82), Vector2(0.66, 1.0), Vector2(0.8, 0.98), Vector2(0.86, 0.8), Vector2(1.0, 0.72), Vector2(1.0, 0.0)]:
+		profile.append(p * Vector2(wide, deep))
+	kit.surround(mat, xf, path, profile)
+
+
+## Blown glass with a light that drifts in it.
+func _glass_glow(key: String, color: Color, energy: float, grain := 3.0) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/vessel.gdshader")
+	m.set_shader_parameter("glow", color)
+	m.set_shader_parameter("energy", energy)
+	m.set_shader_parameter("grain", grain)
+	m.set_shader_parameter("noise", load("res://assets/materials/cloud_noise.tres"))
 	_store(key, m)
 
 

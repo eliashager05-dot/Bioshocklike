@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/art/visit_3.jpg" id="1_wmihp"]
+
+[resource]
+albedo_texture = ExtResource("1_wmihp")
+roughness = 0.55

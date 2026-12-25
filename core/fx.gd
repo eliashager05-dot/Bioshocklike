@@ -126,9 +126,10 @@ func _add(node: Node3D, position: Vector3) -> void:
 
 
 func _free_later(node: Node, seconds: float) -> void:
+	var id := node.get_instance_id()  # The node may be gone with its level by then.
 	get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
-		if is_instance_valid(node):
-			node.queue_free())
+		if is_instance_id_valid(id):
+			(instance_from_id(id) as Node).queue_free())
 
 
 static func _radial(stops: Array) -> GradientTexture2D:

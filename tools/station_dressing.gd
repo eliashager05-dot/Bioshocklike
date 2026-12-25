@@ -22,28 +22,13 @@ func _circle(xf: Transform3D, r: float, mat: String, depth := 0.01) -> void:
 
 ## Things on a wall take a transform facing +Z.
 func _frame(xf: Transform3D, w: float, h: float, art: String, title := "") -> void:
-	kit.box("fine_wood", xf * MeshKit.at(Vector3(0, 0, 0.02)), Vector3(w + 0.1, h + 0.1, 0.04), 0.012)
-	kit.box("brass", xf * MeshKit.at(Vector3(0, 0, 0.038)), Vector3(w + 0.02, h + 0.02, 0.012))
-	kit.box("card" if art in ["map", "chart", "note"] else "photo", xf * MeshKit.at(Vector3(0, 0, 0.046)), Vector3(w, h, 0.006))
+	kit.box("fine_wood", xf * MeshKit.at(Vector3(0, 0, 0.012)), Vector3(w + 0.05, h + 0.05, 0.024))
+	_picture_frame(xf, w, h, "fine_wood", 0.065, 0.062)
+	if art in ["map", "chart", "note"]:
+		kit.box("card", xf * MeshKit.at(Vector3(0, 0, 0.046)), Vector3(w, h, 0.006))
+	else:
+		_art(xf * MeshKit.at(Vector3(0, 0, 0.03)), w, h, art)
 	match art:
-		"people":  # The crew of a year; one head has been scratched out.
-			for i in 5:
-				var x := (i - 2) * w * 0.17
-				var y := h * (0.02 + 0.04 * (i % 2))
-				kit.box("black", xf * MeshKit.at(Vector3(x, y - h * 0.26, 0.052)), Vector3(w * 0.13, h * 0.36, 0.004), 0.002)
-				_circle(xf * MeshKit.at(Vector3(x, y, 0.054)), w * 0.045, "photo_light", 0.004)
-				if i == 3:
-					for s: float in [-1.0, 1.0]:
-						kit.box("dial", xf * MeshKit.at(Vector3(x, y, 0.058), Vector3(0, 0, 45 * s)), Vector3(w * 0.12, 0.006, 0.002))
-		"portrait":
-			kit.box("black", xf * MeshKit.at(Vector3(0, -h * 0.3, 0.052)), Vector3(w * 0.6, h * 0.36, 0.004), 0.002)
-			_circle(xf * MeshKit.at(Vector3(0, h * 0.06, 0.053)), w * 0.17, "photo_light", 0.004)
-			kit.box("black", xf * MeshKit.at(Vector3(0, h * 0.25, 0.055)), Vector3(w * 0.42, h * 0.07, 0.004), 0.002)
-		"mountain":
-			for m: Array in [[-0.2, 0.5, "photo_light"], [0.18, 0.62, "dial"], [0.0, 0.36, "black"]]:
-				var top := xf * Vector3(m[0] * w, -h * 0.5 + h * m[1], 0.055)
-				var n := xf.basis.z
-				kit.triangle(m[2], xf * Vector3((m[0] - 0.32) * w, -h * 0.48, 0.055), top, xf * Vector3((m[0] + 0.3) * w, -h * 0.48, 0.055), n, n, n)
 		"map":
 			for i in 9:  # Contour lines around the summit.
 				var ring := PackedVector3Array()
@@ -246,16 +231,16 @@ func _dress_hall() -> void:
 	for i in 5:
 		_gauge(west.call(-2.9 + i * 0.62, 1.95 + 0.12 * (i % 2)), 0.17, -80.0 + i * 37.0)
 	_frame(west.call(1.4, 2.0), 1.1, 0.75, "chart", "Luftdruck 1921 bis 1931")
-	_frame(west.call(2.6, 2.05), 0.45, 0.6, "portrait")
-	_frame(north.call(-6.6, 2.05), 0.95, 0.65, "people", "Besatzung 1910")
-	_frame(north.call(-5.4, 2.05), 0.95, 0.65, "people", "Besatzung 1920")
-	_frame(north.call(5.4, 2.05), 0.95, 0.65, "people", "Besatzung 1930")
-	_frame(north.call(6.7, 2.05), 0.75, 0.55, "mountain")
+	_frame(west.call(2.6, 2.05), 0.45, 0.6, "colleague")
+	_frame(north.call(-6.6, 2.05), 0.95, 0.65, "crew_0", "Besatzung 1910")
+	_frame(north.call(-5.4, 2.05), 0.95, 0.65, "crew_1", "Besatzung 1920")
+	_frame(north.call(5.4, 2.05), 0.95, 0.65, "crew_2", "Besatzung 1930")
+	_frame(north.call(6.7, 2.05), 0.75, 0.55, "station_front")
 	_placard(north.call(3.1, 2.15), 0.62, 0.8, "NORDSCHLEUSE", "Nur mit Dampf.\nNur zu zweit.", "warning", Color(0.95, 0.85, 0.65))
 	_placard(east.call(1.6, 2.0), 0.7, 0.95, "DIENSTPLAN", "Mo  Marenholt\nDi  Reuß\nMi  Marenholt\nDo  Reuß\nFr  der Besuch")
-	_frame(east.call(0.4, 1.95), 0.9, 0.7, "mountain", "Blick nach Süden")
+	_frame(east.call(0.4, 1.95), 0.9, 0.7, "south", "Blick nach Süden")
 	_frame(south.call(-7.2, 2.0), 0.8, 1.0, "chart")
-	_frame(south.call(2.4, 2.1), 0.7, 0.9, "portrait", "Der Stifter")
+	_frame(south.call(2.4, 2.1), 0.7, 0.9, "founder", "Der Stifter")
 	for s: Array in [[Vector3(1.9, 0, 9.6), 0.8, 9, 3], [Vector3(-4.6, 0, -2.6), 0.7, 11, 4], [Vector3(4.6, 0, 1.2), 0.9, 8, 5]]:
 		_litter(s[0], s[1], s[2], s[3])
 	_model_airship(MeshKit.at(Vector3(3.7, 6.2, 7.6), Vector3(0, 34, 4)), 2.6)
@@ -314,11 +299,11 @@ func _dress_study() -> void:
 	_globe(Vector3(-14.3, 0, 3.0), 0.34)
 	_armchair(MeshKit.at(Vector3(-14.3, 0, 5.9), Vector3(0, 80, 0)))
 	kit.chunk = "study_fine_walls"
-	_frame(MeshKit.at(Vector3(-14.97, 1.95, 6.0), Vector3(0, 90, 0)), 1.35, 0.95, "mountain", "Das Kaltenhorn, bevor es brummte")
+	_frame(MeshKit.at(Vector3(-14.97, 1.95, 6.0), Vector3(0, 90, 0)), 1.35, 0.95, "valley", "Das Kaltenhorn, bevor es brummte")
 	_frame(MeshKit.at(Vector3(-10.6, 1.9, 2.03)), 0.8, 1.0, "map")
-	_frame(MeshKit.at(Vector3(-9.55, 2.0, 2.03)), 0.5, 0.65, "portrait", "J.")
+	_frame(MeshKit.at(Vector3(-9.55, 2.0, 2.03)), 0.5, 0.65, "jonas", "J.")
 	_frame(MeshKit.at(Vector3(-8.53, 1.95, 7.9), Vector3(0, -90, 0)), 1.0, 0.75, "chart", "Besuche, nach Gewicht")
-	_frame(MeshKit.at(Vector3(-8.53, 2.0, 9.1), Vector3(0, -90, 0)), 0.55, 0.7, "people")
+	_frame(MeshKit.at(Vector3(-8.53, 2.0, 9.1), Vector3(0, -90, 0)), 0.55, 0.7, "crew_3")
 	for w: float in [3.6, 7.3]:  # Heavy curtains, half drawn.
 		kit.tube("brass", [Vector3(-14.86, 3.08, w - 0.35), Vector3(-14.86, 3.08, w + 1.45)], 0.022, 8)
 		for side in 2:
@@ -519,6 +504,35 @@ func _fir(p: Vector3, h: float, order: RandomNumberGenerator) -> void:
 	kit.solid("wood", MeshKit.at(p + Vector3.UP * 1.5), Vector3(0.5, 3.0, 0.5))
 
 
+## Snow the wind has left at a wall: a long, uneven back that runs out flat on both sides.
+func _drift(p: Vector3, wide: float, tall: float) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = int(p.x * 31.0 + p.z * 7.0)
+	noise.frequency = 0.45
+	var at := func(u: float, v: float) -> Vector3:
+		var ridge := 0.12 * sin(u * 3.0 + p.x)
+		var x := u * wide
+		var z := v * (0.75 + wide * 0.22) + noise.get_noise_2d(u * 6.0, 9.0) * 0.12
+		var y := tall * pow(maxf(cos(clampf(u, -1.0, 1.0) * PI * 0.5), 0.0), 1.4) * exp(-pow((v - ridge) * 2.0, 2.0))
+		y *= 1.0 + noise.get_noise_2d(x * 5.0 + p.x, z * 5.0) * 0.55
+		return p + Vector3(x, y - 0.06 - 0.25 * smoothstep(0.75, 1.0, maxf(absf(u), absf(v))), z)
+	const N := 22
+	var spots: Array[Vector3] = []
+	for i in N + 1:
+		for j in N + 1:
+			spots.append(at.call(i * 2.0 / N - 1.0, j * 2.0 / N - 1.0))
+	var normal := func(i: int, j: int) -> Vector3:
+		var dx := spots[mini(i + 1, N) * (N + 1) + j] - spots[maxi(i - 1, 0) * (N + 1) + j]
+		var dz := spots[i * (N + 1) + mini(j + 1, N)] - spots[i * (N + 1) + maxi(j - 1, 0)]
+		return dz.cross(dx).normalized()
+	for i in N:
+		for j in N:
+			var a := i * (N + 1) + j
+			var n: Array[Vector3] = [normal.call(i, j), normal.call(i + 1, j), normal.call(i + 1, j + 1), normal.call(i, j + 1)]
+			kit.triangle("snow", spots[a], spots[a + N + 1], spots[a + N + 2], n[0], n[1], n[2])
+			kit.triangle("snow", spots[a], spots[a + N + 2], spots[a + 1], n[0], n[2], n[3])
+
+
 ## What a mountain mason gives a government building: string courses, a corbelled eave, carved bargeboards, buttresses.
 func _dress_front() -> void:
 	kit.chunk = "front"
@@ -571,7 +585,7 @@ func _dress_front() -> void:
 	for heap: Array in [[Vector3(-6.2, -0.1, 12.9), 2.2, 0.8], [Vector3(-3.2, -0.12, 14.6), 0.7, 0.7], [Vector3(3.25, -0.12, 15.6), 0.6, 0.55], [Vector3(1.9, -0.25, 17.35), 0.7, 0.32], [Vector3(-2.2, -0.25, 17.4), 0.9, 0.42], [Vector3(9.4, -0.3, 20.75), 1.3, 0.7], [Vector3(15.9, -0.3, 20.8), 1.7, 0.9]]:
 		var wide: float = heap[1]
 		var tall: float = heap[2]
-		kit.lathe("snow", MeshKit.at(heap[0]) * Transform3D(Basis.from_scale(Vector3(wide, tall, 0.62)), Vector3.ZERO), [Vector2(1.0, -0.3), Vector2(0.97, 0.05), Vector2(0.82, 0.32), Vector2(0.55, 0.7), Vector2(0.25, 0.93), Vector2(0.0, 1.0)], 20)
+		_drift(heap[0], wide * 1.35, tall * 0.72)
 	# Pump house: string course, corbels and a plinth.
 	for wall: Array in [[MeshKit.at(Vector3(12.75, 0, 20.5)), 9.5], [Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(17.5, 0, 13.75)), 13.5]]:
 		var xf: Transform3D = wall[0]

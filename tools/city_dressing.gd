@@ -20,7 +20,7 @@ func load_district_materials() -> void:
 	pond.normal_texture = load("res://assets/textures/snow_normal.png")
 	_store("pond", pond)
 	_plain("plum", Color(0.13, 0.03, 0.12), 0.35)
-	_plain("soil", Color(0.05, 0.033, 0.022), 0.95)
+	_surface("soil", "stucco", 0.6, Color(0.18, 0.115, 0.072))
 	_plain("violet", Color(0.34, 0.2, 0.55), 0.8)
 	_plain("patina_dark", Color(0.02, 0.05, 0.045), 0.6)
 	_tinted("night_marble", "ashlar", Color(0.36, 0.33, 0.42), 2.4, {shine = -0.3, worn = Color(0.75, 0.66, 0.55), grime = 0.35})
@@ -28,14 +28,14 @@ func load_district_materials() -> void:
 	_glowing("blossom", Color(0.72, 0.55, 1.0), 0.3)
 	(mats["blossom"] as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	_store("blossom", mats["blossom"])
-	_glowing("shelf_amber", Color(1.0, 0.46, 0.13), 0.85)
-	_glowing("shelf_violet", Color(0.5, 0.33, 0.95), 1.3)
+	_glass_glow("shelf_amber", Color(1.0, 0.46, 0.13), 0.85, 6.0)
+	_glass_glow("shelf_violet", Color(0.5, 0.33, 0.95), 1.3, 6.0)
 	_glowing("green_lamp", Color(0.12, 0.42, 0.2), 0.8)
 	var pane := _plain("green_glass", Color(0.55, 0.85, 0.6, 0.09), 0.05)
 	pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	pane.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_store("green_glass", pane)
-	_glowing("heart_glow", Color(1.0, 0.55, 0.22), 1.7)
+	_glass_glow("heart_glow", Color(1.0, 0.55, 0.22), 1.7, 0.4)
 
 
 ## Splits long rows into pieces of 24 metres, so what is out of sight is not drawn.

@@ -863,10 +863,11 @@ func _furniture(c: CityKit) -> void:
 	for deg: float in [136.0, 180.0, 222.0, 52.0, 306.0]:
 		var p := PLAZA + _polar(deg, 20.6, 0.0)
 		k.lathe("marble", MeshKit.at(p), [Vector2(1.0, 0), Vector2(1.15, 0.65), Vector2(1.2, 0.75), Vector2(1.0, 0.75), Vector2(0.95, 0.6), Vector2(0, 0.6)], 24)
-		k.tube("walnut", [p + Vector3.UP * 0.6, p + Vector3.UP * 2.3], 0.08, 8)
+		k.lathe("soil", MeshKit.at(p), [Vector2(0.98, 0.64), Vector2(0.5, 0.69), Vector2(0, 0.72)], 24)
+		k.tube("bark", [p + Vector3.UP * 0.6, p + Vector3(0.03, 1.2, -0.02), p + Vector3(-0.02, 1.8, 0.02), p + Vector3.UP * 2.3], 0.085, 9)
+		k.lathe("bark", MeshKit.at(p), [Vector2(0.17, 0.62), Vector2(0.11, 0.76), Vector2(0.086, 1.0)], 9)
 		c.foliage(p + Vector3.UP * 3.1, 1.25, 900)
-		for i in 26:
-			k.sphere("petals", p + _polar(rng.randf() * 360.0, rng.randf_range(0.3, 0.92), 0.68 + rng.randf() * 0.1), 0.055, 6)
+		c.blooms(p + Vector3.UP * 0.68, Vector2(1.5, 1.5), 70, Basis.IDENTITY, 0.2, ["petals", "petals_white"])
 		k.solid("stone", MeshKit.at(p + Vector3.UP * 1.2), Vector3(1.8, 2.4, 1.8))
 	for deg: float in [158.0, 202.0, 248.0]:
 		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(deg + 180.0)), PLAZA + _polar(deg, 21.8, 0.0)) * MeshKit.at(Vector3.ZERO, Vector3(0, 180, 0))  # Looks out over the edge.

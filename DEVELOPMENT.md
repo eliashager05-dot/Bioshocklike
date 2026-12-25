@@ -210,6 +210,20 @@ Quelle der fotografierten Materialien: Poly Haven (CC0). Pflanzen, Wolken und al
 Der Zielpunkt der Anzeige (`Hud._dot`) lag unter der festgehaltenen Maus und verschluckte jede Bewegung. Anzeigen nehmen jetzt keine Maus mehr an, und
 `PlayerView` liest Mausbewegungen vor der Oberfläche. `_test_devices` schickt echte Maus- und Tastenereignisse durch das Spiel (`run_tests.tscn -- devices`).
 
+## Feinschliff der Umgebung: fertig (0.11.2)
+
+Grundlage war ein Rundgang mit Bildern von 80 zufälligen Standorten (`tests/capture_tour.tscn`). Aufbau, Kollisionen, Wege, Spielablauf und Figuren sind
+unverändert (`layout_check.tscn` meldet keine Abweichung, 268 Prüfungen, 0 Fehler).
+
+- Putz, Stuck und Beton bekommen aus der Nähe eine zweite, feine Körnung statt eines vergrößerten Fotos (`surface.gdshader`, `fine`).
+- Gefäße und Laternen sind rundes Glas mit treibendem Licht (`vessel.gdshader`). `MeshKit.lathe` rundet Profile aus `ROUND`-Materialien selbst.
+- Hausflanken haben Sockel, Eckquader, Pilaster, Bogenfenster und Nischen (`CityFacades._flank`).
+- In den Rahmen hängen 24 Bilder: Porträts, Familienbilder, Besatzungsfotos, Ansichten. `tools/paint_pictures.tscn` malt sie aus den Figuren und Leveln des Spiels.
+- Die Schlafende im Garten ist aus einem Kopf der Bewohner modelliert, die Bergkette der Station ein eigenes Höhenmodell, Schnee liegt als Wehe an den Wänden.
+- Foyer der Krone mit Kassettendecke. Beete und Kübel mit Erde, Wurzeln und Bodenpflanzen.
+- Behoben: Meldung "Lambda capture" nach dem Laden eines Spielstands, Warnung beim Wechsel der Grafikstufe.
+- Messung (1080p, "Hoch", RTX 2080): Allee ruhig 6,0 ms, Gärten 6,8 ms, runder Saal 5,0 ms im Median, Kämpfe 5,6 bis 7,7 ms.
+
 ## Bekannte Punkte
 
 - Start, Flug und Klang wurden nur in Bildern und per Testskript geprüft. Ob sich Schub, Wackeln und Lautstärke gut anfühlen, muss ein Mensch beurteilen.

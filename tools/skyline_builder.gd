@@ -153,7 +153,7 @@ func _city_materials() -> void:
 	_plain("bronze", Color(0.24, 0.16, 0.09), 0.42, 0.9)
 	_plain("window_dark", Color(0.12, 0.16, 0.2), 0.05, 0.75)
 	_glowing("window_lit", Color(1.0, 0.5, 0.17), 0.95)
-	_glowing("vessel", Color(1.0, 0.56, 0.2), 2.4)
+	_glass_glow("vessel", Color(1.0, 0.56, 0.2), 2.4)
 
 
 func _polar(deg: float, r: float, y: float) -> Vector3:
@@ -249,11 +249,14 @@ func _cloud_sea() -> MeshInstance3D:
 
 func _vessel_lamp(k: MeshKit, p: Vector3, size: float, lit := true) -> void:
 	k.lathe("gold", MeshKit.at(p), [Vector2(size * 0.7, 0), Vector2(size * 0.8, size * 0.15), Vector2(size * 0.6, size * 0.3)], 16)
-	k.lathe("vessel", MeshKit.at(p), [Vector2(size * 0.5, size * 0.25), Vector2(size * 0.85, size * 0.8), Vector2(size * 0.8, size * 1.6), Vector2(size * 0.4, size * 2.1)], 16)
+	k.lathe("vessel", MeshKit.at(p), [Vector2(size * 0.5, size * 0.25), Vector2(size * 0.85, size * 0.8), Vector2(size * 0.8, size * 1.6), Vector2(size * 0.4, size * 2.1)], 24)
 	for i in 5:
 		var d := _polar(i * 72.0, 1.0, 0.0)
-		k.tube("gold", [p + d * size * 0.7 + Vector3.UP * size * 0.2, p + d * size * 0.92 + Vector3.UP * size * 1.1, p + d * size * 0.5 + Vector3.UP * size * 2.1], size * 0.04, 5)
-	k.lathe("copper", MeshKit.at(p), [Vector2(size * 0.75, size * 2.0), Vector2(size * 0.4, size * 2.4), Vector2(size * 0.05, size * 3.0)], 16)
+		var rib := PackedVector3Array()  # Follows the belly of the glass.
+		for q: Vector2 in ([Vector2(0.62, 0.22), Vector2(0.92, 0.8), Vector2(0.94, 1.2), Vector2(0.86, 1.6), Vector2(0.5, 2.1)] if k.distant else [Vector2(0.58, 0.22), Vector2(0.78, 0.5), Vector2(0.91, 0.8), Vector2(0.95, 1.1), Vector2(0.93, 1.35), Vector2(0.85, 1.62), Vector2(0.69, 1.88), Vector2(0.48, 2.12)]):
+			rib.append(p + d * size * q.x + Vector3.UP * size * q.y)
+		k.tube("gold", rib, size * 0.04, 5)
+	k.lathe("copper", MeshKit.at(p), [Vector2(size * 0.62, size * 1.98), Vector2(size * 0.78, size * 1.96), Vector2(size * 0.8, size * 2.02), Vector2(size * 0.62, size * 2.14), Vector2(size * 0.42, size * 2.36), Vector2(size * 0.25, size * 2.62), Vector2(size * 0.1, size * 2.8), Vector2(size * 0.11, size * 2.88), Vector2(size * 0.0, size * 3.02)], 20)
 	if lit:
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.62, 0.3)

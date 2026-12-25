@@ -103,7 +103,7 @@ func _dress_works(circuit: PowerCircuit) -> void:
 		_glow(Vector3(s * 6.6, 5.7, -11.8), Color(1.0, 0.7, 0.42), 3.4, 10.0)
 		_glow(Vector3(s * 6.6, 5.7, -26.6), Color(1.0, 0.7, 0.42), 3.4, 10.0)
 	_poster(MeshKit.at(Vector3(-9.6, 2.5, FRONT), Vector3(0, 180, 0)), Vector2(1.1, 1.6), "RUHE BITTE", "Die Uhr vergisst sonst mit.", "cream_flat", Color(0.4, 0.03, 0.02), "sun")
-	_picture(MeshKit.at(Vector3(-11.4, 2.6, FRONT), Vector3(0, 180, 0)), 0.9, 1.2, "portrait")
+	_picture(MeshKit.at(Vector3(-11.4, 2.6, FRONT), Vector3(0, 180, 0)), 0.9, 1.2, "visit_6")
 
 
 ## A lit dial with a single hand. `xf` faces +Z.
@@ -239,8 +239,8 @@ func _dress_round_hall() -> void:
 		var foot := HC + _polar(a, 6.8, 0.013)
 		var side := _polar(a + 90.0, 0.85, 0.0)
 		var waist := HC + _polar(a, 8.2, 0.013)
-		kit.triangle("rose", foot, waist + side, tip, Vector3.UP, Vector3.UP, Vector3.UP)
-		kit.triangle("ochre", foot, tip, waist - side, Vector3.UP, Vector3.UP, Vector3.UP)
+		kit.triangle("marble", foot, waist + side, tip, Vector3.UP, Vector3.UP, Vector3.UP)
+		kit.triangle("night_marble", foot, tip, waist - side, Vector3.UP, Vector3.UP, Vector3.UP)
 		kit.tube("gold", [foot, waist + side, tip, waist - side, foot], 0.022, 4)
 	kit.chunk = "round_carpet"
 	kit.box("carpet", MeshKit.at(HC + Vector3(0, 0.02, 12.4)), Vector3(2.6, 0.012, 16.0))
@@ -262,6 +262,6 @@ func _dress_passage() -> void:
 			var z := -34.3 - i * 2.4
 			_pilaster(MeshKit.at(Vector3(s * 2.6, 0, z), Vector3(0, -s * 90.0, 0)))
 			if i < 2:
-				_picture(MeshKit.at(Vector3(s * 2.57, 2.65, z - 1.2), Vector3(0, -s * 90.0, 0)), 0.9, 1.25, "portrait")
+				_picture(MeshKit.at(Vector3(s * 2.57, 2.65, z - 1.2), Vector3(0, -s * 90.0, 0)), 0.9, 1.25, "visit_%d" % (absi(int(z * 1.7 + s * 2.5)) % 10))
 				_sconce(MeshKit.at(Vector3(s * 2.57, 3.75, z - 1.2), Vector3(0, -s * 90.0, 0)))
 	kit.box("carpet", MeshKit.at(Vector3(0, 0.012, -36.6)), Vector3(2.6, 0.012, 8.0))

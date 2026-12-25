@@ -160,6 +160,22 @@ func box(mat: String, xf: Transform3D, size: Vector3, bevel := 0.0) -> void:
 
 
 ## Revolves a (radius, height) profile around local Y. Set `inward` for surfaces seen from inside.
+const ROUND: PackedStringArray = ["vessel", "shelf_amber", "shelf_violet", "heart_glow"]  ## Blown glass: the profile becomes a curve.
+
+
+func _curved(profile: PackedVector2Array) -> PackedVector2Array:
+	var result := PackedVector2Array([profile[0]])
+	for i in profile.size() - 1:
+		var a := profile[i]
+		var b := profile[i + 1]
+		var before := profile[i - 1] if i > 0 else a * 2.0 - b
+		var after := profile[i + 2] if i < profile.size() - 2 else b * 2.0 - a
+		for s in 4:
+			var q := a.cubic_interpolate(b, before, after, (s + 1) / 4.0)
+			result.append(Vector2(maxf(q.x, 0.0), q.y))
+	return result
+
+
 func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, segments := 24,
 		inward := false, from_deg := 0.0, to_deg := 360.0) -> void:
 	if distant:
@@ -168,11 +184,22 @@ func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, segments :
 			widest = maxf(widest, p.x)
 		if widest < 3.0:
 			segments = mini(segments, 8)
+	var round := mat in ROUND and not distant and profile.size() > 2
+	if round:
+		profile = _curved(profile)
 	for p in profile.size() - 1:
 		var a := profile[p]
 		var b := profile[p + 1]
 		var n2 := Vector2(b.y - a.y, a.x - b.x).normalized() * (-1.0 if inward else 1.0)
 		var drawn := mat.begins_with("facade") and b.y > a.y
+		var na := n2
+		var nb := n2
+		if round:  # Blown glass has no edges between one ring and the next.
+			var turn := -1.0 if inward else 1.0
+			var before := a - profile[p - 1] if p > 0 else b - a
+			var after := profile[p + 2] - b if p < profile.size() - 2 else b - a
+			na = (Vector2(b.y - a.y, a.x - b.x).normalized() + Vector2(before.y, -before.x).normalized()).normalized() * turn
+			nb = (Vector2(b.y - a.y, a.x - b.x).normalized() + Vector2(after.y, -after.x).normalized()).normalized() * turn
 		var around := deg_to_rad(to_deg - from_deg) * maxf(a.x, b.x)
 		for s in segments:
 			var t0 := deg_to_rad(lerpf(from_deg, to_deg, float(s) / segments))
@@ -197,8 +224,14 @@ func lathe(mat: String, xf: Transform3D, profile: PackedVector2Array, segments :
 				_spots = NOWHERE
 				_half = Vector2.ZERO
 				continue
+			if round:
+				var m := xf.basis
+				triangle(mat, a0, a1, b1, (m * (d0 * na.x + Vector3.UP * na.y)).normalized(), (m * (d1 * na.x + Vector3.UP * na.y)).normalized(), (m * (d1 * nb.x + Vector3.UP * nb.y)).normalized())
+				triangle(mat, a0, b1, b0, (m * (d0 * na.x + Vector3.UP * na.y)).normalized(), (m * (d1 * nb.x + Vector3.UP * nb.y)).normalized(), (m * (d0 * nb.x + Vector3.UP * nb.y)).normalized())
+				continue
 			triangle(mat, a0, a1, b1, n0, n1, n1)
 			triangle(mat, a0, b1, b0, n0, n1, n0)
+
 
 
 func cylinder(mat: String, xf: Transform3D, radius: float, height: float, segments := 20,

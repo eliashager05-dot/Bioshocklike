@@ -12,6 +12,7 @@ uniform vec3 tint : source_color = vec3(1.0);
 uniform float metres = 2.0;  // Size of one repeat of the maps.
 uniform float paint : hint_range(0.0, 1.0) = 0.0;  // 1 = the tint covers the map's own colour.
 uniform float relief = 1.0;
+uniform float fine = 0.0;  // Up close: how much a second, much finer layer of the same map takes over from the enlarged photograph.
 uniform float shine = 0.0;  // Added to the roughness.
 uniform float metal = -1.0;  // Below 0: from the map.
 uniform float bevel = 0.022;
@@ -30,10 +31,24 @@ void vertex() {
 	facing = local_space ? NORMAL : normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
-void project(vec2 uv, vec2 dx, vec2 dy, vec3 t, vec3 b, float weight, inout vec3 color, inout vec3 orm, inout vec3 lean) {
-	color += textureGrad(albedo_map, uv, dx, dy).rgb * weight;
-	orm += textureGrad(orm_map, uv, dx, dy).rgb * weight;
-	vec2 n = textureGrad(normal_map, uv, dx, dy).rg * 2.0 - 1.0;
+void project(vec2 uv, vec2 dx, vec2 dy, vec3 t, vec3 b, float weight, float close, inout vec3 color, inout vec3 orm, inout vec3 lean) {
+	// Enlarged grains turn into gravel: blur them away and put real grains on top.
+	float soft = 1.0 + close * 5.0;
+	vec3 base = textureGrad(albedo_map, uv, dx * soft, dy * soft).rgb;
+	orm += textureGrad(orm_map, uv, dx * soft, dy * soft).rgb * weight;
+	vec2 n = textureGrad(normal_map, uv, dx * soft, dy * soft).rg * 2.0 - 1.0;
+	n *= 1.0 - close * 0.55;
+	if (close > 0.01) {
+		vec2 uv2 = uv.yx * vec2(5.3, -5.3) + 0.37;
+		vec2 dx2 = dx.yx * vec2(5.3, -5.3);
+		vec2 dy2 = dy.yx * vec2(5.3, -5.3);
+		vec3 grain = textureGrad(albedo_map, uv2, dx2, dy2).rgb;
+		float even = textureLod(albedo_map, uv2, 7.0).g;
+		base *= mix(1.0, clamp(grain.g / max(even, 0.05), 0.6, 1.4), close * 0.45);
+		vec2 m = textureGrad(normal_map, uv2, dx2, dy2).rg * 2.0 - 1.0;
+		n += vec2(-m.y, m.x) * close * 0.45;
+	}
+	color += base * weight;
 	lean += (t * n.x + b * n.y) * weight;
 }
 
@@ -47,14 +62,19 @@ void fragment() {
 	vec3 color = vec3(0.0);
 	vec3 orm = vec3(0.0);
 	vec3 lean = vec3(0.0);
+	float close = 0.0;
+	if (fine > 0.0) {
+		float texel = 1.0 / float(textureSize(albedo_map, 0).x);
+		close = fine * (1.0 - smoothstep(0.35, 1.3, max(length(px), length(py)) / texel));
+	}
 	if (share.x > 0.03) {
-		project(vec2(p.z, -p.y), vec2(px.z, -px.y), vec2(py.z, -py.y), vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), share.x, color, orm, lean);
+		project(vec2(p.z, -p.y), vec2(px.z, -px.y), vec2(py.z, -py.y), vec3(0.0, 0.0, 1.0), vec3(0.0, 1.0, 0.0), share.x, close, color, orm, lean);
 	}
 	if (share.y > 0.03) {
-		project(p.xz, px.xz, py.xz, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0), share.y, color, orm, lean);
+		project(p.xz, px.xz, py.xz, vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, -1.0), share.y, close, color, orm, lean);
 	}
 	if (share.z > 0.03) {
-		project(vec2(p.x, -p.y), vec2(px.x, -px.y), vec2(py.x, -py.y), vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), share.z, color, orm, lean);
+		project(vec2(p.x, -p.y), vec2(px.x, -px.y), vec2(py.x, -py.y), vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0), share.z, close, color, orm, lean);
 	}
 	float light = dot(color, vec3(0.3, 0.55, 0.15));
 	color = mix(color * tint, tint * (0.45 + light * 1.1), paint);

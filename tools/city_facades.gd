@@ -262,6 +262,16 @@ func town_house(xf: Transform3D, w: float, d: float, floors: int, style: Style, 
 			for b in 2:
 				sash(side * MeshKit.at(Vector3((b - 0.5) * d * 0.45, start + f * STOREY + 0.95, 0)), 1.1, 2.1)
 	var back := xf * Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -d))
+	if ground == 0.0:
+		var before := k.chunk
+		k.chunk += "_flanks"
+		for s: float in [-1.0, 1.0]:
+			_flank(xf * Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * w * 0.5, 0, -d * 0.5)), d, 3, start + STOREY - 0.2)
+			for f in range(first, floors):  # Between the two windows of each storey.
+				for b in 3:
+					k.box("trim", xf * Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * w * 0.5, 0, -d * 0.5)) * MeshKit.at(Vector3((b - 1) * d * 0.45, start + f * STOREY + 1.9, 0.0)), Vector3(0.5, 2.5, 0.1), 0.02)
+		_flank(back, w, 4, start + STOREY - 0.2)
+		k.chunk = before
 	for f in range(first, floors):
 		for b in bays:
 			plain_window(back * MeshKit.at(Vector3((b - 1.5) * pitch, start + f * STOREY + 0.95, 0.0)), 1.2, 2.1, (b + f) % 3 == 0)
@@ -385,6 +395,30 @@ func pilaster(xf: Transform3D, h: float, wide := 0.5, mat := "trim") -> void:
 	for s: float in [-1.0, 1.0]:
 		k.lathe(mat, xf * MeshKit.at(Vector3(s * wide * 0.5, top + 0.4, 0.1), Vector3(90, 0, 0)), [Vector2(0.0, 0.13), Vector2(0.04, 0.17), Vector2(0.05, 0.12), Vector2(0.11, 0.14), Vector2(0.12, 0.0)], 10)
 	k.box(mat, xf * MeshKit.at(Vector3(0, top + 0.5, 0.14)), Vector3(wide + 0.3, 0.1, 0.4))
+
+
+## Ground floor of a side wall: plinth, corner stones, blind arches with a window or a niche in turn. `xf` is the foot of the wall's middle.
+func _flank(xf: Transform3D, w: float, bays: int, top: float) -> void:
+	k.box("trim", xf * MeshKit.at(Vector3(0, 0.36, 0.03)), Vector3(w + 0.1, 0.72, 0.16), 0.02)
+	k.extrude("trim", xf * MeshKit.at(Vector3(0, 0.72, 0.0)), [Vector2(0, 0), Vector2(0.13, 0.0), Vector2(0.13, 0.05), Vector2(0.08, 0.13), Vector2(0, 0.17)], w + 0.1)
+	_quoins(xf, w, 0.62, top)
+	var pitch := (w - 1.6) / bays
+	for b in bays:
+		var at := xf * MeshKit.at(Vector3((b - (bays - 1) * 0.5) * pitch, 1.12, 0))
+		if b % 2 == (bays + 1) % 2 or bays == 4 and b in [0, 3]:
+			sash(at, 1.15, 2.3, "arch", "trim", "", true)
+		else:  # Niche with a vase.
+			var path := PackedVector2Array([Vector2(-0.5, 0.0), Vector2(-0.5, 1.8)])
+			for i in 9:
+				path.append(Vector2(-cos(PI * (i + 1) / 10.0) * 0.5, 1.8 + sin(PI * (i + 1) / 10.0) * 0.5))
+			path.append_array(PackedVector2Array([Vector2(0.5, 1.8), Vector2(0.5, 0.0)]))
+			k.surround("trim", at, path, ARCHITRAVE)
+			k.box("trim", at * MeshKit.at(Vector3(0, -0.07, 0.1)), Vector3(1.5, 0.14, 0.3), 0.02)
+			k.box("trim", at * MeshKit.at(Vector3(0, -0.2, 0.05)), Vector3(1.2, 0.14, 0.16), 0.02)
+			k.lathe("trim", at.translated_local(Vector3(0, 0, 0.06)).scaled_local(Vector3(1, 1, 0.45)), [Vector2(0.16, 0), Vector2(0.17, 0.06), Vector2(0.07, 0.14), Vector2(0.1, 0.24), Vector2(0.27, 0.6), Vector2(0.25, 0.88), Vector2(0.15, 1.02), Vector2(0.22, 1.12), Vector2(0, 1.1)], 16)
+			festoon(at * MeshKit.at(Vector3(0, 1.72, 0.03)), 0.7, 0.2)
+	for b in bays - 1:
+		pilaster(xf * MeshKit.at(Vector3((b - (bays - 2) * 0.5) * pitch, 0.86, 0)), top - 0.86)
 
 
 func _quoins(

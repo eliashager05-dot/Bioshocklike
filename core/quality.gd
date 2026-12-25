@@ -16,9 +16,10 @@ static func apply(level: Node, index: int) -> void:
 		return
 	index = clampi(index, 0, 2)
 	var view := level.get_viewport()
+	view.use_taa = false  # Before the scaling changes: FSR 2 does not go together with it.
 	view.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if index == 2 else Viewport.SCALING_3D_MODE_FSR2
 	view.scaling_3d_scale = SCALE[index]
-	view.use_taa = index == 2  # FSR 2 brings its own.
+	view.use_taa = index == 2
 	view.positional_shadow_atlas_size = SHADOW_ATLAS[index]
 	RenderingServer.directional_shadow_atlas_set_size(SUN_SHADOW[index], true)
 	RenderingServer.environment_set_volumetric_fog_volume_size(FOG[index], FOG[index])
